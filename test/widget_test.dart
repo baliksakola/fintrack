@@ -248,8 +248,8 @@ void main() {
 
     for (final opener in [
       find.byTooltip('Tambah rekening'),
-      find.text('Keluar'),
-      find.text('Transfer'),
+      find.text('Keluar').first,
+      find.text('Transfer').first,
     ]) {
       await tester.ensureVisible(opener);
       await tester.pump(const Duration(milliseconds: 300));
