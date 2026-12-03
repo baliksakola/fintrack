@@ -168,7 +168,7 @@ void main() {
 
     await tester.tap(find.text('Aktivitas').last);
     await tester.pumpAndSettle();
-    expect(find.text('Aktivitas'), findsOneWidget);
+    expect(find.text('Aktivitas'), findsNWidgets(2));
 
     await tester.tap(find.text('Rencana').last);
     await tester.pumpAndSettle();
