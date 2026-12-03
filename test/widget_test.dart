@@ -238,6 +238,8 @@ void main() {
 
     final db = AppDatabase(NativeDatabase.memory());
     await db.addAccount('Rekening dengan nama yang cukup panjang', 'Bank', 1000);
+    // Transfer membutuhkan dua rekening.
+    await db.addAccount('Dompet', 'Tunai', 0);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
