@@ -162,6 +162,49 @@ jobs:
           print("Configured notification permissions, reboot receivers and Java desugaring.")
           PY
 
+      - name: Configure release signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          # SEMENTARA: kunci uji sekali pakai
+          export KEYSTORE_PASSWORD=ujicoba123
+          keytool -genkeypair -keystore /tmp/uji.jks -storetype PKCS12 -alias fintrack -keyalg RSA -keysize 2048 -validity 2 -storepass "$KEYSTORE_PASSWORD" -dname CN=uji
+          KEYSTORE_BASE64="$(base64 -w0 /tmp/uji.jks)"
+          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::Kunci tanda tangan belum diatur; APK ini tidak bisa dipakai memperbarui aplikasi secara konsisten."
+            echo "APK_NAME=fintrack-apk-tanpa-kunci-tetap" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/fintrack.jks"
+          keytool -list -keystore "$RUNNER_TEMP/fintrack.jks" -storepass:env KEYSTORE_PASSWORD -alias fintrack > /dev/null
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle = Path("android/app/build.gradle.kts")
+          content = gradle.read_text()
+          debug = 'signingConfig = signingConfigs.getByName("debug")'
+          if debug not in content or "buildTypes {" not in content:
+              raise SystemExit("Konfigurasi signing bawaan tidak ditemukan di " + str(gradle))
+          config = """signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("KEYSTORE_FILE"))
+                      storePassword = System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias = "fintrack"
+                      keyPassword = System.getenv("KEYSTORE_PASSWORD")
+                  }
+              }
+
+              """
+          content = content.replace("buildTypes {", config + "buildTypes {", 1)
+          content = content.replace(debug, 'signingConfig = signingConfigs.getByName("release")')
+          gradle.write_text(content)
+          PY
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/fintrack.jks" >> "$GITHUB_ENV"
+          echo "APK_NAME=fintrack-apk" >> "$GITHUB_ENV"
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -175,11 +218,16 @@ jobs:
         run: flutter test
 
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: Show APK signing certificate
+        run: |
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -i "SHA-256"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: fintrack-apk
+          name: ${{ env.APK_NAME }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
