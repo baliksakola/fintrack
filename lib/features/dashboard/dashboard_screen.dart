@@ -277,7 +277,7 @@ class _OverviewPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        const Expanded(
+                        Expanded(
                           child: Text('Total saldo', style: TextStyle(
                             color: Theme.of(context).colorScheme.onSurface, fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -293,7 +293,7 @@ class _OverviewPage extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           fit: BoxFit.scaleDown,
                           child: Text(_rupiah.format(total), style: const TextStyle(
-                            color: const Color(0xFF332447), fontSize: 31,
+                            color: Color(0xFF332447), fontSize: 31,
                             fontWeight: FontWeight.w800, letterSpacing: -0.7,
                           )),
                         ),
