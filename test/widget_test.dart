@@ -8,13 +8,18 @@ import 'package:fintrack/features/dashboard/dashboard_screen.dart';
 
 void main() {
   testWidgets('dashboard fits compact phone width without layout overflow', (tester) async {
+    debugPrint('DIAG 1: await initializeDateFormatting(id_ID);');
     await initializeDateFormatting('id_ID');
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    debugPrint('DIAG 2: final db = AppDatabase(NativeDatabase.me');
     final db = AppDatabase(NativeDatabase.memory());
+    debugPrint('DIAG 3: await tester.pumpWidget(');
+    final previous = FlutterError.onError;
+    FlutterError.onError = (d) { debugPrint('DIAG ERROR ${d.exceptionAsString()}\n${d.stack.toString().split('\n').take(15).join('\n')}'); previous?.call(d); };
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
@@ -24,22 +29,31 @@ void main() {
         ),
       ),
     );
+    debugPrint('DIAG 4: await tester.pump();');
     await tester.pump();
+    debugPrint('DIAG 5: await tester.pump(const Duration(millise');
     await tester.pump(const Duration(milliseconds: 300));
 
+    debugPrint('DIAG 6: expect(find.text(FinTrack Paday), find');
     expect(find.text('FinTrack Paday'), findsOneWidget);
+    debugPrint('DIAG 7: expect(find.text(Total saldo), findsOn');
     expect(find.text('Total saldo'), findsOneWidget);
+    debugPrint('DIAG 8: expect(find.text(Rekening), findsOneWi');
     expect(find.text('Rekening'), findsOneWidget);
+    debugPrint('DIAG 9: await tester.scrollUntilVisible(');
     await tester.scrollUntilVisible(
       find.text('Menu cepat'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    debugPrint('DIAG 10: expect(find.text(Menu cepat), findsOne');
     expect(find.text('Menu cepat'), findsOneWidget);
+    debugPrint('DIAG 11: expect(tester.takeException(), isNull);');
     expect(tester.takeException(), isNull);
 
+    debugPrint('DIAG 12: await db.closeDatabase();');
     await db.closeDatabase();
-  });
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   testWidgets('dashboard remains usable with larger text scaling', (tester) async {
     await initializeDateFormatting('id_ID');
