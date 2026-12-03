@@ -1202,21 +1202,11 @@ class _CalendarPageState extends State<_CalendarPage>{
     final end=DateTime(_month.year,_month.month+1);
     return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,28),children:[
       Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.72),
-                Theme.of(context).colorScheme.surface,
-              ],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-          ),
-          child: Row(children:[
+        margin: const EdgeInsets.only(bottom: 10),
+        color: AppTheme.navy,
+        child: Row(children:[
           IconButton(
+            color: Colors.white,
             tooltip: 'Bulan sebelumnya',
             onPressed:()=>setState(()=>_month=DateTime(_month.year,_month.month-1)),
             icon:const Icon(Icons.chevron_left),
@@ -1224,15 +1214,15 @@ class _CalendarPageState extends State<_CalendarPage>{
           Expanded(child:Text(
             DateFormat('MMMM yyyy','id_ID').format(_month),
             textAlign:TextAlign.center,
-            style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700),
+            style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700,color:Colors.white),
           )),
           IconButton(
+            color: Colors.white,
             tooltip: 'Bulan berikutnya',
             onPressed:()=>setState(()=>_month=DateTime(_month.year,_month.month+1)),
             icon:const Icon(Icons.chevron_right),
           ),
         ]),
-        ),
       ),
       StreamBuilder<int>(
         stream: widget.database.watchTotalBalance(),
@@ -1283,14 +1273,11 @@ class _CalendarPageState extends State<_CalendarPage>{
             return Card(
               clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: accent.withValues(alpha: 0.13),
-                  child: Icon(
-                    e.income ? Icons.south_west_rounded : e.type == 'Tagihan'
-                        ? Icons.receipt_long_outlined
-                        : Icons.event_available_outlined,
-                    color: accent,
-                  ),
+                leading: _MenuIcon(
+                  e.income ? Icons.south_west_rounded : e.type == 'Tagihan'
+                      ? Icons.receipt_long_rounded
+                      : Icons.event_available_rounded,
+                  color: accent,
                 ),
                 title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text('${DateFormat('dd MMM yyyy','id_ID').format(e.date)} • ${e.type} • ${e.detail}'),
@@ -1742,7 +1729,7 @@ class _AppSecuritySectionState extends State<AppSecuritySection> {
   Widget build(BuildContext context) => Card(
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const ListTile(
-        leading: Icon(Icons.security),
+        leading: _MenuIcon(Icons.shield_rounded),
         title: Text('Keamanan aplikasi'),
         subtitle: Text('Aplikasi dikunci dengan PIN 6 angka. PIN disimpan secara aman di perangkat.'),
       ),
@@ -1751,10 +1738,31 @@ class _AppSecuritySectionState extends State<AppSecuritySection> {
         onChanged: _loading || !_available ? null : _toggle,
         title: const Text('Buka dengan biometrik'),
         subtitle: Text(_available ? 'Gunakan sidik jari atau wajah yang terdaftar di perangkat.' : 'Biometrik belum tersedia atau belum diatur pada perangkat.'),
-        secondary: const Icon(Icons.fingerprint),
+        secondary: const _MenuIcon(Icons.fingerprint_rounded),
       ),
     ]),
   );
+}
+
+/// Ikon menu dalam kotak membulat, dipakai di seluruh daftar.
+class _MenuIcon extends StatelessWidget {
+  const _MenuIcon(this.icon, {this.color});
+  final IconData icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = color ?? Theme.of(context).colorScheme.primary;
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.11),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Icon(icon, size: 22, color: accent),
+    );
+  }
 }
 
 class _MorePage extends StatelessWidget {
@@ -1779,15 +1787,7 @@ class _MorePage extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           ListTile(
-            leading: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: const Color(0xFF3978D5).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Icon(Icons.analytics_outlined, color: Color(0xFF3978D5)),
-            ),
+            leading: const _MenuIcon(Icons.analytics_rounded),
             title: const Text('Laporan keuangan'),
             subtitle: const Text('Lihat dan ekspor laporan PDF atau Excel.'),
             trailing: const Icon(Icons.chevron_right),
@@ -2445,6 +2445,72 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
     super.dispose();
   }
 
+  Widget _transactionRow(FinanceTransaction tx) {
+    final income = tx.type == 'income';
+    final transfer = tx.type == 'transfer';
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final color = transfer
+        ? colors.primary
+        : income
+            ? (dark ? const Color(0xFF6FD3A5) : AppTheme.income)
+            : (dark ? const Color(0xFFFF9DA2) : AppTheme.expense);
+    final time = DateFormat('HH:mm', 'id_ID').format(tx.occurredAt);
+    return ListTile(
+      onTap: () => _showActions(tx),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      leading: _MenuIcon(
+        transfer
+            ? Icons.swap_horiz_rounded
+            : income ? Icons.south_west_rounded : Icons.north_east_rounded,
+        color: color,
+      ),
+      title: Text(tx.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(
+          tx.category == null || tx.category!.isEmpty ? time : '$time • ${tx.category}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis),
+      trailing: Text(
+        '${income ? '+' : transfer ? '' : '-'}${_rupiah.format(tx.amount)}',
+        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: color),
+      ),
+    );
+  }
+
+  Future<void> _showActions(FinanceTransaction tx) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(tx.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(tx.occurredAt)} • ${_rupiah.format(tx.amount)}'),
+            ),
+            if (tx.type != 'transfer')
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Edit'),
+                onTap: () => Navigator.pop(sheetContext, 'edit'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Hapus'),
+              onTap: () => Navigator.pop(sheetContext, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'edit') _showEditTransactionDialog(context, widget.database, tx);
+    if (action == 'delete') _confirmDeleteTransaction(context, widget.database, tx);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -2470,16 +2536,24 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          initialValue: _typeFilter,
-          decoration: const InputDecoration(
-            labelText: 'Filter jenis transaksi',
-            border: OutlineInputBorder(),
-          ),
-          items: const ['Semua', 'Pemasukan', 'Pengeluaran', 'Transfer']
-              .map((value) => DropdownMenuItem(value: value, child: Text(value)))
-              .toList(),
-          onChanged: (value) => setState(() => _typeFilter = value ?? 'Semua'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final item in const [
+              ('Semua', Icons.apps_rounded),
+              ('Pemasukan', Icons.south_west_rounded),
+              ('Pengeluaran', Icons.north_east_rounded),
+              ('Transfer', Icons.swap_horiz_rounded),
+            ])
+              ChoiceChip(
+                avatar: Icon(item.$2, size: 18),
+                showCheckmark: false,
+                label: Text(item.$1),
+                selected: _typeFilter == item.$1,
+                onSelected: (_) => setState(() => _typeFilter = item.$1),
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -2555,64 +2629,38 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
                 ),
               );
             }
+            final days = <DateTime, List<FinanceTransaction>>{};
+            for (final tx in items) {
+              final day = DateTime(tx.occurredAt.year, tx.occurredAt.month, tx.occurredAt.day);
+              days.putIfAbsent(day, () => []).add(tx);
+            }
+            final dates = days.keys.toList()..sort((x, y) => y.compareTo(x));
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+            final yesterday = DateTime(now.year, now.month, now.day - 1);
             return Column(
-              children: items.map((tx) {
-                final income = tx.type == 'income';
-                final transfer = tx.type == 'transfer';
-                final date = DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(tx.occurredAt);
-                return Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      child: Icon(transfer ? Icons.swap_horiz : income ? Icons.south_west : Icons.north_east),
-                    ),
-                    title: Text(tx.title),
-                    subtitle: Text(tx.category == null || tx.category!.isEmpty
-                        ? date
-                        : '$date • ${tx.category}'),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${income ? '+' : transfer ? '' : '-'}${_rupiah.format(tx.amount)}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: income ? Colors.green : transfer ? null : Colors.red,
-                          ),
-                        ),
-                        PopupMenuButton<String>(
-                          tooltip: 'Aksi transaksi',
-                          onSelected: (action) {
-                            if (action == 'edit' && !transfer) {
-                              _showEditTransactionDialog(context, widget.database, tx);
-                            } else if (action == 'delete') {
-                              _confirmDeleteTransaction(context, widget.database, tx);
-                            }
-                          },
-                          itemBuilder: (context) => [
-                            if (!transfer)
-                              const PopupMenuItem(
-                                value: 'edit',
-                                child: ListTile(
-                                  dense: true,
-                                  leading: Icon(Icons.edit_outlined),
-                                  title: Text('Edit'),
-                                ),
-                              ),
-                            const PopupMenuItem(
-                              value: 'delete',
-                              child: ListTile(
-                                dense: true,
-                                leading: Icon(Icons.delete_outline),
-                                title: Text('Hapus'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final day in dates) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+                    child: Text(
+                      day == today
+                          ? 'Hari ini'
+                          : day == yesterday
+                              ? 'Kemarin'
+                              : DateFormat('EEEE, dd MMM yyyy', 'id_ID').format(day),
+                      style: Theme.of(context).textTheme.labelLarge,
                     ),
                   ),
-                );
-              }).toList(),
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      for (final tx in days[day]!) _transactionRow(tx),
+                    ]),
+                  ),
+                ],
+              ],
             );
           },
         ),
@@ -2794,28 +2842,22 @@ class _BackupSectionState extends State<BackupSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Backup & restore', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 8),
-      const Text(
-        'Simpan salinan rekening, transaksi, anggaran, dan tagihan. '
-        'File backup dienkripsi dengan kata sandi sebelum disimpan dan dapat dipindahkan ke perangkat lain.',
+      ListTile(
+        leading: const _MenuIcon(Icons.backup_rounded),
+        title: const Text('Buat backup'),
+        subtitle: const Text('Simpan salinan data, dienkripsi dengan kata sandi.'),
+        trailing: const Icon(Icons.chevron_right),
+        enabled: !_busy,
+        onTap: _exportBackup,
       ),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          FilledButton.icon(
-            onPressed: _busy ? null : _exportBackup,
-            icon: const Icon(Icons.backup_outlined),
-            label: const Text('Buat backup'),
-          ),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _importBackup,
-            icon: const Icon(Icons.restore),
-            label: const Text('Pulihkan backup'),
-          ),
-        ],
+      const Divider(height: 1, indent: 56),
+      ListTile(
+        leading: const _MenuIcon(Icons.restore_rounded),
+        title: const Text('Pulihkan backup'),
+        subtitle: const Text('Kembalikan data dari file backup.'),
+        trailing: const Icon(Icons.chevron_right),
+        enabled: !_busy,
+        onTap: _importBackup,
       ),
       if (_busy) const Padding(
         padding: EdgeInsets.only(top: 8),
