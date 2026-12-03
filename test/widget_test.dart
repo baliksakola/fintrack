@@ -6,6 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fintrack/core/database/app_database.dart';
 import 'package:fintrack/features/dashboard/dashboard_screen.dart';
 
+/// Lepas widget lebih dulu agar langganan stream Drift selesai sebelum
+/// database ditutup; tanpa ini penutupan bisa menggantung di waktu tiruan.
+Future<void> _disposeDashboard(WidgetTester tester, AppDatabase db) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+  await db.closeDatabase();
+}
+
 void main() {
   testWidgets('dashboard fits compact phone width without layout overflow', (tester) async {
     await initializeDateFormatting('id_ID');
@@ -38,7 +46,7 @@ void main() {
     expect(find.text('Menu cepat'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await db.closeDatabase();
+    await _disposeDashboard(tester, db);
   });
 
   testWidgets('dashboard remains usable with larger text scaling', (tester) async {
@@ -74,7 +82,7 @@ void main() {
     expect(find.text('Menu cepat'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await db.closeDatabase();
+    await _disposeDashboard(tester, db);
   });
 
   testWidgets('dashboard cash flow excludes archived account transactions', (tester) async {
@@ -123,13 +131,14 @@ void main() {
 
     expect(await db.watchTotalBalance().first, 1400);
     expect(find.text('Rp 1.400'), findsNWidgets(2));
-    expect(find.text('Rp 500'), findsOneWidget);
-    expect(find.text('Rp 100'), findsOneWidget);
+    final balanceCard = find.byKey(const Key('balance-card'));
+    expect(find.descendant(of: balanceCard, matching: find.text('Rp 500')), findsOneWidget);
+    expect(find.descendant(of: balanceCard, matching: find.text('Rp 100')), findsOneWidget);
     expect(find.text('Rp 7.000'), findsNothing);
     expect(find.text('Rp 3.000'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await db.closeDatabase();
+    await _disposeDashboard(tester, db);
   });
 
   testWidgets('FinTrack dashboard renders', (tester) async {
@@ -182,6 +191,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Lainnya'), findsNWidgets(2));
 
-    await db.closeDatabase();
+    await _disposeDashboard(tester, db);
   });
 }

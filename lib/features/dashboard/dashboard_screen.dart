@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/database/app_database.dart';
 import '../../core/security/app_lock_service.dart';
+import '../../core/theme/app_theme.dart';
 
 final _rupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
@@ -73,19 +74,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 10, 16, 12),
-              decoration: const BoxDecoration(
-                color: Color(0xFFE9DDFB),
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
+              color: AppTheme.navy,
               child: Row(children: [
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Halo,', style: TextStyle(color: Color(0xFF5C536B), fontSize: 14)),
+                    const Text('Halo,', style: TextStyle(color: Color(0xFFB9C9E6), fontSize: 13)),
                     const SizedBox(height: 3),
                     Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
-                      style: const TextStyle(color: Color(0xFF282033), fontSize: 20,
+                      style: const TextStyle(color: Colors.white, fontSize: 20,
                         fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                   ],
                 )),
@@ -105,31 +103,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.65),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.045),
-              blurRadius: 14,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
-          child: NavigationBar(
-            height: 76,
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            indicatorColor: Theme.of(context).colorScheme.primary.withValues(
-              alpha: Theme.of(context).brightness == Brightness.dark ? 0.28 : 0.12,
-            ),
+      bottomNavigationBar: NavigationBar(
             selectedIndex: _selectedIndex,
             onDestinationSelected: (index) => setState(() => _selectedIndex = index),
             destinations: const [
@@ -159,8 +133,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 label: 'Lainnya',
               ),
             ],
-          ),
-        ),
       ),
       ),
     );
@@ -174,10 +146,10 @@ class _HeaderActionButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
-    color: Colors.white, shape: const CircleBorder(),
+    color: const Color(0xFF1C3D70), shape: const CircleBorder(),
     child: InkWell(customBorder: const CircleBorder(), onTap: onTap,
       child: SizedBox(width: 44, height: 44,
-        child: Icon(icon, color: const Color(0xFF7040C9), size: 22))),
+        child: Icon(icon, color: Colors.white, size: 22))),
   ));
 }
 
@@ -200,8 +172,8 @@ class _BalanceMetric extends StatelessWidget {
         const SizedBox(width: 5),
         Expanded(child: Text(label, maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.82),
-            fontSize: 10, fontWeight: FontWeight.w500))),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11, fontWeight: FontWeight.w500))),
       ]),
       const SizedBox(height: 5),
       FittedBox(
@@ -221,7 +193,7 @@ class _OverviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
     children: [
       StreamBuilder<int>(
         stream: database.watchTotalBalance(),
@@ -254,11 +226,22 @@ class _OverviewPage extends StatelessWidget {
                       expense += tx.amount;
                     }
                   }
-                  return Card(
+                  final isDark = Theme.of(context).brightness == Brightness.dark;
+                  final incomeColor = isDark ? const Color(0xFF6FD3A5) : AppTheme.income;
+                  final expenseColor = isDark ? const Color(0xFFFF9DA2) : AppTheme.expense;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Positioned(
+                        left: -16, right: -16, top: 0, height: 72,
+                        child: ColoredBox(color: AppTheme.navy),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Card(
+                key: const Key('balance-card'),
                 clipBehavior: Clip.antiAlias,
                 margin: EdgeInsets.zero,
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFF211B2D) : Colors.white,
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
@@ -273,7 +256,7 @@ class _OverviewPage extends StatelessWidget {
                           )),
                         ),
                         Icon(Icons.account_balance_wallet_rounded,
-                          color: const Color(0xFF7040C9), size: 23),
+                          color: Theme.of(context).colorScheme.primary, size: 23),
                       ]),
                       const SizedBox(height: 8),
                       SizedBox(
@@ -281,8 +264,8 @@ class _OverviewPage extends StatelessWidget {
                         child: FittedBox(
                           alignment: Alignment.centerLeft,
                           fit: BoxFit.scaleDown,
-                          child: Text(_rupiah.format(total), style: const TextStyle(
-                            color: Color(0xFF332447), fontSize: 31,
+                          child: Text(_rupiah.format(total), style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface, fontSize: 31,
                             fontWeight: FontWeight.w800, letterSpacing: -0.7,
                           )),
                         ),
@@ -292,26 +275,40 @@ class _OverviewPage extends StatelessWidget {
                         color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11,
                       )),
                       const SizedBox(height: 18),
-                      Container(height: 1, color: const Color(0xFFECE7F2)),
+                      const Divider(),
                       const SizedBox(height: 13),
                       Row(children: [
                         Expanded(child: _BalanceMetric(
                           label: 'Pemasukan bulan ini', amount: income,
                           icon: Icons.south_west_rounded,
-                          color: const Color(0xFFB8F2D6),
+                          color: incomeColor,
                         )),
                         Container(width: 1, height: 42,
-                          color: Colors.white.withValues(alpha: 0.22)),
+                          color: Theme.of(context).colorScheme.outlineVariant),
                         const SizedBox(width: 14),
                         Expanded(child: _BalanceMetric(
                           label: 'Pengeluaran bulan ini', amount: expense,
                           icon: Icons.north_east_rounded,
-                          color: const Color(0xFFFFD0D0),
+                          color: expenseColor,
                         )),
+                      ]),
+                      const SizedBox(height: 14),
+                      const Divider(),
+                      const SizedBox(height: 12),
+                      Text('Menu cepat', style: Theme.of(context).textTheme.labelLarge),
+                      const SizedBox(height: 8),
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(child: _QuickAction(icon: Icons.south_west_rounded, label: 'Masuk', onTap: () => _showTransactionDialog(context, database, 'income'))),
+                        Expanded(child: _QuickAction(icon: Icons.north_east_rounded, label: 'Keluar', onTap: () => _showTransactionDialog(context, database, 'expense'))),
+                        Expanded(child: _QuickAction(icon: Icons.swap_horiz_rounded, label: 'Transfer', onTap: () => _showTransferDialog(context, database))),
+                        Expanded(child: _QuickAction(icon: Icons.bar_chart_rounded, label: 'Laporan', onTap: () => _openReports(context, database))),
                       ]),
                     ],
                   ),
                 ),
+                        ),
+                      ),
+                    ],
                   );
                 },
               );
@@ -333,25 +330,6 @@ class _OverviewPage extends StatelessWidget {
         ],
       ),
       _AccountsList(database: database),
-      const SizedBox(height: 20),
-      Text('Menu cepat', style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      )),
-      const SizedBox(height: 10),
-      GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.12,
-        children: [
-          _QuickAction(icon: Icons.south_west_rounded, color: const Color(0xFF15966F), label: 'Pemasukan', onTap: () => _showTransactionDialog(context, database, 'income')),
-          _QuickAction(icon: Icons.north_east_rounded, color: const Color(0xFFE05B62), label: 'Pengeluaran', onTap: () => _showTransactionDialog(context, database, 'expense')),
-          _QuickAction(icon: Icons.swap_horiz_rounded, color: const Color(0xFF3978D5), label: 'Transfer', onTap: () => _showTransferDialog(context, database)),
-        ],
-      ),
-      const SizedBox(height: 16),
       const SizedBox(height: 16),
       _WeeklyCashFlowCard(database: database),
       const SizedBox(height: 12),
@@ -1153,21 +1131,10 @@ class _FinancialGoalsSectionState extends State<FinancialGoalsSection> {
         final progress=(goal.savedAmount/goal.targetAmount).clamp(0.0,1.0);
         final goalColor = progress >= 1
             ? const Color(0xFF15966F)
-            : const Color(0xFF8B5CC7);
+            : Theme.of(context).colorScheme.primary;
         return Card(
           clipBehavior: Clip.antiAlias,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  goalColor.withValues(alpha: 0.09),
-                  Theme.of(context).colorScheme.surface,
-                ],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-              ),
-            ),
-            child: Padding(
+          child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children:[
@@ -1215,7 +1182,6 @@ class _FinancialGoalsSectionState extends State<FinancialGoalsSection> {
           }),
         ]),
             ),
-          ),
         );
       }).toList());
     }),
@@ -1348,27 +1314,87 @@ class _CalendarEvent{
   final DateTime date;final String title;final String detail;final int amount;final bool income;final String type;
 }
 
-class _PlanningPage extends StatelessWidget {
+class _PlanningPage extends StatefulWidget {
   const _PlanningPage({required this.database});
   final AppDatabase database;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-    children: [
-      Text('Kelola kewajiban, anggaran, dan target dalam satu tempat.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      const SizedBox(height: 18),
-      BillsSection(database: database),
-      const SizedBox(height: 12),
-      DebtSection(database: database),
-      const SizedBox(height: 12),
-      BudgetSection(database: database),
-      const SizedBox(height: 12),
-      FinancialGoalsSection(database: database),
-      const SizedBox(height: 12),
-      RecurringTransactionsSection(database: database),
-    ],
-  );
+  State<_PlanningPage> createState() => _PlanningPageState();
+}
+
+class _PlanningPageState extends State<_PlanningPage> {
+  int _menu = 0;
+
+  static const _menus = [
+    (Icons.receipt_long_rounded, 'Tagihan'),
+    (Icons.handshake_rounded, 'Utang'),
+    (Icons.pie_chart_rounded, 'Anggaran'),
+    (Icons.savings_rounded, 'Target'),
+    (Icons.autorenew_rounded, 'Berulang'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final db = widget.database;
+    final colors = Theme.of(context).colorScheme;
+    final section = switch (_menu) {
+      0 => BillsSection(database: db),
+      1 => DebtSection(database: db),
+      2 => BudgetSection(database: db),
+      3 => FinancialGoalsSection(database: db),
+      _ => RecurringTransactionsSection(database: db),
+    };
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < _menus.length; i++)
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => setState(() => _menu = i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: i == _menu
+                                ? colors.primary
+                                : colors.primary.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(_menus[i].$1,
+                              size: 22,
+                              color: i == _menu ? colors.onPrimary : colors.primary),
+                        ),
+                        const SizedBox(height: 5),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(_menus[i].$2,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: i == _menu
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              )),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        KeyedSubtree(key: ValueKey(_menu), child: section),
+      ],
+    );
+  }
 }
 
 
@@ -1765,12 +1791,7 @@ class _MorePage extends StatelessWidget {
             title: const Text('Laporan keuangan'),
             subtitle: const Text('Lihat dan ekspor laporan PDF atau Excel.'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => Scaffold(
-                appBar: AppBar(title: const Text('Laporan keuangan')),
-                body: _ReportsPage(database: database),
-              ),
-            )),
+            onTap: () => _openReports(context, database),
           ),
           const Divider(height: 1, indent: 56),
           BackupSection(database: database),
@@ -1780,60 +1801,54 @@ class _MorePage extends StatelessWidget {
   );
 }
 
+void _openReports(BuildContext context, AppDatabase database) {
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => Scaffold(
+      appBar: AppBar(title: const Text('Laporan keuangan')),
+      body: _ReportsPage(database: database),
+    ),
+  ));
+}
+
 class _QuickAction extends StatelessWidget {
   const _QuickAction({
     required this.icon,
     required this.label,
     required this.onTap,
-    required this.color,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(14),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final iconSize = math.min(58.0, constraints.maxHeight * 0.68);
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: iconSize,
-                  height: iconSize,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(iconSize * 0.33),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: iconSize * 0.47,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, size: 22, color: primary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1888,18 +1903,7 @@ class _AccountsList extends StatelessWidget {
               return Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        accountColor.withValues(alpha: 0.10),
-                        Theme.of(context).colorScheme.surface,
-                      ],
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                    ),
-                  ),
-                  child: Padding(
+                child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1962,7 +1966,6 @@ class _AccountsList extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
                 ),
               );
             },
@@ -3046,23 +3049,22 @@ class _DebtSectionState extends State<DebtSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text('Utang & piutang', style: Theme.of(context).textTheme.titleLarge),
-          ),
-          IconButton(
-            tooltip: 'Tambah utang',
-            onPressed: () => _addDebt('payable'),
-            icon: const Icon(Icons.call_made),
-          ),
-          IconButton(
-            tooltip: 'Tambah piutang',
-            onPressed: () => _addDebt('receivable'),
-            icon: const Icon(Icons.call_received),
-          ),
-        ],
-      ),
+      Text('Utang & piutang', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: FilledButton.tonalIcon(
+          onPressed: () => _addDebt('payable'),
+          icon: const Icon(Icons.call_made, size: 18),
+          label: const Text('Utang'),
+        )),
+        const SizedBox(width: 10),
+        Expanded(child: FilledButton.tonalIcon(
+          onPressed: () => _addDebt('receivable'),
+          icon: const Icon(Icons.call_received, size: 18),
+          label: const Text('Piutang'),
+        )),
+      ]),
+      const SizedBox(height: 10),
       StreamBuilder<List<Debt>>(
         stream: widget.database.watchDebts(),
         builder: (context, snapshot) {
@@ -3359,6 +3361,80 @@ class _BillsSectionState extends State<BillsSection> {
     }
   }
 
+  Widget _billRow(Bill bill, DateTime today) {
+    final due = DateTime(bill.dueDate.year, bill.dueDate.month, bill.dueDate.day);
+    final days = due.difference(today).inDays;
+    final colors = Theme.of(context).colorScheme;
+    final color = days < 0
+        ? colors.error
+        : days <= 3
+            ? Colors.orange.shade800
+            : colors.onSurfaceVariant;
+    final status = days < 0
+        ? 'Terlambat ${-days} hari'
+        : days == 0
+            ? 'Hari ini'
+            : '$days hari lagi';
+    return ListTile(
+      onTap: () => _showBillActions(bill),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      leading: Container(
+        width: 44,
+        height: 44,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: colors.primary.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: FittedBox(
+          child: Text(
+            '${bill.dueDate.day}\n${DateFormat('MMM', 'id_ID').format(bill.dueDate)}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+      title: Text(bill.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(status, style: TextStyle(color: color)),
+      trailing: Text(_rupiah.format(bill.amount),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+    );
+  }
+
+  Future<void> _showBillActions(Bill bill) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(bill.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${bill.category} • ${DateFormat('dd MMM yyyy', 'id_ID').format(bill.dueDate)} • ${_rupiah.format(bill.amount)}'),
+            ),
+            for (final item in const [
+              ('pay', Icons.check_circle_outline, 'Bayar'),
+              ('edit', Icons.edit_outlined, 'Edit'),
+              ('delete', Icons.delete_outline, 'Hapus'),
+            ])
+              ListTile(
+                leading: Icon(item.$2),
+                title: Text(item.$3),
+                onTap: () => Navigator.pop(sheetContext, item.$1),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'pay') _payBill(bill);
+    if (action == 'edit') _editBill(bill);
+    if (action == 'delete') _deleteBill(bill);
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
@@ -3370,7 +3446,7 @@ class _BillsSectionState extends State<BillsSection> {
           children: [
             Expanded(
               child: Text('Tagihan & jatuh tempo',
-                style: Theme.of(context).textTheme.titleLarge),
+                style: Theme.of(context).textTheme.titleMedium),
             ),
             IconButton(
               tooltip: _remindersEnabled ? 'Pengingat aktif' : 'Aktifkan pengingat',
@@ -3379,10 +3455,10 @@ class _BillsSectionState extends State<BillsSection> {
                 _remindersEnabled ? Icons.notifications_active : Icons.notifications_none,
               ),
             ),
-            IconButton(
-              tooltip: 'Tambah tagihan',
+            FilledButton.tonalIcon(
               onPressed: _addBill,
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Tambah'),
             ),
           ],
         ),
@@ -3401,10 +3477,44 @@ class _BillsSectionState extends State<BillsSection> {
                 ),
               );
             }
-            final unpaid = items.where((bill) => !bill.isPaid).toList();
+            final unpaid = items.where((bill) => !bill.isPaid).toList()
+              ..sort((x, y) => x.dueDate.compareTo(y.dueDate));
             final paid = items.where((bill) => bill.isPaid).toList();
+            final nextMonth = DateTime(today.year, today.month + 1);
+            final dueNow = unpaid.where((bill) => bill.dueDate.isBefore(nextMonth)).toList();
+            final months = <DateTime, List<Bill>>{};
+            for (final bill in unpaid) {
+              months
+                  .putIfAbsent(DateTime(bill.dueDate.year, bill.dueDate.month), () => [])
+                  .add(bill);
+            }
+            int total(List<Bill> bills) =>
+                bills.fold<int>(0, (sum, bill) => sum + bill.amount);
             return Column(
               children: [
+                Card(
+                  color: AppTheme.navy,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Harus dibayar bulan ini',
+                            style: TextStyle(color: Color(0xFFB9C9E6), fontSize: 12)),
+                        const SizedBox(height: 4),
+                        Text(_rupiah.format(total(dueNow)),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 4),
+                        Text('${dueNow.length} tagihan • ${unpaid.length} belum lunas seluruhnya',
+                            style: const TextStyle(color: Color(0xFFB9C9E6), fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ),
                 if (unpaid.isEmpty)
                   const Card(
                     child: Padding(
@@ -3412,54 +3522,21 @@ class _BillsSectionState extends State<BillsSection> {
                       child: Text('Tidak ada tagihan yang menunggu pembayaran.'),
                     ),
                   ),
-                ...(() {
-                  final grouped = <String, List<Bill>>{};
-                  for (final bill in unpaid) {
-                    grouped.putIfAbsent(bill.category, () => []).add(bill);
-                  }
-                  return grouped.entries.map((entry) => Card(
+                for (final entry in months.entries)
+                  Card(
+                    clipBehavior: Clip.antiAlias,
                     child: ExpansionTile(
-                      initiallyExpanded: true,
-                      leading: const Icon(Icons.folder_outlined),
-                      title: Text(entry.key),
-                      subtitle: Text('${entry.value.length} tagihan • ${_rupiah.format(entry.value.fold<int>(0, (sum, bill) => sum + bill.amount))}'),
-                      children: entry.value.map((bill) {
-                        final due = DateTime(bill.dueDate.year, bill.dueDate.month, bill.dueDate.day);
-                        final days = due.difference(todayDate).inDays;
-                        final overdue = days < 0;
-                        final nearDue = days >= 0 && days <= 3;
-                        final color = overdue ? Colors.red : nearDue ? Colors.orange : Colors.green;
-                        final status = overdue ? 'Terlambat ${days.abs()} hari' : days == 0 ? 'Jatuh tempo hari ini' : 'Jatuh tempo $days hari lagi';
-                        return ListTile(
-                          dense: true,
-                          leading: CircleAvatar(
-                            radius: 19,
-                            backgroundColor: color.withValues(alpha: 0.13),
-                            child: Icon(
-                              overdue ? Icons.warning_amber_rounded : Icons.receipt_long,
-                              color: color,
-                              size: 19,
-                            ),
-                          ),
-                          title: Text(bill.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text('${DateFormat('dd MMM yyyy', 'id_ID').format(bill.dueDate)} • $status', style: TextStyle(color: color)),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (action) {
-                              if (action == 'edit') _editBill(bill);
-                              if (action == 'delete') _deleteBill(bill);
-                              if (action == 'pay') _payBill(bill);
-                            },
-                            itemBuilder: (context) => [
-                              const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                              const PopupMenuItem(value: 'delete', child: Text('Hapus')),
-                              const PopupMenuItem(value: 'pay', child: Text('Bayar')),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+                      key: ValueKey(entry.key),
+                      initiallyExpanded: entry.key == months.keys.first,
+                      shape: const Border(),
+                      title: Text(DateFormat('MMMM yyyy', 'id_ID').format(entry.key),
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('${entry.value.length} tagihan • ${_rupiah.format(total(entry.value))}'),
+                      children: [
+                        for (final bill in entry.value) _billRow(bill, todayDate),
+                      ],
                     ),
-                  )).toList();
-                })(),
+                  ),
                 if (paid.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Align(
@@ -3596,7 +3673,7 @@ class _BudgetSectionState extends State<BudgetSection> {
           children: [
             Expanded(
               child: Text('Anggaran bulanan',
-                style: Theme.of(context).textTheme.titleLarge),
+                style: Theme.of(context).textTheme.titleMedium),
             ),
             IconButton(
               tooltip: 'Bulan sebelumnya',

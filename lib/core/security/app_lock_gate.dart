@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'app_lock_service.dart';
 import '../../features/dashboard/dashboard_screen.dart';
@@ -91,7 +92,8 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     if (_unlocked) return const DashboardScreen();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB))),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
       home: Scaffold(
         body: SafeArea(
           child: Center(
