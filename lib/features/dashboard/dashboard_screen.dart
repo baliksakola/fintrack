@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/database/app_database.dart';
 import '../../core/security/app_lock_service.dart';
+import '../../core/theme/app_theme.dart';
 
 final _rupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
@@ -73,19 +74,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 10, 16, 12),
-              decoration: const BoxDecoration(
-                color: Color(0xFFE9DDFB),
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
+              color: AppTheme.navy,
               child: Row(children: [
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Halo,', style: TextStyle(color: Color(0xFF5C536B), fontSize: 14)),
+                    const Text('Halo,', style: TextStyle(color: Color(0xFFB9C9E6), fontSize: 13)),
                     const SizedBox(height: 3),
                     Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
-                      style: const TextStyle(color: Color(0xFF282033), fontSize: 20,
+                      style: const TextStyle(color: Colors.white, fontSize: 20,
                         fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                   ],
                 )),
@@ -105,31 +103,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.65),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.045),
-              blurRadius: 14,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
-          child: NavigationBar(
-            height: 76,
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            indicatorColor: Theme.of(context).colorScheme.primary.withValues(
-              alpha: Theme.of(context).brightness == Brightness.dark ? 0.28 : 0.12,
-            ),
+      bottomNavigationBar: NavigationBar(
             selectedIndex: _selectedIndex,
             onDestinationSelected: (index) => setState(() => _selectedIndex = index),
             destinations: const [
@@ -159,8 +133,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 label: 'Lainnya',
               ),
             ],
-          ),
-        ),
       ),
       ),
     );
@@ -174,10 +146,10 @@ class _HeaderActionButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
-    color: Colors.white, shape: const CircleBorder(),
+    color: const Color(0xFF1C3D70), shape: const CircleBorder(),
     child: InkWell(customBorder: const CircleBorder(), onTap: onTap,
       child: SizedBox(width: 44, height: 44,
-        child: Icon(icon, color: const Color(0xFF7040C9), size: 22))),
+        child: Icon(icon, color: Colors.white, size: 22))),
   ));
 }
 
@@ -200,8 +172,8 @@ class _BalanceMetric extends StatelessWidget {
         const SizedBox(width: 5),
         Expanded(child: Text(label, maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.82),
-            fontSize: 10, fontWeight: FontWeight.w500))),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11, fontWeight: FontWeight.w500))),
       ]),
       const SizedBox(height: 5),
       FittedBox(
@@ -221,7 +193,7 @@ class _OverviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
     children: [
       StreamBuilder<int>(
         stream: database.watchTotalBalance(),
@@ -254,11 +226,22 @@ class _OverviewPage extends StatelessWidget {
                       expense += tx.amount;
                     }
                   }
-                  return Card(
+                  final isDark = Theme.of(context).brightness == Brightness.dark;
+                  final incomeColor = isDark ? const Color(0xFF6FD3A5) : AppTheme.income;
+                  final expenseColor = isDark ? const Color(0xFFFF9DA2) : AppTheme.expense;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Positioned(
+                        left: -16, right: -16, top: 0, height: 72,
+                        child: ColoredBox(color: AppTheme.navy),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Card(
+                key: const Key('balance-card'),
                 clipBehavior: Clip.antiAlias,
                 margin: EdgeInsets.zero,
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFF211B2D) : Colors.white,
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
@@ -273,7 +256,7 @@ class _OverviewPage extends StatelessWidget {
                           )),
                         ),
                         Icon(Icons.account_balance_wallet_rounded,
-                          color: const Color(0xFF7040C9), size: 23),
+                          color: Theme.of(context).colorScheme.primary, size: 23),
                       ]),
                       const SizedBox(height: 8),
                       SizedBox(
@@ -281,8 +264,8 @@ class _OverviewPage extends StatelessWidget {
                         child: FittedBox(
                           alignment: Alignment.centerLeft,
                           fit: BoxFit.scaleDown,
-                          child: Text(_rupiah.format(total), style: const TextStyle(
-                            color: Color(0xFF332447), fontSize: 31,
+                          child: Text(_rupiah.format(total), style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface, fontSize: 31,
                             fontWeight: FontWeight.w800, letterSpacing: -0.7,
                           )),
                         ),
@@ -292,26 +275,40 @@ class _OverviewPage extends StatelessWidget {
                         color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11,
                       )),
                       const SizedBox(height: 18),
-                      Container(height: 1, color: const Color(0xFFECE7F2)),
+                      const Divider(),
                       const SizedBox(height: 13),
                       Row(children: [
                         Expanded(child: _BalanceMetric(
                           label: 'Pemasukan bulan ini', amount: income,
                           icon: Icons.south_west_rounded,
-                          color: const Color(0xFFB8F2D6),
+                          color: incomeColor,
                         )),
                         Container(width: 1, height: 42,
-                          color: Colors.white.withValues(alpha: 0.22)),
+                          color: Theme.of(context).colorScheme.outlineVariant),
                         const SizedBox(width: 14),
                         Expanded(child: _BalanceMetric(
                           label: 'Pengeluaran bulan ini', amount: expense,
                           icon: Icons.north_east_rounded,
-                          color: const Color(0xFFFFD0D0),
+                          color: expenseColor,
                         )),
+                      ]),
+                      const SizedBox(height: 14),
+                      const Divider(),
+                      const SizedBox(height: 12),
+                      Text('Menu cepat', style: Theme.of(context).textTheme.labelLarge),
+                      const SizedBox(height: 8),
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(child: _QuickAction(icon: Icons.south_west_rounded, label: 'Masuk', onTap: () => _showTransactionDialog(context, database, 'income'))),
+                        Expanded(child: _QuickAction(icon: Icons.north_east_rounded, label: 'Keluar', onTap: () => _showTransactionDialog(context, database, 'expense'))),
+                        Expanded(child: _QuickAction(icon: Icons.swap_horiz_rounded, label: 'Transfer', onTap: () => _showTransferDialog(context, database))),
+                        Expanded(child: _QuickAction(icon: Icons.bar_chart_rounded, label: 'Laporan', onTap: () => _openReports(context, database))),
                       ]),
                     ],
                   ),
                 ),
+                        ),
+                      ),
+                    ],
                   );
                 },
               );
@@ -333,25 +330,6 @@ class _OverviewPage extends StatelessWidget {
         ],
       ),
       _AccountsList(database: database),
-      const SizedBox(height: 20),
-      Text('Menu cepat', style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      )),
-      const SizedBox(height: 10),
-      GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.12,
-        children: [
-          _QuickAction(icon: Icons.south_west_rounded, color: const Color(0xFF15966F), label: 'Pemasukan', onTap: () => _showTransactionDialog(context, database, 'income')),
-          _QuickAction(icon: Icons.north_east_rounded, color: const Color(0xFFE05B62), label: 'Pengeluaran', onTap: () => _showTransactionDialog(context, database, 'expense')),
-          _QuickAction(icon: Icons.swap_horiz_rounded, color: const Color(0xFF3978D5), label: 'Transfer', onTap: () => _showTransferDialog(context, database)),
-        ],
-      ),
-      const SizedBox(height: 16),
       const SizedBox(height: 16),
       _WeeklyCashFlowCard(database: database),
       const SizedBox(height: 12),
@@ -1765,12 +1743,7 @@ class _MorePage extends StatelessWidget {
             title: const Text('Laporan keuangan'),
             subtitle: const Text('Lihat dan ekspor laporan PDF atau Excel.'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => Scaffold(
-                appBar: AppBar(title: const Text('Laporan keuangan')),
-                body: _ReportsPage(database: database),
-              ),
-            )),
+            onTap: () => _openReports(context, database),
           ),
           const Divider(height: 1, indent: 56),
           BackupSection(database: database),
@@ -1780,60 +1753,54 @@ class _MorePage extends StatelessWidget {
   );
 }
 
+void _openReports(BuildContext context, AppDatabase database) {
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => Scaffold(
+      appBar: AppBar(title: const Text('Laporan keuangan')),
+      body: _ReportsPage(database: database),
+    ),
+  ));
+}
+
 class _QuickAction extends StatelessWidget {
   const _QuickAction({
     required this.icon,
     required this.label,
     required this.onTap,
-    required this.color,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(14),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final iconSize = math.min(58.0, constraints.maxHeight * 0.68);
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: iconSize,
-                  height: iconSize,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(iconSize * 0.33),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: iconSize * 0.47,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, size: 22, color: primary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1888,18 +1855,7 @@ class _AccountsList extends StatelessWidget {
               return Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        accountColor.withValues(alpha: 0.10),
-                        Theme.of(context).colorScheme.surface,
-                      ],
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                    ),
-                  ),
-                  child: Padding(
+                child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1962,7 +1918,6 @@ class _AccountsList extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
                 ),
               );
             },

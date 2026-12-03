@@ -123,8 +123,9 @@ void main() {
 
     expect(await db.watchTotalBalance().first, 1400);
     expect(find.text('Rp 1.400'), findsNWidgets(2));
-    expect(find.text('Rp 500'), findsOneWidget);
-    expect(find.text('Rp 100'), findsOneWidget);
+    final balanceCard = find.byKey(const Key('balance-card'));
+    expect(find.descendant(of: balanceCard, matching: find.text('Rp 500')), findsOneWidget);
+    expect(find.descendant(of: balanceCard, matching: find.text('Rp 100')), findsOneWidget);
     expect(find.text('Rp 7.000'), findsNothing);
     expect(find.text('Rp 3.000'), findsNothing);
     expect(tester.takeException(), isNull);
