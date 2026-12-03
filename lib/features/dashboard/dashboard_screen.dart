@@ -1314,27 +1314,92 @@ class _CalendarEvent{
   final DateTime date;final String title;final String detail;final int amount;final bool income;final String type;
 }
 
-class _PlanningPage extends StatelessWidget {
+class _PlanningPage extends StatefulWidget {
   const _PlanningPage({required this.database});
   final AppDatabase database;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-    children: [
-      Text('Kelola kewajiban, anggaran, dan target dalam satu tempat.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      const SizedBox(height: 18),
-      BillsSection(database: database),
-      const SizedBox(height: 12),
-      DebtSection(database: database),
-      const SizedBox(height: 12),
-      BudgetSection(database: database),
-      const SizedBox(height: 12),
-      FinancialGoalsSection(database: database),
-      const SizedBox(height: 12),
-      RecurringTransactionsSection(database: database),
-    ],
-  );
+  State<_PlanningPage> createState() => _PlanningPageState();
+}
+
+class _PlanningPageState extends State<_PlanningPage> {
+  int _menu = 0;
+
+  static const _menus = [
+    (Icons.receipt_long_rounded, 'Tagihan'),
+    (Icons.handshake_rounded, 'Utang'),
+    (Icons.pie_chart_rounded, 'Anggaran'),
+    (Icons.savings_rounded, 'Target'),
+    (Icons.autorenew_rounded, 'Berulang'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final db = widget.database;
+    final colors = Theme.of(context).colorScheme;
+    final section = switch (_menu) {
+      0 => BillsSection(database: db),
+      1 => DebtSection(database: db),
+      2 => BudgetSection(database: db),
+      3 => FinancialGoalsSection(database: db),
+      _ => RecurringTransactionsSection(database: db),
+    };
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < _menus.length; i++)
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => setState(() => _menu = i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: i == _menu
+                                ? colors.primary
+                                : colors.primary.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(_menus[i].$1,
+                              size: 22,
+                              color: i == _menu ? colors.onPrimary : colors.primary),
+                        ),
+                        const SizedBox(height: 5),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(_menus[i].$2,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: i == _menu
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              )),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            key: ValueKey(_menu),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [section],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 
@@ -3301,6 +3366,80 @@ class _BillsSectionState extends State<BillsSection> {
     }
   }
 
+  Widget _billRow(Bill bill, DateTime today) {
+    final due = DateTime(bill.dueDate.year, bill.dueDate.month, bill.dueDate.day);
+    final days = due.difference(today).inDays;
+    final colors = Theme.of(context).colorScheme;
+    final color = days < 0
+        ? colors.error
+        : days <= 3
+            ? Colors.orange.shade800
+            : colors.onSurfaceVariant;
+    final status = days < 0
+        ? 'Terlambat ${-days} hari'
+        : days == 0
+            ? 'Hari ini'
+            : '$days hari lagi';
+    return ListTile(
+      onTap: () => _showBillActions(bill),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      leading: Container(
+        width: 44,
+        height: 44,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: colors.primary.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: FittedBox(
+          child: Text(
+            '${bill.dueDate.day}\n${DateFormat('MMM', 'id_ID').format(bill.dueDate)}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+      title: Text(bill.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(status, style: TextStyle(color: color)),
+      trailing: Text(_rupiah.format(bill.amount),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+    );
+  }
+
+  Future<void> _showBillActions(Bill bill) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(bill.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${bill.category} • ${DateFormat('dd MMM yyyy', 'id_ID').format(bill.dueDate)} • ${_rupiah.format(bill.amount)}'),
+            ),
+            for (final item in const [
+              ('pay', Icons.check_circle_outline, 'Bayar'),
+              ('edit', Icons.edit_outlined, 'Edit'),
+              ('delete', Icons.delete_outline, 'Hapus'),
+            ])
+              ListTile(
+                leading: Icon(item.$2),
+                title: Text(item.$3),
+                onTap: () => Navigator.pop(sheetContext, item.$1),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'pay') _payBill(bill);
+    if (action == 'edit') _editBill(bill);
+    if (action == 'delete') _deleteBill(bill);
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
@@ -3343,10 +3482,44 @@ class _BillsSectionState extends State<BillsSection> {
                 ),
               );
             }
-            final unpaid = items.where((bill) => !bill.isPaid).toList();
+            final unpaid = items.where((bill) => !bill.isPaid).toList()
+              ..sort((x, y) => x.dueDate.compareTo(y.dueDate));
             final paid = items.where((bill) => bill.isPaid).toList();
+            final nextMonth = DateTime(today.year, today.month + 1);
+            final dueNow = unpaid.where((bill) => bill.dueDate.isBefore(nextMonth)).toList();
+            final months = <DateTime, List<Bill>>{};
+            for (final bill in unpaid) {
+              months
+                  .putIfAbsent(DateTime(bill.dueDate.year, bill.dueDate.month), () => [])
+                  .add(bill);
+            }
+            int total(List<Bill> bills) =>
+                bills.fold<int>(0, (sum, bill) => sum + bill.amount);
             return Column(
               children: [
+                Card(
+                  color: AppTheme.navy,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Harus dibayar bulan ini',
+                            style: TextStyle(color: Color(0xFFB9C9E6), fontSize: 12)),
+                        const SizedBox(height: 4),
+                        Text(_rupiah.format(total(dueNow)),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 4),
+                        Text('${dueNow.length} tagihan • ${unpaid.length} belum lunas seluruhnya',
+                            style: const TextStyle(color: Color(0xFFB9C9E6), fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ),
                 if (unpaid.isEmpty)
                   const Card(
                     child: Padding(
@@ -3354,54 +3527,21 @@ class _BillsSectionState extends State<BillsSection> {
                       child: Text('Tidak ada tagihan yang menunggu pembayaran.'),
                     ),
                   ),
-                ...(() {
-                  final grouped = <String, List<Bill>>{};
-                  for (final bill in unpaid) {
-                    grouped.putIfAbsent(bill.category, () => []).add(bill);
-                  }
-                  return grouped.entries.map((entry) => Card(
+                for (final entry in months.entries)
+                  Card(
+                    clipBehavior: Clip.antiAlias,
                     child: ExpansionTile(
-                      initiallyExpanded: true,
-                      leading: const Icon(Icons.folder_outlined),
-                      title: Text(entry.key),
-                      subtitle: Text('${entry.value.length} tagihan • ${_rupiah.format(entry.value.fold<int>(0, (sum, bill) => sum + bill.amount))}'),
-                      children: entry.value.map((bill) {
-                        final due = DateTime(bill.dueDate.year, bill.dueDate.month, bill.dueDate.day);
-                        final days = due.difference(todayDate).inDays;
-                        final overdue = days < 0;
-                        final nearDue = days >= 0 && days <= 3;
-                        final color = overdue ? Colors.red : nearDue ? Colors.orange : Colors.green;
-                        final status = overdue ? 'Terlambat ${days.abs()} hari' : days == 0 ? 'Jatuh tempo hari ini' : 'Jatuh tempo $days hari lagi';
-                        return ListTile(
-                          dense: true,
-                          leading: CircleAvatar(
-                            radius: 19,
-                            backgroundColor: color.withValues(alpha: 0.13),
-                            child: Icon(
-                              overdue ? Icons.warning_amber_rounded : Icons.receipt_long,
-                              color: color,
-                              size: 19,
-                            ),
-                          ),
-                          title: Text(bill.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text('${DateFormat('dd MMM yyyy', 'id_ID').format(bill.dueDate)} • $status', style: TextStyle(color: color)),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (action) {
-                              if (action == 'edit') _editBill(bill);
-                              if (action == 'delete') _deleteBill(bill);
-                              if (action == 'pay') _payBill(bill);
-                            },
-                            itemBuilder: (context) => [
-                              const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                              const PopupMenuItem(value: 'delete', child: Text('Hapus')),
-                              const PopupMenuItem(value: 'pay', child: Text('Bayar')),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+                      key: ValueKey(entry.key),
+                      initiallyExpanded: entry.key == months.keys.first,
+                      shape: const Border(),
+                      title: Text(DateFormat('MMMM yyyy', 'id_ID').format(entry.key),
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('${entry.value.length} tagihan • ${_rupiah.format(total(entry.value))}'),
+                      children: [
+                        for (final bill in entry.value) _billRow(bill, todayDate),
+                      ],
                     ),
-                  )).toList();
-                })(),
+                  ),
                 if (paid.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Align(
