@@ -254,8 +254,11 @@ void main() {
       await tester.ensureVisible(opener);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(opener);
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(AlertDialog), findsOneWidget);
+      // Form menu cepat menunggu daftar rekening dari database dulu.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byType(AlertDialog), findsOneWidget, reason: '$opener');
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Batal'));
       await tester.pump(const Duration(milliseconds: 600));
