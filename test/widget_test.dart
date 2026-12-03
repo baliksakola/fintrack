@@ -193,4 +193,39 @@ void main() {
 
     await _disposeDashboard(tester, db);
   });
+
+  testWidgets('activity groups transactions by date and opens actions', (tester) async {
+    await initializeDateFormatting('id_ID');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.addAccount('Aktif', 'Bank', 1000);
+    final account = (await db.getAllAccounts()).single;
+    await db.addExpense(accountId: account.id, amount: 100, title: 'Makan siang');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Aktivitas').last);
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('Hari ini'), findsOneWidget);
+    final row = find.text('Makan siang');
+    await tester.ensureVisible(row);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(row);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Hapus'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await _disposeDashboard(tester, db);
+  });
 }
