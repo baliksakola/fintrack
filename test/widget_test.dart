@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -231,6 +232,12 @@ void main() {
 
   testWidgets('entry forms fit a compact phone width', (tester) async {
     await initializeDateFormatting('id_ID');
+    // Penyimpanan aman tidak tersedia di lingkungan tes.
+    const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, (_) async => null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, null));
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
