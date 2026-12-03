@@ -34,7 +34,7 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      fontFamily: 'Roboto',
+      fontFamily: 'PlusJakartaSans',
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       dividerTheme: DividerThemeData(space: 1, thickness: 1, color: outline),

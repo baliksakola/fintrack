@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -225,6 +226,56 @@ void main() {
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Hapus'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await _disposeDashboard(tester, db);
+  });
+
+  testWidgets('entry forms fit a compact phone width', (tester) async {
+    await initializeDateFormatting('id_ID');
+    // Penyimpanan aman tidak tersedia di lingkungan tes.
+    const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, (_) async => null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, null));
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.addAccount('Rekening dengan nama yang cukup panjang', 'Bank', 1000);
+    // Transfer membutuhkan dua rekening.
+    await db.addAccount('Dompet', 'Tunai', 0);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pump();
+
+    for (final opener in [
+      find.byTooltip('Tambah rekening'),
+      find.text('Keluar').first,
+      find.text('Transfer').first,
+    ]) {
+      await tester.ensureVisible(opener);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(opener);
+      // Form menu cepat menunggu daftar rekening dari database dulu.
+      for (var i = 0; i < 10; i++) {
+        // Beri waktu nyata untuk kueri database, lalu proses frame.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(AlertDialog), findsOneWidget, reason: '$opener');
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Batal'));
+      await tester.pump(const Duration(milliseconds: 600));
+    }
 
     await _disposeDashboard(tester, db);
   });
