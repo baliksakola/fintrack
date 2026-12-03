@@ -350,81 +350,19 @@ class _OverviewPage extends StatelessWidget {
       )),
       const SizedBox(height: 10),
       GridView.count(
-        crossAxisCount: 4,
+        crossAxisCount: 3,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 12,
-        crossAxisSpacing: 8,
-        childAspectRatio: 0.88,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.12,
         children: [
-          _QuickAction(
-            icon: Icons.south_west_rounded,
-            color: const Color(0xFF15966F),
-            label: 'Pemasukan',
-            onTap: () => _showTransactionDialog(context, database, 'income'),
-          ),
-          _QuickAction(
-            icon: Icons.north_east_rounded,
-            color: const Color(0xFFE05B62),
-            label: 'Pengeluaran',
-            onTap: () => _showTransactionDialog(context, database, 'expense'),
-          ),
-          _QuickAction(
-            icon: Icons.swap_horiz_rounded,
-            color: const Color(0xFF3978D5),
-            label: 'Transfer',
-            onTap: () => _showTransferDialog(context, database),
-          ),
-          _QuickAction(
-            icon: Icons.receipt_long_rounded,
-            color: const Color(0xFF0B8E9D),
-            label: 'Aktivitas',
-            onTap: () => onNavigate(1),
-          ),
-          _QuickAction(
-            icon: Icons.savings_rounded,
-            color: const Color(0xFFE09A2D),
-            label: 'Rencana',
-            onTap: () => onNavigate(2),
-          ),
-          _QuickAction(
-            icon: Icons.calendar_month_rounded,
-            color: const Color(0xFF3978D5),
-            label: 'Kalender',
-            onTap: () => onNavigate(3),
-          ),
-          _QuickAction(
-            icon: Icons.bar_chart_rounded,
-            color: const Color(0xFF15966F),
-            label: 'Laporan',
-            onTap: () => onNavigate(4),
-          ),
-          _QuickAction(
-            icon: Icons.apps_rounded,
-            color: const Color(0xFF68758A),
-            label: 'Semua',
-            onTap: () => onNavigate(4),
-          ),
+          _QuickAction(icon: Icons.south_west_rounded, color: const Color(0xFF15966F), label: 'Pemasukan', onTap: () => _showTransactionDialog(context, database, 'income')),
+          _QuickAction(icon: Icons.north_east_rounded, color: const Color(0xFFE05B62), label: 'Pengeluaran', onTap: () => _showTransactionDialog(context, database, 'expense')),
+          _QuickAction(icon: Icons.swap_horiz_rounded, color: const Color(0xFF3978D5), label: 'Transfer', onTap: () => _showTransferDialog(context, database)),
         ],
       ),
-      const SizedBox(height: 18),
-      SizedBox(height: 126, child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          _DashboardPromoCard(title: 'Atur target tabungan',
-            subtitle: 'Pantau progres tujuan keuanganmu.', icon: Icons.savings_rounded,
-            colors: const [Color(0xFF6936C8), Color(0xFF9A65E8)], onTap: () => onNavigate(2)),
-          const SizedBox(width: 12),
-          _DashboardPromoCard(title: 'Pantau arus kas',
-            subtitle: 'Lihat pemasukan dan pengeluaran.', icon: Icons.insights_rounded,
-            colors: const [Color(0xFF238A91), Color(0xFF55B8B1)], onTap: () => onNavigate(4)),
-          const SizedBox(width: 12),
-          _DashboardPromoCard(title: 'Catat transaksi',
-            subtitle: 'Jaga catatan keuangan tetap rapi.', icon: Icons.edit_note_rounded,
-            colors: const [Color(0xFFD18A36), Color(0xFFE8B65D)],
-            onTap: () => _showTransactionDialog(context, database, 'expense')),
-        ],
-      )),
+      const SizedBox(height: 16),
       const SizedBox(height: 16),
       _WeeklyCashFlowCard(database: database),
       const SizedBox(height: 12),
@@ -982,12 +920,6 @@ class _ActivityPage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
-      const _PageIntro(
-        icon: Icons.receipt_long_outlined,
-        title: 'Aktivitas keuangan',
-        subtitle: 'Telusuri pemasukan, pengeluaran, dan transfer dalam satu daftar.',
-      ),
-      const SizedBox(height: 12),
       TransactionHistorySection(database: database),
     ],
   );
@@ -1364,12 +1296,6 @@ class _CalendarPageState extends State<_CalendarPage>{
     final start=DateTime(_month.year,_month.month);
     final end=DateTime(_month.year,_month.month+1);
     return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,28),children:[
-      const _PageIntro(
-        icon: Icons.calendar_month_outlined,
-        title: 'Kalender keuangan',
-        subtitle: 'Pantau tagihan, utang, dan piutang berdasarkan tanggal jatuh tempo.',
-      ),
-      const SizedBox(height:12),
       Card(
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
@@ -1459,12 +1385,6 @@ class _PlanningPage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
-      const _PageIntro(
-        icon: Icons.event_note_outlined,
-        title: 'Rencana keuangan',
-        subtitle: 'Atur tagihan, utang-piutang, anggaran, target, dan transaksi rutin.',
-      ),
-      const SizedBox(height: 16),
       BillsSection(database: database),
       const SizedBox(height: 16),
       DebtSection(database: database),
@@ -1846,12 +1766,6 @@ class _MorePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
-      const _PageIntro(
-        icon: Icons.tune_outlined,
-        title: 'Lainnya',
-        subtitle: 'Kelola keamanan, laporan, dan salinan cadangan data FinTrack.',
-      ),
-      const SizedBox(height: 16),
       Text('Keamanan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
       )),
