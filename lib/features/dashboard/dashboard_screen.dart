@@ -41,7 +41,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final db = ref.watch(databaseProvider);
     final pages = [
-      _OverviewPage(database: db, onNavigate: (index) => setState(() => _selectedIndex = index)),
+      _OverviewPage(database: db),
       _ActivityPage(database: db),
       _PlanningPage(database: db),
       _CalendarPage(database: db),
@@ -181,37 +181,6 @@ class _HeaderActionButton extends StatelessWidget {
   ));
 }
 
-class _DashboardPromoCard extends StatelessWidget {
-  const _DashboardPromoCard({required this.title, required this.subtitle,
-    required this.icon, required this.colors, required this.onTap});
-  final String title, subtitle;
-  final IconData icon;
-  final List<Color> colors;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => SizedBox(width: 270, child: Material(
-    color: Colors.transparent, borderRadius: BorderRadius.circular(20),
-    child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap,
-      child: Ink(padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(gradient: LinearGradient(colors: colors),
-          borderRadius: BorderRadius.circular(20)),
-        child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 5),
-              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 11)),
-            ])),
-          const SizedBox(width: 8),
-          Icon(icon, color: Colors.white.withValues(alpha: 0.95), size: 42),
-        ]),
-      ),
-    ),
-  ));
-}
-
 class _BalanceMetric extends StatelessWidget {
   const _BalanceMetric({
     required this.label, required this.amount,
@@ -247,9 +216,8 @@ class _BalanceMetric extends StatelessWidget {
 }
 
 class _OverviewPage extends StatelessWidget {
-  const _OverviewPage({required this.database, required this.onNavigate});
+  const _OverviewPage({required this.database});
   final AppDatabase database;
-  final ValueChanged<int> onNavigate;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -1436,16 +1404,18 @@ class _PlanningPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
     children: [
+      Text('Kelola kewajiban, anggaran, dan target dalam satu tempat.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      const SizedBox(height: 18),
       BillsSection(database: database),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       DebtSection(database: database),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       BudgetSection(database: database),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       FinancialGoalsSection(database: database),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       RecurringTransactionsSection(database: database),
     ],
   );
