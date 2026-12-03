@@ -45,6 +45,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   static const _titles = ['Ringkasan', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya'];
 
+  static String _greeting(int hour) {
+    if (hour >= 4 && hour < 11) return 'Selamat pagi';
+    if (hour >= 11 && hour < 15) return 'Selamat siang';
+    if (hour >= 15 && hour < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  }
+
   @override
   Widget build(BuildContext context) {
     final db = ref.watch(databaseProvider);
@@ -87,7 +94,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Halo,', style: TextStyle(color: Color(0xFFB9C9E6), fontSize: 13)),
+                    Text(_greeting(DateTime.now().hour), style: const TextStyle(color: Color(0xFFB9C9E6), fontSize: 13)),
                     const SizedBox(height: 3),
                     Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
                       style: const TextStyle(color: Colors.white, fontSize: 20,

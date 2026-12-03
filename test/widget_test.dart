@@ -228,4 +228,39 @@ void main() {
 
     await _disposeDashboard(tester, db);
   });
+
+  testWidgets('entry forms fit a compact phone width', (tester) async {
+    await initializeDateFormatting('id_ID');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.addAccount('Rekening dengan nama yang cukup panjang', 'Bank', 1000);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pump();
+
+    for (final opener in [
+      find.byTooltip('Tambah rekening'),
+      find.text('Keluar'),
+      find.text('Transfer'),
+    ]) {
+      await tester.ensureVisible(opener);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(opener);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Batal'));
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    await _disposeDashboard(tester, db);
+  });
 }

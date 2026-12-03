@@ -28,9 +28,9 @@ class _BudgetSectionState extends State<BudgetSection> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<String>(
+                DropdownButtonFormField<String>(isExpanded: true, 
                   initialValue: category,
-                  decoration: const InputDecoration(labelText: 'Kategori'),
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.category_outlined), labelText: 'Kategori'),
                   items: _expenseCategories.map((value) => DropdownMenuItem(
                     value: value,
                     child: Text(value),
@@ -38,12 +38,12 @@ class _BudgetSectionState extends State<BudgetSection> {
                   onChanged: existing == null
                       ? (value) => setDialogState(() => category = value ?? category)
                       : null,
-                ),
+                ), const SizedBox(height: 12),
                 TextField(
                   controller: amount,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'Batas per bulan (Rp)',
+                    prefixIcon: Icon(Icons.payments_outlined), labelText: 'Batas per bulan (Rp)',
                   ),
                 ),
               ],

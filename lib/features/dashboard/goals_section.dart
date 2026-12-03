@@ -15,8 +15,8 @@ class _FinancialGoalsSectionState extends State<FinancialGoalsSection> {
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setStateDialog)=>AlertDialog(
       title:Text(goal==null?'Buat target tabungan':'Edit target tabungan'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextField(controller:title,decoration:const InputDecoration(labelText:'Nama target')),
-        TextField(controller:target,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal target (Rp)')),
+        TextField(controller:title,decoration:const InputDecoration(prefixIcon: Icon(Icons.flag_outlined), labelText:'Nama target')), const SizedBox(height: 12),
+        TextField(controller:target,keyboardType:TextInputType.number,decoration:const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText:'Nominal target (Rp)')),
         if(goal!=null) Padding(padding:const EdgeInsets.only(top:8),child:Text('Dana terkumpul dikelola melalui menu Setor, bukan diubah manual.',style:Theme.of(ctx).textTheme.bodySmall)),
         ListTile(contentPadding:EdgeInsets.zero,title:const Text('Target tanggal'),subtitle:Text(DateFormat('dd MMM yyyy','id_ID').format(date)),trailing:const Icon(Icons.calendar_month),onTap:()async{final d=await showDatePicker(context:ctx,initialDate:date,firstDate:DateTime(2020),lastDate:DateTime(2100));if(d!=null)setStateDialog(()=>date=d);}),
       ])),
@@ -49,10 +49,10 @@ class _FinancialGoalsSectionState extends State<FinancialGoalsSection> {
       title:Text('Setor ke ${goal.title}'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text('Sisa target: ${_rupiah.format(goal.targetAmount-goal.savedAmount)}'),
-        TextField(controller:amount,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Nominal setoran (Rp)')),
-        DropdownButtonFormField<String>(initialValue:fromId,decoration:const InputDecoration(labelText:'Rekening asal'),items:accounts.map((a)=>DropdownMenuItem(value:a.id,child:Text(a.name))).toList(),onChanged:(v){if(v!=null)setDialog(()=>fromId=v);}),
-        DropdownButtonFormField<String>(initialValue:toId,decoration:const InputDecoration(labelText:'Rekening tujuan / tabungan'),items:accounts.map((a)=>DropdownMenuItem(value:a.id,child:Text(a.name))).toList(),onChanged:(v){if(v!=null)setDialog(()=>toId=v);}),
-        TextField(controller:note,decoration:const InputDecoration(labelText:'Catatan (opsional)')),
+        TextField(controller:amount,keyboardType:TextInputType.number,decoration:const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText:'Nominal setoran (Rp)')), const SizedBox(height: 12),
+        DropdownButtonFormField<String>(isExpanded: true, initialValue:fromId,decoration:const InputDecoration(prefixIcon: Icon(Icons.account_balance_wallet_outlined), labelText:'Rekening asal'),items:accounts.map((a)=>DropdownMenuItem(value:a.id,child:Text(a.name))).toList(),onChanged:(v){if(v!=null)setDialog(()=>fromId=v);}), const SizedBox(height: 12),
+        DropdownButtonFormField<String>(isExpanded: true, initialValue:toId,decoration:const InputDecoration(prefixIcon: Icon(Icons.account_balance_wallet_outlined), labelText:'Rekening tujuan / tabungan'),items:accounts.map((a)=>DropdownMenuItem(value:a.id,child:Text(a.name))).toList(),onChanged:(v){if(v!=null)setDialog(()=>toId=v);}), const SizedBox(height: 12),
+        TextField(controller:note,decoration:const InputDecoration(prefixIcon: Icon(Icons.notes_rounded), labelText:'Catatan (opsional)')),
         const SizedBox(height:6),
         Text('Saldo rekening asal berkurang dan rekening tujuan bertambah. Transfer tidak dihitung sebagai pengeluaran.',style:Theme.of(ctx).textTheme.bodySmall),
       ])),

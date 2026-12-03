@@ -109,16 +109,16 @@ class _DebtSectionState extends State<DebtSection> {
               TextField(
                 controller: party,
                 decoration: InputDecoration(
-                  labelText: direction == 'payable' ? 'Nama pemberi pinjaman' : 'Nama peminjam',
+                  prefixIcon: Icon(Icons.person_outline_rounded), labelText: direction == 'payable' ? 'Nama pemberi pinjaman' : 'Nama peminjam',
                 ),
-              ),
-              TextField(controller: title, decoration: const InputDecoration(labelText: 'Keterangan')),
+              ), const SizedBox(height: 12),
+              TextField(controller: title, decoration: const InputDecoration(prefixIcon: Icon(Icons.edit_note_rounded), labelText: 'Keterangan')), const SizedBox(height: 12),
               TextField(
                 controller: amount,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Total nominal (Rp)'),
-              ),
-              TextField(controller: notes, decoration: const InputDecoration(labelText: 'Catatan (opsional)')),
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Total nominal (Rp)'),
+              ), const SizedBox(height: 12),
+              TextField(controller: notes, decoration: const InputDecoration(prefixIcon: Icon(Icons.notes_rounded), labelText: 'Catatan (opsional)')),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Jatuh tempo (opsional)'),
@@ -188,10 +188,10 @@ class _DebtSectionState extends State<DebtSection> {
         builder: (context, setDialogState) => AlertDialog(
           title: Text(debt.direction == 'payable' ? 'Edit utang' : 'Edit piutang'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: party, decoration: const InputDecoration(labelText: 'Nama pihak terkait')),
-            TextField(controller: title, decoration: const InputDecoration(labelText: 'Keterangan')),
-            TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Total nominal (Rp)')),
-            TextField(controller: notes, decoration: const InputDecoration(labelText: 'Catatan')),
+            TextField(controller: party, decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline_rounded), labelText: 'Nama pihak terkait')), const SizedBox(height: 12),
+            TextField(controller: title, decoration: const InputDecoration(prefixIcon: Icon(Icons.edit_note_rounded), labelText: 'Keterangan')), const SizedBox(height: 12),
+            TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Total nominal (Rp)')), const SizedBox(height: 12),
+            TextField(controller: notes, decoration: const InputDecoration(prefixIcon: Icon(Icons.notes_rounded), labelText: 'Catatan')),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Jatuh tempo'),
@@ -255,19 +255,19 @@ class _DebtSectionState extends State<DebtSection> {
     final value = await showDialog<int>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+        builder: (context, setDialogState) => AlertDialog(scrollable: true, 
           title: Text(debt.direction == 'payable' ? 'Bayar utang' : 'Terima pembayaran piutang'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('Sisa: ${_rupiah.format(remaining)}'),
             TextField(
               controller: amount,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Nominal pembayaran (Rp)'),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal pembayaran (Rp)'),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
+            DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: accountId,
-              decoration: const InputDecoration(labelText: 'Rekening'),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.account_balance_wallet_outlined), labelText: 'Rekening'),
               items: accounts.map((a) => DropdownMenuItem(value: a.id, child: Text(a.name))).toList(),
               onChanged: (v) => setDialogState(() => accountId = v ?? accountId),
             ),

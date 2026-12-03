@@ -116,7 +116,7 @@ class _BackupSectionState extends State<BackupSection> {
     final confirmation = TextEditingController();
     final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(scrollable: true, 
         title: Text(confirm ? 'Buat kata sandi backup' : 'Kata sandi backup'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -125,13 +125,13 @@ class _BackupSectionState extends State<BackupSection> {
               controller: password,
               obscureText: true,
               decoration: const InputDecoration(
-                labelText: 'Kata sandi (minimal 10 karakter)',
+                prefixIcon: Icon(Icons.lock_outline_rounded), labelText: 'Kata sandi (minimal 10 karakter)',
               ),
-            ),
+            ), const SizedBox(height: 12),
             if (confirm) TextField(
               controller: confirmation,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Ulangi kata sandi'),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.lock_outline_rounded), labelText: 'Ulangi kata sandi'),
             ),
           ],
         ),

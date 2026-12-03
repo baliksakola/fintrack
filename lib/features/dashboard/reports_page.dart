@@ -240,10 +240,10 @@ class _FinanceReportsSectionState extends State<FinanceReportsSection> {
           ],
         ),
         const SizedBox(height: 14),
-        DropdownButtonFormField<String>(
+        DropdownButtonFormField<String>(isExpanded: true, 
           initialValue: _period,
           decoration: const InputDecoration(
-            labelText: 'Periode laporan',
+            prefixIcon: Icon(Icons.date_range_rounded), labelText: 'Periode laporan',
             border: OutlineInputBorder(),
           ),
           items: const ['Bulan ini', 'Bulan lalu', '30 hari', 'Rentang tanggal']

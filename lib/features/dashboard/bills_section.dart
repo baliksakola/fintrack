@@ -79,12 +79,12 @@ class _BillsSectionState extends State<BillsSection> {
           title: const Text('Tambah tagihan'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: title, decoration: const InputDecoration(labelText: 'Nama tagihan')),
+              TextField(controller: title, decoration: const InputDecoration(prefixIcon: Icon(Icons.receipt_long_outlined), labelText: 'Nama tagihan')), const SizedBox(height: 12),
               TextField(controller: amount, keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Nominal (Rp)')),
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)')),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: category, decoration: const InputDecoration(labelText: 'Kategori'),
+              DropdownButtonFormField<String>(isExpanded: true, 
+                initialValue: category, decoration: const InputDecoration(prefixIcon: Icon(Icons.category_outlined), labelText: 'Kategori'),
                 items: _expenseCategories.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
                 onChanged: (value) => setDialogState(() => category = value ?? category),
               ),
@@ -160,11 +160,11 @@ class _BillsSectionState extends State<BillsSection> {
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Edit tagihan'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: title, decoration: const InputDecoration(labelText: 'Nama tagihan')),
-            TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nominal (Rp)')),
-            DropdownButtonFormField<String>(
+            TextField(controller: title, decoration: const InputDecoration(prefixIcon: Icon(Icons.receipt_long_outlined), labelText: 'Nama tagihan')), const SizedBox(height: 12),
+            TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)')), const SizedBox(height: 12),
+            DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: _expenseCategories.contains(category) ? category : _expenseCategories.first,
-              decoration: const InputDecoration(labelText: 'Kategori'),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.category_outlined), labelText: 'Kategori'),
               items: _expenseCategories.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => setDialogState(() => category = v ?? category),
             ),
@@ -228,11 +228,11 @@ class _BillsSectionState extends State<BillsSection> {
     final selected = await showDialog<String>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+        builder: (context, setDialogState) => AlertDialog(scrollable: true, 
           title: const Text('Bayar tagihan'),
-          content: DropdownButtonFormField<String>(
+          content: DropdownButtonFormField<String>(isExpanded: true, 
             initialValue: accountId,
-            decoration: const InputDecoration(labelText: 'Bayar menggunakan rekening'),
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.account_balance_wallet_outlined), labelText: 'Bayar menggunakan rekening'),
             items: accounts.map((account) => DropdownMenuItem(
               value: account.id,
               child: Text(account.name),

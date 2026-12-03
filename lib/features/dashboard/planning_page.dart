@@ -132,19 +132,19 @@ class RecurringTransactionsSection extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               TextField(controller: title,
-                  decoration: const InputDecoration(labelText: 'Keterangan')),
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.edit_note_rounded), labelText: 'Keterangan')), const SizedBox(height: 12),
               TextField(controller: amount, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Nominal (Rp)')),
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)')),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(isExpanded: true, 
                 initialValue: accountId,
                 items: accounts.map((account) => DropdownMenuItem(
                     value: account.id, child: Text(account.name))).toList(),
                 onChanged: (value) => setState(() => accountId = value ?? accountId),
-                decoration: const InputDecoration(labelText: 'Rekening'),
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.account_balance_wallet_outlined), labelText: 'Rekening'),
               ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(isExpanded: true, 
                 initialValue: (type == 'income' ? _incomeCategories : _expenseCategories)
                         .contains(category)
                     ? category
@@ -153,7 +153,7 @@ class RecurringTransactionsSection extends StatelessWidget {
                     .map((value) => DropdownMenuItem(value: value, child: Text(value)))
                     .toList(),
                 onChanged: (value) => setState(() => category = value ?? category),
-                decoration: const InputDecoration(labelText: 'Kategori'),
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.category_outlined), labelText: 'Kategori'),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
