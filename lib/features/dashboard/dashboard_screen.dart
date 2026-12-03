@@ -1338,43 +1338,33 @@ class _PlanningPage extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: TabBarView(
-            children: [
-              _PlanningTab(child: BillsSection(database: database)),
-              _PlanningTab(child: DebtSection(database: database)),
-              _PlanningTab(child: BudgetSection(database: database)),
-              _PlanningTab(child: FinancialGoalsSection(database: database)),
-              _PlanningTab(child: RecurringTransactionsSection(database: database)),
-            ],
+          child: Builder(
+            builder: (context) {
+              final controller = DefaultTabController.of(context);
+              return AnimatedBuilder(
+                animation: controller,
+                builder: (context, _) => IndexedStack(
+                  index: controller.index,
+                  children: [
+                    _planningTab(BillsSection(database: database)),
+                    _planningTab(DebtSection(database: database)),
+                    _planningTab(BudgetSection(database: database)),
+                    _planningTab(FinancialGoalsSection(database: database)),
+                    _planningTab(RecurringTransactionsSection(database: database)),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ],
     ),
   );
-}
 
-/// Satu tab di halaman Rencana; isinya tetap hidup saat berpindah tab.
-class _PlanningTab extends StatefulWidget {
-  const _PlanningTab({required this.child});
-  final Widget child;
-
-  @override
-  State<_PlanningTab> createState() => _PlanningTabState();
-}
-
-class _PlanningTabState extends State<_PlanningTab>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-      children: [widget.child],
-    );
-  }
+  Widget _planningTab(Widget child) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+    children: [child],
+  );
 }
 
 
