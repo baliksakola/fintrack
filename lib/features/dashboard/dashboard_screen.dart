@@ -1877,7 +1877,6 @@ class _AccountsList extends StatelessWidget {
       return LayoutBuilder(
         builder: (context, constraints) {
           final columns = constraints.maxWidth >= 520 ? 3 : 2;
-          final ratio = columns == 2 ? 1.65 : 1.8;
           return GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -1886,7 +1885,8 @@ class _AccountsList extends StatelessWidget {
               crossAxisCount: columns,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: ratio,
+              // Tinggi tetap mengikuti ukuran teks agar isi kartu tidak terpotong.
+              mainAxisExtent: 44 + MediaQuery.textScalerOf(context).scale(68),
             ),
             itemBuilder: (context, index) {
               final account = accounts[index];
