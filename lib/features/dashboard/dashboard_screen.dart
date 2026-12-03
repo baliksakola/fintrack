@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:file_picker/file_picker.dart';
 import 'package:excel/excel.dart' as xls;
 import 'package:pdf/widgets.dart' as pw;
@@ -32,6 +33,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int _selectedIndex = 0;
+  DateTime? _lastBackPress;
 
   static const _titles = ['Ringkasan', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya'];
 
@@ -46,7 +48,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       _MorePage(database: db),
     ];
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        final now = DateTime.now();
+        final last = _lastBackPress;
+        if (last != null && now.difference(last) <= const Duration(seconds: 2)) {
+          SystemNavigator.pop();
+          return;
+        }
+        _lastBackPress = now;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(
+            content: Text('Tekan kembali sekali lagi untuk keluar.'),
+            duration: Duration(seconds: 2),
+          ));
+      },
+      child: Scaffold(
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -141,6 +161,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
