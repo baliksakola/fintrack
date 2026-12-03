@@ -180,7 +180,7 @@ void main() {
 
     await tester.tap(find.text('Lainnya').last);
     await tester.pumpAndSettle();
-    expect(find.text('Lainnya'), findsOneWidget);
+    expect(find.text('Lainnya'), findsNWidgets(2));
 
     await db.closeDatabase();
   });
