@@ -49,13 +49,13 @@ class FinTrackApp extends StatelessWidget {
       visualDensity: VisualDensity.standard,
       fontFamily: 'Roboto',
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF3157D5),
+        seedColor: const Color(0xFF7040C9),
         surface: const Color(0xFFFDFEFF),
       ).copyWith(
         secondary: const Color(0xFF0F9D8A),
         tertiary: const Color(0xFFE69A2D),
       ),
-      scaffoldBackgroundColor: const Color(0xFFF5F7FB),
+      scaffoldBackgroundColor: const Color(0xFFF8F5FC),
       dividerTheme: const DividerThemeData(
         space: 1,
         thickness: 1,
@@ -129,7 +129,7 @@ class FinTrackApp extends StatelessWidget {
         height: 68,
         elevation: 0,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        indicatorColor: Color(0xFFDCE6FF),
+        indicatorColor: Color(0xFFE9DDFB),
         backgroundColor: Colors.white,
         iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) =>
           IconThemeData(
