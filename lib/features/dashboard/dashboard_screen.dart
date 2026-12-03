@@ -1319,51 +1319,21 @@ class _PlanningPage extends StatelessWidget {
   final AppDatabase database;
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: 5,
-    child: Column(
-      children: [
-        Material(
-          color: Theme.of(context).colorScheme.surface,
-          child: const TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(text: 'Tagihan'),
-              Tab(text: 'Utang'),
-              Tab(text: 'Anggaran'),
-              Tab(text: 'Target'),
-              Tab(text: 'Berulang'),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Builder(
-            builder: (context) {
-              final controller = DefaultTabController.of(context);
-              return AnimatedBuilder(
-                animation: controller,
-                builder: (context, _) => IndexedStack(
-                  index: controller.index,
-                  children: [
-                    _planningTab(BillsSection(database: database)),
-                    _planningTab(DebtSection(database: database)),
-                    _planningTab(BudgetSection(database: database)),
-                    _planningTab(FinancialGoalsSection(database: database)),
-                    _planningTab(RecurringTransactionsSection(database: database)),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _planningTab(Widget child) => ListView(
+  Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-    children: [child],
+    children: [
+      Text('Kelola kewajiban, anggaran, dan target dalam satu tempat.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      const SizedBox(height: 18),
+      BillsSection(database: database),
+      const SizedBox(height: 12),
+      DebtSection(database: database),
+      const SizedBox(height: 12),
+      BudgetSection(database: database),
+      const SizedBox(height: 12),
+      FinancialGoalsSection(database: database),
+      const SizedBox(height: 12),
+      RecurringTransactionsSection(database: database),
+    ],
   );
 }
 

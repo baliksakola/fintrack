@@ -185,43 +185,4 @@ void main() {
 
     await db.closeDatabase();
   });
-
-  testWidgets('planning tabs fit a compact phone width', (tester) async {
-    await initializeDateFormatting('id_ID');
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final db = AppDatabase(NativeDatabase.memory());
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
-        child: const MaterialApp(home: DashboardScreen()),
-      ),
-    );
-    await tester.pump();
-
-    await tester.tap(find.text('Rencana').last);
-    await tester.pump(const Duration(milliseconds: 600));
-
-    const tabs = {
-      'Tagihan': 'Tagihan & jatuh tempo',
-      'Utang': 'Utang & piutang',
-      'Anggaran': 'Anggaran bulanan',
-      'Target': 'Target tabungan',
-      'Berulang': 'Transaksi berulang',
-    };
-    for (final entry in tabs.entries) {
-      final tab = find.widgetWithText(Tab, entry.key);
-      await tester.ensureVisible(tab);
-      await tester.pump(const Duration(milliseconds: 600));
-      await tester.tap(tab);
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text(entry.value), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    }
-
-    await db.closeDatabase();
-  });
 }
