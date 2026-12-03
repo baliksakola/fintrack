@@ -255,8 +255,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(opener);
       // Form menu cepat menunggu daftar rekening dari database dulu.
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
+      for (var i = 0; i < 10; i++) {
+        // Beri waktu nyata untuk kueri database, lalu proses frame.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byType(AlertDialog), findsOneWidget, reason: '$opener');
       expect(tester.takeException(), isNull);
