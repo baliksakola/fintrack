@@ -1131,21 +1131,10 @@ class _FinancialGoalsSectionState extends State<FinancialGoalsSection> {
         final progress=(goal.savedAmount/goal.targetAmount).clamp(0.0,1.0);
         final goalColor = progress >= 1
             ? const Color(0xFF15966F)
-            : const Color(0xFF8B5CC7);
+            : Theme.of(context).colorScheme.primary;
         return Card(
           clipBehavior: Clip.antiAlias,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  goalColor.withValues(alpha: 0.09),
-                  Theme.of(context).colorScheme.surface,
-                ],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-              ),
-            ),
-            child: Padding(
+          child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children:[
@@ -1193,7 +1182,6 @@ class _FinancialGoalsSectionState extends State<FinancialGoalsSection> {
           }),
         ]),
             ),
-          ),
         );
       }).toList());
     }),
@@ -1331,22 +1319,62 @@ class _PlanningPage extends StatelessWidget {
   final AppDatabase database;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-    children: [
-      Text('Kelola kewajiban, anggaran, dan target dalam satu tempat.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      const SizedBox(height: 18),
-      BillsSection(database: database),
-      const SizedBox(height: 12),
-      DebtSection(database: database),
-      const SizedBox(height: 12),
-      BudgetSection(database: database),
-      const SizedBox(height: 12),
-      FinancialGoalsSection(database: database),
-      const SizedBox(height: 12),
-      RecurringTransactionsSection(database: database),
-    ],
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 5,
+    child: Column(
+      children: [
+        Material(
+          color: Theme.of(context).colorScheme.surface,
+          child: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: 'Tagihan'),
+              Tab(text: 'Utang'),
+              Tab(text: 'Anggaran'),
+              Tab(text: 'Target'),
+              Tab(text: 'Berulang'),
+            ],
+          ),
+        ),
+        Expanded(
+          child: TabBarView(
+            children: [
+              _PlanningTab(child: BillsSection(database: database)),
+              _PlanningTab(child: DebtSection(database: database)),
+              _PlanningTab(child: BudgetSection(database: database)),
+              _PlanningTab(child: FinancialGoalsSection(database: database)),
+              _PlanningTab(child: RecurringTransactionsSection(database: database)),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
+}
+
+/// Satu tab di halaman Rencana; isinya tetap hidup saat berpindah tab.
+class _PlanningTab extends StatefulWidget {
+  const _PlanningTab({required this.child});
+  final Widget child;
+
+  @override
+  State<_PlanningTab> createState() => _PlanningTabState();
+}
+
+class _PlanningTabState extends State<_PlanningTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+      children: [widget.child],
+    );
+  }
 }
 
 
@@ -3001,23 +3029,22 @@ class _DebtSectionState extends State<DebtSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text('Utang & piutang', style: Theme.of(context).textTheme.titleLarge),
-          ),
-          IconButton(
-            tooltip: 'Tambah utang',
-            onPressed: () => _addDebt('payable'),
-            icon: const Icon(Icons.call_made),
-          ),
-          IconButton(
-            tooltip: 'Tambah piutang',
-            onPressed: () => _addDebt('receivable'),
-            icon: const Icon(Icons.call_received),
-          ),
-        ],
-      ),
+      Text('Utang & piutang', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: FilledButton.tonalIcon(
+          onPressed: () => _addDebt('payable'),
+          icon: const Icon(Icons.call_made, size: 18),
+          label: const Text('Utang'),
+        )),
+        const SizedBox(width: 10),
+        Expanded(child: FilledButton.tonalIcon(
+          onPressed: () => _addDebt('receivable'),
+          icon: const Icon(Icons.call_received, size: 18),
+          label: const Text('Piutang'),
+        )),
+      ]),
+      const SizedBox(height: 10),
       StreamBuilder<List<Debt>>(
         stream: widget.database.watchDebts(),
         builder: (context, snapshot) {
@@ -3325,7 +3352,7 @@ class _BillsSectionState extends State<BillsSection> {
           children: [
             Expanded(
               child: Text('Tagihan & jatuh tempo',
-                style: Theme.of(context).textTheme.titleLarge),
+                style: Theme.of(context).textTheme.titleMedium),
             ),
             IconButton(
               tooltip: _remindersEnabled ? 'Pengingat aktif' : 'Aktifkan pengingat',
@@ -3334,10 +3361,10 @@ class _BillsSectionState extends State<BillsSection> {
                 _remindersEnabled ? Icons.notifications_active : Icons.notifications_none,
               ),
             ),
-            IconButton(
-              tooltip: 'Tambah tagihan',
+            FilledButton.tonalIcon(
               onPressed: _addBill,
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Tambah'),
             ),
           ],
         ),
@@ -3551,7 +3578,7 @@ class _BudgetSectionState extends State<BudgetSection> {
           children: [
             Expanded(
               child: Text('Anggaran bulanan',
-                style: Theme.of(context).textTheme.titleLarge),
+                style: Theme.of(context).textTheme.titleMedium),
             ),
             IconButton(
               tooltip: 'Bulan sebelumnya',
