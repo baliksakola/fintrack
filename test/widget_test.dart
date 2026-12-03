@@ -206,6 +206,8 @@ void main() {
     final account = (await db.getAllAccounts()).single;
     await db.addExpense(accountId: account.id, amount: 100, title: 'Makan siang');
 
+    final previous = FlutterError.onError;
+    FlutterError.onError = (d) { debugPrint('DIAG ${d.toString()}'); previous?.call(d); };
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
@@ -213,6 +215,7 @@ void main() {
       ),
     );
     await tester.pump();
+    debugPrint('DIAG STEP overview done');
     await tester.tap(find.text('Aktivitas').last);
     await tester.pump(const Duration(milliseconds: 600));
 
@@ -220,10 +223,12 @@ void main() {
     final row = find.text('Makan siang');
     await tester.ensureVisible(row);
     await tester.pump(const Duration(milliseconds: 300));
+    debugPrint('DIAG STEP before row tap');
     await tester.tap(row);
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Hapus'), findsOneWidget);
+    FlutterError.onError = previous;
     expect(tester.takeException(), isNull);
 
     await _disposeDashboard(tester, db);
