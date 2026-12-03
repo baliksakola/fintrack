@@ -203,7 +203,7 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Rencana').last);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     const tabs = {
       'Tagihan': 'Tagihan & jatuh tempo',
@@ -215,9 +215,9 @@ void main() {
     for (final entry in tabs.entries) {
       final tab = find.widgetWithText(Tab, entry.key);
       await tester.ensureVisible(tab);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(tab);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
       expect(find.text(entry.value), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
