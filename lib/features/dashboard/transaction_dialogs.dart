@@ -1,0 +1,363 @@
+part of 'dashboard_screen.dart';
+
+Future<void> _showAccountDialog(BuildContext context, AppDatabase db) async {
+  final name = TextEditingController();
+  final balance = TextEditingController(text: '0');
+  String type = 'Bank';
+  await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(
+    builder: (context, setState) => AlertDialog(
+      title: const Text('Tambah rekening'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: name,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(labelText: 'Nama rekening'),
+          ),
+          TextField(
+            controller: balance,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Saldo awal (Rp)'),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: type,
+            items: const ['Bank', 'E-Wallet', 'Tunai', 'Tabungan', 'Lainnya']
+              .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+            onChanged: (v) => setState(() => type = v ?? 'Bank'),
+            decoration: const InputDecoration(labelText: 'Jenis rekening'),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
+        FilledButton(onPressed: () async {
+          final amountText = balance.text.trim();
+          final amount = int.tryParse(amountText.replaceAll('.', '').replaceAll(',', ''));
+          if (name.text.trim().isEmpty || amount == null || amount < 0) {
+            ScaffoldMessenger.of(dialogContext).showSnackBar(
+              const SnackBar(content: Text('Nama rekening wajib diisi dan saldo awal tidak boleh negatif.')),
+            );
+            return;
+          }
+          try {
+            await db.addAccount(name.text.trim(), type, amount);
+            if (dialogContext.mounted) Navigator.pop(dialogContext);
+          } catch (e) {
+            if (dialogContext.mounted) {
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(e.toString())),
+              );
+            }
+          }
+        }, child: const Text('Simpan')),
+      ],
+    ),
+  ));
+  name.dispose();
+  balance.dispose();
+}
+
+Future<void> _showTransactionDialog(BuildContext context, AppDatabase db, String type) async {
+  final accounts = await db.watchAccounts().first;
+  if (!context.mounted) return;
+  if (accounts.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tambahkan rekening terlebih dahulu.')));
+    return;
+  }
+  final title = TextEditingController();
+  final amount = TextEditingController();
+  String accountId = accounts.first.id;
+  final categories = type == 'income' ? _incomeCategories : _expenseCategories;
+  String category = categories.first;
+  bool isSaving = false;
+  await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(
+    builder: (context, setState) => AlertDialog(
+      title: Text(type == 'income' ? 'Catat pemasukan' : 'Catat pengeluaran'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: title,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Keterangan'),
+          ),
+          TextField(
+            controller: amount,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Nominal (Rp)'),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: accountId,
+            items: accounts.map((a) => DropdownMenuItem(value: a.id, child: Text(a.name))).toList(),
+            onChanged: (v) => setState(() => accountId = v ?? accounts.first.id),
+            decoration: const InputDecoration(labelText: 'Rekening'),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: category,
+            items: categories.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => setState(() => category = value ?? categories.first),
+            decoration: const InputDecoration(labelText: 'Kategori'),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
+        FilledButton(onPressed: isSaving ? null : () async {
+          final value = int.tryParse(amount.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+          if (title.text.trim().isEmpty || value <= 0) {
+            ScaffoldMessenger.of(dialogContext).showSnackBar(
+              const SnackBar(content: Text('Isi keterangan dan masukkan nominal lebih dari Rp 0.')),
+            );
+            return;
+          }
+          setState(() => isSaving = true);
+          try {
+            if (type == 'income') {
+              await db.addIncome(accountId: accountId, amount: value, title: title.text, category: category);
+            } else {
+              await db.addExpense(accountId: accountId, amount: value, title: title.text, category: category);
+            }
+            if (dialogContext.mounted) Navigator.pop(dialogContext);
+          } catch (e) {
+            if (dialogContext.mounted) {
+              setState(() => isSaving = false);
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(e.toString())),
+              );
+            }
+          }
+        }, child: Text(isSaving ? 'Menyimpan...' : 'Simpan')),
+      ],
+    ),
+  ));
+  title.dispose();
+  amount.dispose();
+}
+
+Future<void> _showTransferDialog(BuildContext context, AppDatabase db) async {
+  final accounts = await db.watchAccounts().first;
+  if (!context.mounted) return;
+  if (accounts.length < 2) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Minimal dua rekening diperlukan untuk transfer.')));
+    return;
+  }
+  final title = TextEditingController(text: 'Transfer antar rekening');
+  final amount = TextEditingController();
+  String fromId = accounts.first.id;
+  String toId = accounts[1].id;
+  bool isSaving = false;
+  await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(
+    builder: (context, setState) => AlertDialog(
+      title: const Text('Transfer antar rekening'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: title,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Keterangan'),
+          ),
+          TextField(
+            controller: amount,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Nominal (Rp)'),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: fromId,
+            items: accounts.map((a) => DropdownMenuItem(value: a.id, child: Text('Dari: ${a.name}'))).toList(),
+            onChanged: (v) => setState(() {
+              fromId = v ?? fromId;
+              if (fromId == toId) toId = accounts.firstWhere((a) => a.id != fromId).id;
+            }),
+            decoration: const InputDecoration(labelText: 'Rekening asal'),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: toId,
+            items: accounts.map((a) => DropdownMenuItem(value: a.id, child: Text('Ke: ${a.name}'))).toList(),
+            onChanged: (v) => setState(() => toId = v ?? toId),
+            decoration: const InputDecoration(labelText: 'Rekening tujuan'),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
+        FilledButton(onPressed: isSaving ? null : () async {
+          final value = int.tryParse(amount.text.replaceAll('.', '').replaceAll(',', '')) ?? 0;
+          if (title.text.trim().isEmpty || value <= 0 || fromId == toId) {
+            ScaffoldMessenger.of(dialogContext).showSnackBar(
+              const SnackBar(content: Text('Periksa keterangan, nominal, serta rekening asal dan tujuan.')),
+            );
+            return;
+          }
+          setState(() => isSaving = true);
+          try {
+            await db.createTransfer(fromAccountId: fromId, toAccountId: toId, amount: value, title: title.text.trim());
+            if (dialogContext.mounted) Navigator.pop(dialogContext);
+          } catch (e) {
+            if (dialogContext.mounted) {
+              setState(() => isSaving = false);
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(e.toString())),
+              );
+            }
+          }
+        }, child: Text(isSaving ? 'Memproses...' : 'Transfer')),
+      ],
+    ),
+  ));
+  title.dispose();
+  amount.dispose();
+}
+
+Future<void> _showEditTransactionDialog(
+  BuildContext context,
+  AppDatabase db,
+  FinanceTransaction transaction,
+) async {
+  final accounts = await db.watchAccounts().first;
+  if (!context.mounted || accounts.isEmpty) return;
+  if (!accounts.any((account) => account.id == transaction.accountId)) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Transaksi ini terkait rekening yang tidak aktif. Riwayat tetap tersimpan, tetapi transaksi tidak dapat diedit.'),
+      ),
+    );
+    return;
+  }
+  final title = TextEditingController(text: transaction.title);
+  final amount = TextEditingController(text: transaction.amount.toString());
+  String accountId = transaction.accountId;
+  final categories = [
+    ...(transaction.type == 'income' ? _incomeCategories : _expenseCategories),
+  ];
+  final existingCategory = transaction.category?.trim();
+  if (existingCategory != null &&
+      existingCategory.isNotEmpty &&
+      !categories.contains(existingCategory)) {
+    categories.add(existingCategory);
+  }
+  String category = existingCategory != null &&
+          existingCategory.isNotEmpty &&
+          categories.contains(existingCategory)
+      ? existingCategory
+      : categories.first;
+
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Text(transaction.type == 'income' ? 'Edit pemasukan' : 'Edit pengeluaran'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: title,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'Keterangan'),
+              ),
+              TextField(
+                controller: amount,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Nominal (Rp)'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: accountId,
+                items: accounts.map((a) => DropdownMenuItem(
+                  value: a.id,
+                  child: Text(a.name),
+                )).toList(),
+                onChanged: (value) => setState(() => accountId = value ?? accountId),
+                decoration: const InputDecoration(labelText: 'Rekening'),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: category,
+                items: categories.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+                onChanged: (value) => setState(() => category = value ?? category),
+                decoration: const InputDecoration(labelText: 'Kategori'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final value = int.tryParse(
+                amount.text.replaceAll('.', '').replaceAll(',', ''),
+              ) ?? 0;
+              if (title.text.trim().isEmpty || value <= 0) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  const SnackBar(content: Text('Isi keterangan dan masukkan nominal lebih dari Rp 0.')),
+                );
+                return;
+              }
+              try {
+                await db.updateTransaction(
+                  transactionId: transaction.id,
+                  accountId: accountId,
+                  amount: value,
+                  title: title.text,
+                  category: category,
+                );
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              } catch (e) {
+                if (dialogContext.mounted) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    SnackBar(content: Text(e.toString())),
+                  );
+                }
+              }
+            },
+            child: const Text('Simpan perubahan'),
+          ),
+        ],
+      ),
+    ),
+  );
+  title.dispose();
+  amount.dispose();
+}
+
+Future<void> _confirmDeleteTransaction(
+  BuildContext context,
+  AppDatabase db,
+  FinanceTransaction transaction,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Hapus transaksi?'),
+      content: Text('Transaksi "${transaction.title}" akan dihapus dan saldo rekening akan disesuaikan.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Hapus'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  try {
+    await db.deleteTransaction(transaction.id);
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    }
+  }
+}

@@ -1,0 +1,258 @@
+part of 'dashboard_screen.dart';
+
+class _ActivityPage extends StatelessWidget {
+  const _ActivityPage({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+    children: [
+      TransactionHistorySection(database: database),
+    ],
+  );
+}
+
+class TransactionHistorySection extends StatefulWidget {
+  const TransactionHistorySection({super.key, required this.database});
+
+  final AppDatabase database;
+
+  @override
+  State<TransactionHistorySection> createState() => _TransactionHistorySectionState();
+}
+
+class _TransactionHistorySectionState extends State<TransactionHistorySection> {
+  final _searchController = TextEditingController();
+  String _typeFilter = 'Semua';
+  DateTimeRange? _dateRange;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Widget _transactionRow(FinanceTransaction tx) {
+    final income = tx.type == 'income';
+    final transfer = tx.type == 'transfer';
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final color = transfer
+        ? colors.primary
+        : income
+            ? (dark ? const Color(0xFF6FD3A5) : AppTheme.income)
+            : (dark ? const Color(0xFFFF9DA2) : AppTheme.expense);
+    final time = DateFormat('HH:mm', 'id_ID').format(tx.occurredAt);
+    return ListTile(
+      onTap: () => _showActions(tx),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      leading: _MenuIcon(
+        transfer
+            ? Icons.swap_horiz_rounded
+            : income ? Icons.south_west_rounded : Icons.north_east_rounded,
+        color: color,
+      ),
+      title: Text(tx.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(
+          tx.category == null || tx.category!.isEmpty ? time : '$time • ${tx.category}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis),
+      trailing: Text(
+        '${income ? '+' : transfer ? '' : '-'}${_rupiah.format(tx.amount)}',
+        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: color),
+      ),
+    );
+  }
+
+  Future<void> _showActions(FinanceTransaction tx) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(tx.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(tx.occurredAt)} • ${_rupiah.format(tx.amount)}'),
+            ),
+            if (tx.type != 'transfer')
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Edit'),
+                onTap: () => Navigator.pop(sheetContext, 'edit'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Hapus'),
+              onTap: () => Navigator.pop(sheetContext, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'edit') _showEditTransactionDialog(context, widget.database, tx);
+    if (action == 'delete') _confirmDeleteTransaction(context, widget.database, tx);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Riwayat transaksi', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            hintText: 'Cari keterangan atau kategori',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: IconButton(
+              tooltip: 'Hapus pencarian',
+              onPressed: () {
+                _searchController.clear();
+                setState(() {});
+              },
+              icon: const Icon(Icons.close),
+            ),
+            border: const OutlineInputBorder(),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final item in const [
+              ('Semua', Icons.apps_rounded),
+              ('Pemasukan', Icons.south_west_rounded),
+              ('Pengeluaran', Icons.north_east_rounded),
+              ('Transfer', Icons.swap_horiz_rounded),
+            ])
+              ChoiceChip(
+                avatar: Icon(item.$2, size: 18),
+                showCheckmark: false,
+                label: Text(item.$1),
+                selected: _typeFilter == item.$1,
+                onSelected: (_) => setState(() => _typeFilter = item.$1),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              icon: const Icon(Icons.date_range, size: 18),
+              label: Text(
+                _dateRange == null
+                    ? 'Pilih tanggal'
+                    : '${DateFormat('dd MMM', 'id_ID').format(_dateRange!.start)} – ${DateFormat('dd MMM yyyy', 'id_ID').format(_dateRange!.end)}',
+              ),
+              onPressed: () async {
+                final now = DateTime.now();
+                final picked = await showDateRangePicker(
+                  context: context,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(now.year + 5, 12, 31),
+                  initialDateRange: _dateRange,
+                  helpText: 'Pilih rentang tanggal transaksi',
+                  saveText: 'Terapkan',
+                  cancelText: 'Batal',
+                  builder: (context, child) => child!,
+                );
+                if (picked != null && mounted) {
+                  setState(() => _dateRange = DateTimeRange(
+                    start: DateTime(picked.start.year, picked.start.month, picked.start.day),
+                    end: DateTime(picked.end.year, picked.end.month, picked.end.day),
+                  ));
+                }
+              },
+            ),
+            if (_dateRange != null)
+              TextButton.icon(
+                onPressed: () => setState(() => _dateRange = null),
+                icon: const Icon(Icons.close, size: 16),
+                label: const Text('Hapus tanggal'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        StreamBuilder<List<FinanceTransaction>>(
+          stream: widget.database.watchTransactions(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Text('Gagal memuat riwayat transaksi.');
+            }
+            final query = _searchController.text.trim().toLowerCase();
+            final type = switch (_typeFilter) {
+              'Pemasukan' => 'income',
+              'Pengeluaran' => 'expense',
+              'Transfer' => 'transfer',
+              _ => null,
+            };
+            final items = (snapshot.data ?? []).where((tx) {
+              final matchesType = type == null || tx.type == type;
+              final matchesSearch = query.isEmpty ||
+                  tx.title.toLowerCase().contains(query) ||
+                  (tx.category ?? '').toLowerCase().contains(query);
+              final matchesDate = _dateRange == null ||
+                  (!tx.occurredAt.isBefore(_dateRange!.start) &&
+                   tx.occurredAt.isBefore(_dateRange!.end.add(const Duration(days: 1))));
+              return matchesType && matchesSearch && matchesDate;
+            }).toList();
+
+            if (items.isEmpty) {
+              return const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text('Tidak ada transaksi yang cocok dengan filter.'),
+                ),
+              );
+            }
+            final days = <DateTime, List<FinanceTransaction>>{};
+            for (final tx in items) {
+              final day = DateTime(tx.occurredAt.year, tx.occurredAt.month, tx.occurredAt.day);
+              days.putIfAbsent(day, () => []).add(tx);
+            }
+            final dates = days.keys.toList()..sort((x, y) => y.compareTo(x));
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+            final yesterday = DateTime(now.year, now.month, now.day - 1);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final day in dates) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+                    child: Text(
+                      day == today
+                          ? 'Hari ini'
+                          : day == yesterday
+                              ? 'Kemarin'
+                              : DateFormat('EEEE, dd MMM yyyy', 'id_ID').format(day),
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      for (final tx in days[day]!) _transactionRow(tx),
+                    ]),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
