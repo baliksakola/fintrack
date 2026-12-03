@@ -53,83 +53,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+              padding: const EdgeInsets.fromLTRB(20, 10, 16, 12),
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF087FB5), Color(0xFF075B91)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(24),
-                ),
+                color: Color(0xFFE9DDFB),
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.account_balance_wallet_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'FinTrack Paday',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Tambah rekening',
-                    onPressed: () => _showAccountDialog(context, db),
-                    icon: const Icon(Icons.add_card, color: Colors.white),
-                  ),
-                  IconButton(
-                    tooltip: 'Pengaturan dan lainnya',
-                    onPressed: () => setState(() => _selectedIndex = 4),
-                    icon: const Icon(
-                      Icons.account_circle_outlined,
-                      color: Colors.white,
-                      size: 27,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Selamat ${DateTime.now().hour < 11 ? 'pagi' : DateTime.now().hour < 15 ? 'siang' : DateTime.now().hour < 18 ? 'sore' : 'malam'},',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    _titles[_selectedIndex],
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                ],
-              ),
+              child: Row(children: [
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Halo,', style: TextStyle(color: Color(0xFF5C536B), fontSize: 14)),
+                    const SizedBox(height: 3),
+                    Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
+                      style: const TextStyle(color: Color(0xFF282033), fontSize: 20,
+                        fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                  ],
+                )),
+                _HeaderActionButton(icon: Icons.add_card_rounded, tooltip: 'Tambah rekening',
+                  onTap: () => _showAccountDialog(context, db)),
+                const SizedBox(width: 8),
+                _HeaderActionButton(icon: Icons.tune_rounded, tooltip: 'Pengaturan dan lainnya',
+                  onTap: () => setState(() => _selectedIndex = 4)),
+              ]),
             ),
             Expanded(
               child: IndexedStack(
@@ -199,6 +144,51 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ),
     );
   }
+}
+
+class _HeaderActionButton extends StatelessWidget {
+  const _HeaderActionButton({required this.icon, required this.tooltip, required this.onTap});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
+    color: Colors.white, shape: const CircleBorder(),
+    child: InkWell(customBorder: const CircleBorder(), onTap: onTap,
+      child: SizedBox(width: 44, height: 44,
+        child: Icon(icon, color: const Color(0xFF7040C9), size: 22))),
+  ));
+}
+
+class _DashboardPromoCard extends StatelessWidget {
+  const _DashboardPromoCard({required this.title, required this.subtitle,
+    required this.icon, required this.colors, required this.onTap});
+  final String title, subtitle;
+  final IconData icon;
+  final List<Color> colors;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 270, child: Material(
+    color: Colors.transparent, borderRadius: BorderRadius.circular(20),
+    child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap,
+      child: Ink(padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(gradient: LinearGradient(colors: colors),
+          borderRadius: BorderRadius.circular(20)),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 5),
+              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 11)),
+            ])),
+          const SizedBox(width: 8),
+          Icon(icon, color: Colors.white.withValues(alpha: 0.95), size: 42),
+        ]),
+      ),
+    ),
+  ));
 }
 
 class _BalanceMetric extends StatelessWidget {
@@ -278,28 +268,23 @@ class _OverviewPage extends StatelessWidget {
                   return Card(
                 clipBehavior: Clip.antiAlias,
                 margin: EdgeInsets.zero,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF211B2D) : Colors.white,
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF087FB5), Color(0xFF075B91)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
                         const Expanded(
                           child: Text('Total saldo', style: TextStyle(
-                            color: Colors.white, fontSize: 14,
+                            color: Theme.of(context).colorScheme.onSurface, fontSize: 14,
                             fontWeight: FontWeight.w600,
                           )),
                         ),
                         Icon(Icons.account_balance_wallet_rounded,
-                          color: Colors.white.withValues(alpha: 0.9), size: 23),
+                          color: const Color(0xFF7040C9), size: 23),
                       ]),
                       const SizedBox(height: 8),
                       SizedBox(
@@ -308,17 +293,17 @@ class _OverviewPage extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           fit: BoxFit.scaleDown,
                           child: Text(_rupiah.format(total), style: const TextStyle(
-                            color: Colors.white, fontSize: 31,
+                            color: const Color(0xFF332447), fontSize: 31,
                             fontWeight: FontWeight.w800, letterSpacing: -0.7,
                           )),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text('Gabungan seluruh rekening aktif', style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.76), fontSize: 11,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11,
                       )),
                       const SizedBox(height: 18),
-                      Container(height: 1, color: Colors.white.withValues(alpha: 0.22)),
+                      Container(height: 1, color: const Color(0xFFECE7F2)),
                       const SizedBox(height: 13),
                       Row(children: [
                         Expanded(child: _BalanceMetric(
@@ -422,6 +407,24 @@ class _OverviewPage extends StatelessWidget {
           ),
         ],
       ),
+      const SizedBox(height: 18),
+      SizedBox(height: 126, child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          _DashboardPromoCard(title: 'Atur target tabungan',
+            subtitle: 'Pantau progres tujuan keuanganmu.', icon: Icons.savings_rounded,
+            colors: const [Color(0xFF6936C8), Color(0xFF9A65E8)], onTap: () => onNavigate(2)),
+          const SizedBox(width: 12),
+          _DashboardPromoCard(title: 'Pantau arus kas',
+            subtitle: 'Lihat pemasukan dan pengeluaran.', icon: Icons.insights_rounded,
+            colors: const [Color(0xFF238A91), Color(0xFF55B8B1)], onTap: () => onNavigate(4)),
+          const SizedBox(width: 12),
+          _DashboardPromoCard(title: 'Catat transaksi',
+            subtitle: 'Jaga catatan keuangan tetap rapi.', icon: Icons.edit_note_rounded,
+            colors: const [Color(0xFFD18A36), Color(0xFFE8B65D)],
+            onTap: () => _showTransactionDialog(context, database, 'expense')),
+        ],
+      )),
       const SizedBox(height: 16),
       _WeeklyCashFlowCard(database: database),
       const SizedBox(height: 12),
