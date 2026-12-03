@@ -1344,10 +1344,11 @@ class _PlanningPageState extends State<_PlanningPage> {
       3 => FinancialGoalsSection(database: db),
       _ => RecurringTransactionsSection(database: db),
     };
-    return Column(
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
+          padding: const EdgeInsets.only(bottom: 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1390,13 +1391,7 @@ class _PlanningPageState extends State<_PlanningPage> {
             ],
           ),
         ),
-        Expanded(
-          child: ListView(
-            key: ValueKey(_menu),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [section],
-          ),
-        ),
+        KeyedSubtree(key: ValueKey(_menu), child: section),
       ],
     );
   }
