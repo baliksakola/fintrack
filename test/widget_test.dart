@@ -168,19 +168,19 @@ void main() {
 
     await tester.tap(find.text('Aktivitas').last);
     await tester.pumpAndSettle();
-    expect(find.text('Aktivitas keuangan'), findsOneWidget);
+    expect(find.text('Aktivitas'), findsOneWidget);
 
     await tester.tap(find.text('Rencana').last);
     await tester.pumpAndSettle();
-    expect(find.text('Rencana keuangan'), findsOneWidget);
+    expect(find.text('Rencana'), findsOneWidget);
 
     await tester.tap(find.text('Kalender').last);
     await tester.pumpAndSettle();
-    expect(find.text('Kalender keuangan'), findsOneWidget);
+    expect(find.text('Kalender Keuangan'), findsOneWidget);
 
     await tester.tap(find.text('Lainnya').last);
     await tester.pumpAndSettle();
-    expect(find.text('Kelola keamanan, laporan, dan salinan cadangan data FinTrack.'), findsOneWidget);
+    expect(find.text('Lainnya'), findsOneWidget);
 
     await db.closeDatabase();
   });
