@@ -80,7 +80,7 @@ class _BillsSectionState extends State<BillsSection> {
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: title, decoration: const InputDecoration(prefixIcon: Icon(Icons.receipt_long_outlined), labelText: 'Nama tagihan')), const SizedBox(height: 12),
-              TextField(controller: amount, keyboardType: TextInputType.number,
+              TextField(controller: amount, keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
                 decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)')),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(isExpanded: true, 
@@ -151,7 +151,7 @@ class _BillsSectionState extends State<BillsSection> {
 
   Future<void> _editBill(Bill bill) async {
     final title = TextEditingController(text: bill.title);
-    final amount = TextEditingController(text: bill.amount.toString());
+    final amount = TextEditingController(text: formatThousands(bill.amount));
     String category = bill.category;
     DateTime dueDate = bill.dueDate;
     await showDialog<void>(
@@ -161,7 +161,7 @@ class _BillsSectionState extends State<BillsSection> {
           title: const Text('Edit tagihan'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: title, decoration: const InputDecoration(prefixIcon: Icon(Icons.receipt_long_outlined), labelText: 'Nama tagihan')), const SizedBox(height: 12),
-            TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)')), const SizedBox(height: 12),
+            TextField(controller: amount, keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()], decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)')), const SizedBox(height: 12),
             DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: _expenseCategories.contains(category) ? category : _expenseCategories.first,
               decoration: const InputDecoration(prefixIcon: Icon(Icons.category_outlined), labelText: 'Kategori'),

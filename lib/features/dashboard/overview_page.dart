@@ -26,7 +26,7 @@ class _BalanceMetric extends StatelessWidget {
       FittedBox(
         alignment: Alignment.centerLeft,
         fit: BoxFit.scaleDown,
-        child: Text(_rupiah.format(amount), style: TextStyle(
+        child: Text(_money(amount), style: TextStyle(
           color: color, fontSize: 16, fontWeight: FontWeight.w800,
         )),
       ),
@@ -111,7 +111,7 @@ class _OverviewPage extends StatelessWidget {
                         child: FittedBox(
                           alignment: Alignment.centerLeft,
                           fit: BoxFit.scaleDown,
-                          child: Text(_rupiah.format(total), style: TextStyle(
+                          child: Text(_money(total), style: TextStyle(
                             color: Theme.of(context).colorScheme.onSurface, fontSize: 31,
                             fontWeight: FontWeight.w800, letterSpacing: -0.7,
                           )),
@@ -178,6 +178,7 @@ class _OverviewPage extends StatelessWidget {
       ),
       _AccountsList(database: database),
       const SizedBox(height: 16),
+      _BackupReminder(database: database),
       _WeeklyCashFlowCard(database: database),
       const SizedBox(height: 12),
       _FinancialForecastCard(database: database),
@@ -249,14 +250,14 @@ class _FinancialHealthCard extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(status, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('Arus kas bersih: ${_rupiah.format(income - expense)}'),
+                  Text('Arus kas bersih: ${_money(income - expense)}'),
                   Text('Tingkat tabungan: ${hasIncome ? (savingsRate * 100).toStringAsFixed(1) : '—'}%', style: Theme.of(context).textTheme.bodySmall),
                 ])),
               ]),
               const SizedBox(height: 8),
               _OverviewLine(label: 'Poin arus kas', value: '$savingsPoints / 70'),
               _OverviewLine(label: 'Poin anggaran', value: budgets.isEmpty ? 'Belum dinilai' : '$budgetPoints / 30', color: overBudget ? Colors.red : null),
-              if (budgets.isNotEmpty) _OverviewLine(label: 'Total batas anggaran', value: _rupiah.format(totalBudget)),
+              if (budgets.isNotEmpty) _OverviewLine(label: 'Total batas anggaran', value: _money(totalBudget)),
               const SizedBox(height: 4),
               Text('Skor ini indikator sederhana, bukan penilaian kredit. Utang, aset, dan dana darurat belum diperhitungkan.', style: Theme.of(context).textTheme.bodySmall),
             ]),
@@ -297,8 +298,8 @@ class _SpendingInsightsCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Analisis pengeluaran', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            _OverviewLine(label: 'Total pengeluaran bulan ini', value: _rupiah.format(expense), strong: true),
-            _OverviewLine(label: 'Total pemasukan bulan ini', value: _rupiah.format(income)),
+            _OverviewLine(label: 'Total pengeluaran bulan ini', value: _money(expense), strong: true),
+            _OverviewLine(label: 'Total pemasukan bulan ini', value: _money(income)),
             _OverviewLine(label: 'Rasio pengeluaran terhadap pemasukan', value: income == 0 ? 'Belum tersedia' : '${(expense * 100 / income).toStringAsFixed(1)}%'),
             const Divider(),
             Text('Kategori pengeluaran terbesar', style: Theme.of(context).textTheme.bodyMedium),
@@ -346,15 +347,15 @@ class _DetailedMonthlyOverview extends StatelessWidget {
           Text(DateFormat('MMMM yyyy', 'id_ID').format(now), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: _OverviewMetric(title: 'Pemasukan', value: income, color: Colors.green)),
+            Expanded(child: _OverviewMetric(title: 'Pemasukan', value: income, color: Colors.green, hideable: true)),
             const SizedBox(width: 8),
-            Expanded(child: _OverviewMetric(title: 'Pengeluaran', value: expense, color: Colors.red)),
+            Expanded(child: _OverviewMetric(title: 'Pengeluaran', value: expense, color: Colors.red, hideable: true)),
           ]),
           const SizedBox(height: 8),
           Card(child: ListTile(
             title: const Text('Arus kas bersih bulan ini'),
             subtitle: const Text('Pemasukan dikurangi pengeluaran'),
-            trailing: Text(_rupiah.format(income - expense), style: TextStyle(fontWeight: FontWeight.bold, color: income >= expense ? Colors.green : Colors.red)),
+            trailing: Text(_money(income - expense), style: TextStyle(fontWeight: FontWeight.bold, color: income >= expense ? Colors.green : Colors.red)),
           )),
           const SizedBox(height: 8),
           StreamBuilder<List<Bill>>(
@@ -371,8 +372,8 @@ class _DetailedMonthlyOverview extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Tagihan yang harus dibayar', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  _OverviewLine(label: 'Total tagihan belum lunas', value: _rupiah.format(totalUnpaid), strong: true),
-                  _OverviewLine(label: 'Tagihan jatuh tempo bulan ini', value: _rupiah.format(totalMonth)),
+                  _OverviewLine(label: 'Total tagihan belum lunas', value: _money(totalUnpaid), strong: true),
+                  _OverviewLine(label: 'Tagihan jatuh tempo bulan ini', value: _money(totalMonth)),
                   _OverviewLine(label: 'Jumlah tagihan belum lunas', value: '${unpaid.length} tagihan'),
                   _OverviewLine(label: 'Sudah melewati jatuh tempo', value: '${overdue.length} tagihan', color: overdue.isEmpty ? null : Colors.red),
                 ]),
@@ -401,8 +402,8 @@ class _DetailedMonthlyOverview extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Utang & piutang tersisa', style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 8),
-                      _OverviewLine(label: 'Utang yang masih harus dibayar ($payableCount)', value: _rupiah.format(payable), color: Colors.red),
-                      _OverviewLine(label: 'Piutang yang belum diterima ($receivableCount)', value: _rupiah.format(receivable), color: Colors.green),
+                      _OverviewLine(label: 'Utang yang masih harus dibayar ($payableCount)', value: _money(payable), color: Colors.red),
+                      _OverviewLine(label: 'Piutang yang belum diterima ($receivableCount)', value: _money(receivable), color: Colors.green),
                     ]),
                   ));
                 },
@@ -421,9 +422,9 @@ class _DetailedMonthlyOverview extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Anggaran bulan ini', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  _OverviewLine(label: 'Total batas anggaran', value: _rupiah.format(totalLimit)),
-                  _OverviewLine(label: 'Pengeluaran kategori beranggaran', value: _rupiah.format(spentForBudget)),
-                  _OverviewLine(label: 'Sisa anggaran', value: _rupiah.format(totalLimit - spentForBudget), color: spentForBudget > totalLimit ? Colors.red : Colors.green),
+                  _OverviewLine(label: 'Total batas anggaran', value: _money(totalLimit)),
+                  _OverviewLine(label: 'Pengeluaran kategori beranggaran', value: _money(spentForBudget)),
+                  _OverviewLine(label: 'Sisa anggaran', value: _money(totalLimit - spentForBudget), color: spentForBudget > totalLimit ? Colors.red : Colors.green),
                   if (budgets.isEmpty) const Text('Belum ada anggaran yang dibuat.', style: TextStyle(fontSize: 12)),
                 ]),
               ));
@@ -454,7 +455,7 @@ class _OverviewCategoryLine extends StatelessWidget {
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(child: Text(label)),
-        Text(_rupiah.format(amount), style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(_money(amount), style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(width: 8),
         Text(total == 0 ? '0%' : '${(amount * 100 / total).round()}%', style: Theme.of(context).textTheme.bodySmall),
       ]),
@@ -598,7 +599,7 @@ class _CashFlowTotal extends StatelessWidget {
       Text(label, style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 3),
       Text(
-        _rupiah.format(amount),
+        _money(amount),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -736,13 +737,13 @@ class _FinancialForecastCardState extends State<_FinancialForecastCard> {
                             ),
                           ]),
                           const SizedBox(height: 8),
-                          _OverviewLine(label: 'Saldo saat ini', value: _rupiah.format(balance)),
-                          _OverviewLine(label: 'Tagihan & utang', value: '- ${_rupiah.format(billTotal + payable)}', color: Colors.red),
-                          _OverviewLine(label: 'Pengeluaran berulang', value: '- ${_rupiah.format(recurringExpense)}', color: Colors.red),
-                          _OverviewLine(label: 'Piutang jatuh tempo', value: '+ ${_rupiah.format(receivable)}', color: Colors.green),
-                          _OverviewLine(label: 'Pemasukan berulang', value: '+ ${_rupiah.format(recurringIncome)}', color: Colors.green),
+                          _OverviewLine(label: 'Saldo saat ini', value: _money(balance)),
+                          _OverviewLine(label: 'Tagihan & utang', value: '- ${_money(billTotal + payable)}', color: Colors.red),
+                          _OverviewLine(label: 'Pengeluaran berulang', value: '- ${_money(recurringExpense)}', color: Colors.red),
+                          _OverviewLine(label: 'Piutang jatuh tempo', value: '+ ${_money(receivable)}', color: Colors.green),
+                          _OverviewLine(label: 'Pemasukan berulang', value: '+ ${_money(recurringIncome)}', color: Colors.green),
                           const Divider(),
-                          _OverviewLine(label: 'Perkiraan saldo akhir', value: _rupiah.format(projected),
+                          _OverviewLine(label: 'Perkiraan saldo akhir', value: _money(projected),
                               color: projected >= 0 ? Colors.green : Colors.red, strong: true),
                           Text(
                             'Prediksi mencakup saldo saat ini, tagihan, utang/piutang jatuh tempo, dan jadwal transaksi berulang. Pemasukan serta pengeluaran tidak terjadwal belum diperhitungkan.',
@@ -888,7 +889,7 @@ class _AccountsList extends StatelessWidget {
                       StreamBuilder<int>(
                         stream: database.watchAccountBalance(account.id),
                         builder: (context, balance) => Text(
-                          _rupiah.format(balance.data ?? account.openingBalance),
+                          _money(balance.data ?? account.openingBalance),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -997,7 +998,7 @@ class _RecentTransactions extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     trailing: Text(
-                      '${isIncome ? '+' : isTransfer ? '' : '-'}${_rupiah.format(tx.amount)}',
+                      '${isIncome ? '+' : isTransfer ? '' : '-'}${_money(tx.amount)}',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: amountColor,
@@ -1012,5 +1013,38 @@ class _RecentTransactions extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+/// Nominal di Ringkasan, disamarkan saat saldo disembunyikan.
+String _money(num value) =>
+    AppPreferences.hideBalance.value ? 'Rp ••••••' : _rupiah.format(value);
+
+class _BackupReminder extends StatelessWidget {
+  const _BackupReminder({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: AppPreferences.backupDue,
+    builder: (context, due, _) => !due
+        ? const SizedBox.shrink()
+        : Card(
+            child: ListTile(
+              leading: const _MenuIcon(Icons.backup_rounded),
+              title: const Text('Saatnya backup data'),
+              subtitle: const Text('Belum ada backup dalam 7 hari terakhir.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: const Text('Backup data')),
+                  body: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [Card(child: BackupSection(database: database))],
+                  ),
+                ),
+              )),
+            ),
+          ),
   );
 }

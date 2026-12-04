@@ -16,7 +16,7 @@ class _BudgetSectionState extends State<BudgetSection> {
 
   Future<void> _showBudgetDialog({Budget? existing}) async {
     final amount = TextEditingController(
-      text: existing == null ? '' : existing.monthlyLimit.toString(),
+      text: existing == null ? '' : formatThousands(existing.monthlyLimit),
     );
     String category = existing?.category ?? _expenseCategories.first;
     await showDialog<void>(
@@ -41,7 +41,7 @@ class _BudgetSectionState extends State<BudgetSection> {
                 ), const SizedBox(height: 12),
                 TextField(
                   controller: amount,
-                  keyboardType: TextInputType.number,
+                  keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.payments_outlined), labelText: 'Batas per bulan (Rp)',
                   ),

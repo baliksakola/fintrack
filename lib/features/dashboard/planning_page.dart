@@ -98,7 +98,7 @@ class RecurringTransactionsSection extends StatelessWidget {
     }
 
     final title = TextEditingController(text: item?.title ?? '');
-    final amount = TextEditingController(text: item?.amount.toString() ?? '');
+    final amount = TextEditingController(text: item == null ? '' : formatThousands(item.amount));
     var type = item?.type ?? 'expense';
     var accountId = accounts.any((account) => account.id == item?.accountId)
         ? item!.accountId
@@ -133,7 +133,7 @@ class RecurringTransactionsSection extends StatelessWidget {
               const SizedBox(height: 12),
               TextField(controller: title,
                   decoration: const InputDecoration(prefixIcon: Icon(Icons.edit_note_rounded), labelText: 'Keterangan')), const SizedBox(height: 12),
-              TextField(controller: amount, keyboardType: TextInputType.number,
+              TextField(controller: amount, keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
                   decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)')),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(isExpanded: true, 

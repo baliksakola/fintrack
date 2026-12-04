@@ -115,7 +115,7 @@ class _DebtSectionState extends State<DebtSection> {
               TextField(controller: title, decoration: const InputDecoration(prefixIcon: Icon(Icons.edit_note_rounded), labelText: 'Keterangan')), const SizedBox(height: 12),
               TextField(
                 controller: amount,
-                keyboardType: TextInputType.number,
+                keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
                 decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Total nominal (Rp)'),
               ), const SizedBox(height: 12),
               TextField(controller: notes, decoration: const InputDecoration(prefixIcon: Icon(Icons.notes_rounded), labelText: 'Catatan (opsional)')),
@@ -179,7 +179,7 @@ class _DebtSectionState extends State<DebtSection> {
   Future<void> _editDebt(Debt debt) async {
     final party = TextEditingController(text: debt.partyName);
     final title = TextEditingController(text: debt.title);
-    final amount = TextEditingController(text: debt.amount.toString());
+    final amount = TextEditingController(text: formatThousands(debt.amount));
     final notes = TextEditingController(text: debt.notes ?? '');
     DateTime? dueDate = debt.dueDate;
     await showDialog<void>(
@@ -190,7 +190,7 @@ class _DebtSectionState extends State<DebtSection> {
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: party, decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline_rounded), labelText: 'Nama pihak terkait')), const SizedBox(height: 12),
             TextField(controller: title, decoration: const InputDecoration(prefixIcon: Icon(Icons.edit_note_rounded), labelText: 'Keterangan')), const SizedBox(height: 12),
-            TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Total nominal (Rp)')), const SizedBox(height: 12),
+            TextField(controller: amount, keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()], decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Total nominal (Rp)')), const SizedBox(height: 12),
             TextField(controller: notes, decoration: const InputDecoration(prefixIcon: Icon(Icons.notes_rounded), labelText: 'Catatan')),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -250,7 +250,7 @@ class _DebtSectionState extends State<DebtSection> {
       );
       return;
     }
-    final amount = TextEditingController(text: remaining.toString());
+    final amount = TextEditingController(text: formatThousands(remaining));
     String accountId = accounts.first.id;
     final value = await showDialog<int>(
       context: context,
@@ -261,7 +261,7 @@ class _DebtSectionState extends State<DebtSection> {
             Text('Sisa: ${_rupiah.format(remaining)}'),
             TextField(
               controller: amount,
-              keyboardType: TextInputType.number,
+              keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
               decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal pembayaran (Rp)'),
             ),
             const SizedBox(height: 8),

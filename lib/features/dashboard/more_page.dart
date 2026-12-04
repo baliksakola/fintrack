@@ -183,6 +183,7 @@ class _BackupSectionState extends State<BackupSection> {
         allowedExtensions: ['ftbackup'],
         bytes: Uint8List.fromList(utf8.encode(encrypted)),
       );
+      if (path != null) await AppPreferences.markBackupDone();
       if (!mounted) return;
       if (path != null) {
         ScaffoldMessenger.of(context).showSnackBar(

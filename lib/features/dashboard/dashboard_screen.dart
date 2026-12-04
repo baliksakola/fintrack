@@ -11,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/database/app_database.dart';
+import '../../core/input/rupiah_input_formatter.dart';
+import '../../core/privacy/app_preferences.dart';
 import '../../core/security/app_lock_service.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -42,6 +44,21 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int _selectedIndex = 0;
   DateTime? _lastBackPress;
+
+  @override
+  void initState() {
+    super.initState();
+    AppPreferences.hideBalance.addListener(_onPrivacyChanged);
+    AppPreferences.load();
+  }
+
+  @override
+  void dispose() {
+    AppPreferences.hideBalance.removeListener(_onPrivacyChanged);
+    super.dispose();
+  }
+
+  void _onPrivacyChanged() => setState(() {});
 
   static const _titles = ['Ringkasan', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya'];
 
@@ -97,10 +114,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     Text(_greeting(DateTime.now().hour), style: const TextStyle(color: Color(0xFFB9C9E6), fontSize: 13)),
                     const SizedBox(height: 3),
                     Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white, fontSize: 20,
                         fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                   ],
                 )),
+                if (_selectedIndex == 0) ...[
+                  _HeaderActionButton(
+                    icon: AppPreferences.hideBalance.value
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    tooltip: AppPreferences.hideBalance.value
+                        ? 'Tampilkan saldo'
+                        : 'Sembunyikan saldo',
+                    onTap: AppPreferences.toggleHideBalance),
+                  const SizedBox(width: 8),
+                ],
                 _HeaderActionButton(icon: Icons.add_card_rounded, tooltip: 'Tambah rekening',
                   onTap: () => _showAccountDialog(context, db)),
                 const SizedBox(width: 8),

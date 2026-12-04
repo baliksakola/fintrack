@@ -7,7 +7,8 @@ DateTime _addMonthsClamped(DateTime date, int months) {
 }
 
 class _OverviewMetric extends StatelessWidget {
-  const _OverviewMetric({required this.title, required this.value, required this.color});
+  const _OverviewMetric({required this.title, required this.value, required this.color, this.hideable = false});
+  final bool hideable;
   final String title; final int value; final Color color;
   @override
   Widget build(BuildContext context) => Card(child: Padding(
@@ -15,7 +16,7 @@ class _OverviewMetric extends StatelessWidget {
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 5),
-      Text(_rupiah.format(value), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.bold, color: color)),
+      Text(hideable ? _money(value) : _rupiah.format(value), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.bold, color: color)),
     ]),
   ));
 }

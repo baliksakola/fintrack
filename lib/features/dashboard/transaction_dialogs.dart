@@ -16,7 +16,7 @@ Future<void> _showAccountDialog(BuildContext context, AppDatabase db) async {
           ), const SizedBox(height: 12),
           TextField(
             controller: balance,
-            keyboardType: TextInputType.number,
+            keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
             decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Saldo awal (Rp)'),
           ),
           const SizedBox(height: 12),
@@ -83,7 +83,7 @@ Future<void> _showTransactionDialog(BuildContext context, AppDatabase db, String
           ), const SizedBox(height: 12),
           TextField(
             controller: amount,
-            keyboardType: TextInputType.number,
+            keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
             decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)'),
           ),
           const SizedBox(height: 12),
@@ -160,7 +160,7 @@ Future<void> _showTransferDialog(BuildContext context, AppDatabase db) async {
           ), const SizedBox(height: 12),
           TextField(
             controller: amount,
-            keyboardType: TextInputType.number,
+            keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
             decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)'),
           ),
           const SizedBox(height: 12),
@@ -228,7 +228,7 @@ Future<void> _showEditTransactionDialog(
     return;
   }
   final title = TextEditingController(text: transaction.title);
-  final amount = TextEditingController(text: transaction.amount.toString());
+  final amount = TextEditingController(text: formatThousands(transaction.amount));
   String accountId = transaction.accountId;
   final categories = [
     ...(transaction.type == 'income' ? _incomeCategories : _expenseCategories),
@@ -261,7 +261,7 @@ Future<void> _showEditTransactionDialog(
               ), const SizedBox(height: 12),
               TextField(
                 controller: amount,
-                keyboardType: TextInputType.number,
+                keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
                 decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)'),
               ),
               const SizedBox(height: 12),
