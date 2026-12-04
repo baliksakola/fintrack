@@ -163,6 +163,7 @@ class _OverviewPage extends StatelessWidget {
           );
         },
       ),
+      _SafeToSpendCard(database: database),
       const SizedBox(height: 16),
       Row(
         children: [
@@ -1046,5 +1047,57 @@ class _BackupReminder extends StatelessWidget {
               )),
             ),
           ),
+  );
+}
+
+/// Total saldo dikurangi tagihan yang belum lunas sampai akhir bulan.
+class _SafeToSpendCard extends StatelessWidget {
+  const _SafeToSpendCard({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Bill>>(
+    stream: database.watchBills(),
+    builder: (context, bills) => StreamBuilder<int>(
+      stream: database.watchTotalBalance(),
+      builder: (context, balance) {
+        final items = bills.data ?? const <Bill>[];
+        final total = balance.data;
+        if (items.isEmpty || total == null) return const SizedBox.shrink();
+        final now = DateTime.now();
+        final due = unpaidUntilEndOfMonth(items, now);
+        final safe = total - due;
+        final lastDay = DateTime(now.year, now.month + 1, 0);
+        const muted = TextStyle(color: Color(0xFFB9C9E6), fontSize: 12);
+        Widget line(String label, String value) => Row(children: [
+          Expanded(child: Text(label, style: muted)),
+          Text(value, style: muted),
+        ]);
+        return Card(
+          margin: const EdgeInsets.only(top: 8),
+          color: AppTheme.navy,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(safe < 0 ? 'Kurang untuk tagihan bulan ini' : 'Sisa aman dipakai bulan ini',
+                    style: muted),
+                const SizedBox(height: 4),
+                Text(_money(safe.abs()),
+                    style: TextStyle(
+                        color: safe < 0 ? const Color(0xFFFF9DA2) : Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                line('Total saldo', _money(total)),
+                line('Tagihan s.d. ${DateFormat('dd MMM', 'id_ID').format(lastDay)}',
+                    '- ${_money(due)}'),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
   );
 }

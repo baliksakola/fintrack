@@ -10,6 +10,7 @@ class BillsSection extends StatefulWidget {
 }
 
 class _BillsSectionState extends State<BillsSection> {
+  bool _byLoan = false;
   bool _remindersEnabled = false;
 
   @override
@@ -270,6 +271,58 @@ class _BillsSectionState extends State<BillsSection> {
     }
   }
 
+  List<Widget> _loanCards(List<Bill> items, DateTime today) {
+    final loans = summarizeLoans(items);
+    if (loans.isEmpty) {
+      return const [
+        Card(
+          child: Padding(
+            padding: EdgeInsets.all(12),
+            child: Text('Belum ada cicilan. Tagihan bernama sama dengan lebih dari satu jadwal akan muncul di sini.'),
+          ),
+        ),
+      ];
+    }
+    final date = DateFormat('dd MMM yyyy', 'id_ID');
+    final total = loans.fold<int>(0, (sum, loan) => sum + loan.remaining);
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+        child: Row(children: [
+          const Expanded(child: Text('Total sisa cicilan')),
+          Text(_rupiah.format(total),
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+        ]),
+      ),
+      for (final loan in loans)
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ExpansionTile(
+            key: ValueKey('loan-${loan.title}'),
+            shape: const Border(),
+            title: Text(loan.title,
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Sisa ${_rupiah.format(loan.remaining)}'),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: loan.paidCount / loan.totalCount,
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                const SizedBox(height: 6),
+                Text('${loan.paidCount} dari ${loan.totalCount} dibayar • lunas ${date.format(loan.lastDue)}'),
+                Text('Berikutnya ${date.format(loan.nextDue)} • ${_rupiah.format(loan.unpaid.first.amount)}'),
+              ],
+            ),
+            children: [for (final bill in loan.unpaid) _billRow(bill, today)],
+          ),
+        ),
+    ];
+  }
+
   Widget _billRow(Bill bill, DateTime today) {
     final due = DateTime(bill.dueDate.year, bill.dueDate.month, bill.dueDate.day);
     final days = due.difference(today).inDays;
@@ -399,8 +452,28 @@ class _BillsSectionState extends State<BillsSection> {
             }
             int total(List<Bill> bills) =>
                 bills.fold<int>(0, (sum, bill) => sum + bill.amount);
+            final selector = Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Per bulan')),
+                    ButtonSegment(value: true, label: Text('Per pinjaman')),
+                  ],
+                  selected: {_byLoan},
+                  onSelectionChanged: (value) =>
+                      setState(() => _byLoan = value.first),
+                ),
+              ),
+            );
+            if (_byLoan) {
+              return Column(children: [selector, ..._loanCards(items, todayDate)]);
+            }
             return Column(
               children: [
+                selector,
                 Card(
                   color: AppTheme.navy,
                   child: Container(
