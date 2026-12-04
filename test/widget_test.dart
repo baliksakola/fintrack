@@ -310,5 +310,47 @@ void main() {
 
     await _disposeDashboard(tester, db);
   });
+
+  testWidgets('shows safe-to-spend and installments per loan', (tester) async {
+    await initializeDateFormatting('id_ID');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.addAccount('Aktif', 'Bank', 1000);
+    final now = DateTime.now();
+    await db.addBill(
+      title: 'Pinjaman A',
+      category: 'Tagihan',
+      amount: 1500,
+      dueDate: DateTime(now.year, now.month, 1),
+      isMonthly: true,
+      repeatUntil: DateTime(now.year, now.month + 2, 1),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    final shortfall = find.text('Kurang untuk tagihan bulan ini');
+    await tester.scrollUntilVisible(shortfall, 150,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Rp 500'), findsOneWidget);
+
+    await tester.tap(find.text('Rencana').last);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('Per pinjaman'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Pinjaman A'), findsOneWidget);
+    expect(find.text('Sisa Rp 4.500'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await _disposeDashboard(tester, db);
+  });
 }
 
