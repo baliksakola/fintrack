@@ -279,4 +279,36 @@ void main() {
 
     await _disposeDashboard(tester, db);
   });
+
+  testWidgets('balance can be hidden from the overview', (tester) async {
+    await initializeDateFormatting('id_ID');
+    const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, (_) async => null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, null));
+
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.addAccount('Aktif', 'Bank', 1400);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Rp 1.400'), findsWidgets);
+
+    await tester.tap(find.byTooltip('Sembunyikan saldo'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Rp 1.400'), findsNothing);
+    expect(find.text('Rp ••••••'), findsWidgets);
+
+    await tester.tap(find.byTooltip('Tampilkan saldo'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Rp 1.400'), findsWidgets);
+
+    await _disposeDashboard(tester, db);
+  });
 }
+
