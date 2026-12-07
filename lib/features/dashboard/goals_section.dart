@@ -113,7 +113,7 @@ class _FinancialGoalsSectionState extends State<FinancialGoalsSection> {
           const SizedBox(height:8),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
+            child: _AnimatedBar(
               value: progress,
               minHeight: 9,
               color: goalColor,

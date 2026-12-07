@@ -462,7 +462,7 @@ class _FinanceReportsSectionState extends State<FinanceReportsSection> {
                                   ],
                                 ),
                                 const SizedBox(height: 5),
-                                LinearProgressIndicator(
+                                _AnimatedBar(
                                   value: entry.value / maxCategory,
                                   minHeight: 7,
                                 ),

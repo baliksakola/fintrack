@@ -54,7 +54,7 @@ class _DebtGroup extends StatelessWidget {
                 const SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
+                  child: _AnimatedBar(
                     value: progress.clamp(0.0, 1.0).toDouble(),
                     minHeight: 5,
                     color: accent,

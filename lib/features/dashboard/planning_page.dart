@@ -77,7 +77,14 @@ class _PlanningPageState extends State<_PlanningPage> {
             ],
           ),
         ),
-        KeyedSubtree(key: ValueKey(_menu), child: section),
+        AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: child),
+          child: KeyedSubtree(key: ValueKey(_menu), child: section),
+        ),
       ],
     );
   }

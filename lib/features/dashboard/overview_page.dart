@@ -16,7 +16,7 @@ class _OverviewPage extends StatelessWidget {
           child: FittedBox(
             alignment: Alignment.centerLeft,
             fit: BoxFit.scaleDown,
-            child: Text(_money(total.data ?? 0), style: const TextStyle(
+            child: _AnimatedMoney(total.data ?? 0, animate: total.hasData, style: const TextStyle(
               fontSize: 33, fontWeight: FontWeight.w800, letterSpacing: -0.7)),
           ),
         ),
@@ -274,7 +274,7 @@ class _AccountCards extends StatelessWidget {
                             child: FittedBox(
                               alignment: Alignment.centerLeft,
                               fit: BoxFit.scaleDown,
-                              child: Text(_money(balance),
+                              child: _AnimatedMoney(balance,
                                   style: white.copyWith(fontSize: 19, fontWeight: FontWeight.w800)),
                             ),
                           ),
@@ -586,7 +586,7 @@ class _OverviewCategoryLine extends StatelessWidget {
         Text(total == 0 ? '0%' : '${(amount * 100 / total).round()}%', style: Theme.of(context).textTheme.bodySmall),
       ]),
       const SizedBox(height: 4),
-      LinearProgressIndicator(value: total == 0 ? 0 : (amount / total).clamp(0.0, 1.0)),
+      _AnimatedBar(value: total == 0 ? 0 : (amount / total).clamp(0.0, 1.0)),
     ]),
   );
 }
