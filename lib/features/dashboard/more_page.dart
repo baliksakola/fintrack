@@ -121,6 +121,32 @@ class BackupSection extends StatefulWidget {
 class _BackupSectionState extends State<BackupSection> {
   bool _busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    AutoBackup.loadStatus();
+  }
+
+  // Pemilih folder mengunci aplikasi, jadi penyimpanan tidak boleh
+  // bergantung pada halaman ini masih terpasang.
+  Future<void> _toggleAutoBackup() async {
+    if (AutoBackup.status.value != null) {
+      await AutoBackup.disable();
+      return;
+    }
+    final password = await _askPassword(confirm: true);
+    if (password == null) return;
+    try {
+      await AutoBackup.enable(widget.database, password);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Backup otomatis gagal diaktifkan: $e')),
+        );
+      }
+    }
+  }
+
   Future<String?> _askPassword({required bool confirm}) async {
     final password = TextEditingController();
     final confirmation = TextEditingController();
@@ -283,6 +309,17 @@ class _BackupSectionState extends State<BackupSection> {
         trailing: const Icon(Icons.chevron_right),
         enabled: !_busy,
         onTap: _exportBackup,
+      ),
+      const Divider(height: 1, indent: 56),
+      ValueListenableBuilder<String?>(
+        valueListenable: AutoBackup.status,
+        builder: (context, status, _) => SwitchListTile(
+          secondary: const _MenuIcon(Icons.cloud_sync_rounded),
+          title: const Text('Backup otomatis'),
+          subtitle: Text(status ?? 'Tiap 7 hari ke folder pilihan Anda.'),
+          value: status != null,
+          onChanged: _busy ? null : (_) => _toggleAutoBackup(),
+        ),
       ),
       const Divider(height: 1, indent: 56),
       ListTile(
