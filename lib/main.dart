@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'core/backup/auto_backup.dart';
 import 'core/database/app_database.dart';
 import 'core/security/app_lock_gate.dart';
 import 'core/notifications/bill_notification_service.dart';
@@ -35,6 +36,9 @@ Future<void> _initializeBackgroundServices(AppDatabase db) async {
     debugPrint('Gagal memproses transaksi berulang: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
+
+  // Setelah transaksi berulang, agar ikut tersimpan.
+  await AutoBackup.runIfDue(db);
 }
 
 class FinTrackApp extends StatelessWidget {
