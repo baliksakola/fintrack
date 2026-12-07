@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:io';
 import 'dart:convert';
 import 'package:drift/drift.dart';
@@ -7,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import 'tables.dart';
+import '../attachments/receipt_store.dart';
 
 part 'app_database.g.dart';
 
@@ -15,14 +17,20 @@ final databaseProvider = Provider<AppDatabase>((ref) =>
 
 @DriftDatabase(tables: [Accounts, FinanceTransactions, LedgerEntries, Transfers, Budgets, Bills, Debts, DebtPayments, FinancialGoals, RecurringTransactions, CustomCategories])
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.executor);
+  AppDatabase(super.executor, {this.receipts});
+
+  /// null pada pengujian yang tidak memakai foto struk.
+  final ReceiptStore? receipts;
 
   static const _uuid = Uuid();
 
   static Future<AppDatabase> open() async {
     final dir = await getApplicationDocumentsDirectory();
     final file = File(p.join(dir.path, 'fintrack.sqlite'));
-    return AppDatabase(NativeDatabase.createInBackground(file));
+    return AppDatabase(
+      NativeDatabase.createInBackground(file),
+      receipts: ReceiptStore(Directory(p.join(dir.path, 'receipts'))),
+    );
   }
 
   @override
@@ -1073,6 +1081,17 @@ class AppDatabase extends _$AppDatabase {
         'createdAt': row.createdAt.toIso8601String(),
       }).toList(),
     };
+    final store = receipts;
+    if (store != null) {
+      final photos = <Map<String, String>>[];
+      for (final tx in await select(financeTransactions).get()) {
+        final bytes = await store.read(tx.id);
+        if (bytes != null) {
+          photos.add({'transactionId': tx.id, 'data': base64Encode(bytes)});
+        }
+      }
+      backup['receipts'] = photos;
+    }
     return const JsonEncoder.withIndent('  ').convert(backup);
   });
 
@@ -1109,6 +1128,18 @@ class AppDatabase extends _$AppDatabase {
     final goalRows = optionalRows('financialGoals');
     final recurringRows = optionalRows('recurringTransactions');
     final categoryRows = optionalRows('customCategories');
+    // Dibaca dan diperiksa sebelum data lama dihapus.
+    final transactionIds = transactionRows.map((row) => row['id']).toSet();
+    final photos = <String, Uint8List>{};
+    for (final row in optionalRows('receipts')) {
+      final id = row['transactionId'];
+      final data = row['data'];
+      if (id is! String || data is! String || !transactionIds.contains(id)) {
+        throw const FormatException('Data foto struk tidak valid.');
+      }
+      receipts?.fileFor(id);
+      photos[id] = base64Decode(data);
+    }
 
     DateTime date(Map<String, dynamic> row, String key) {
       final value = row[key];
@@ -1433,6 +1464,8 @@ class AppDatabase extends _$AppDatabase {
         ));
       }
     });
+    // Backup lama tanpa foto tidak menghapus foto yang ada.
+    if (decoded.containsKey('receipts')) await receipts?.replaceAll(photos);
   }
 
   Future<void> closeDatabase() => close();
