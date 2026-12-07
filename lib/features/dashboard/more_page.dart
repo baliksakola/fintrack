@@ -112,6 +112,20 @@ class _MorePage extends StatelessWidget {
             )),
           ),
           const Divider(height: 1, indent: 56),
+          ListTile(
+            leading: const _MenuIcon(Icons.upload_file_rounded),
+            title: const Text('Ekspor CSV'),
+            subtitle: const Text('Semua transaksi, bisa dibuka di Excel.'),
+            onTap: () => _exportCsv(context, database),
+          ),
+          const Divider(height: 1, indent: 56),
+          ListTile(
+            leading: const _MenuIcon(Icons.download_rounded),
+            title: const Text('Impor CSV'),
+            subtitle: const Text('Tambah transaksi dari file CSV.'),
+            onTap: () => _importCsv(context, database),
+          ),
+          const Divider(height: 1, indent: 56),
           BackupSection(database: database),
         ]),
       ),
@@ -469,4 +483,88 @@ class _AnalysisPage extends StatelessWidget {
       ],
     ),
   );
+}
+
+Future<void> _exportCsv(BuildContext context, AppDatabase db) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final csv = await exportTransactionsCsv(db);
+    final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
+    await FilePicker.platform.saveFile(
+      dialogTitle: 'Simpan CSV',
+      fileName: 'fintrack_transaksi_$stamp.csv',
+      type: FileType.custom,
+      allowedExtensions: ['csv'],
+      bytes: Uint8List.fromList(utf8.encode(csv)),
+    );
+  } catch (e) {
+    if (messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text('Ekspor CSV gagal: $e')));
+    }
+  }
+}
+
+Future<void> _importCsv(BuildContext context, AppDatabase db) async {
+  Future<void> say(String title, String message) async {
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  try {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['csv'],
+      withData: true,
+    );
+    final bytes = picked?.files.single.bytes;
+    if (bytes == null) return;
+    final source = utf8.decode(bytes);
+    final preview = await importTransactionsCsv(db, source, dryRun: true);
+    if (!context.mounted) return;
+    if (preview.added == 0) {
+      await say('Tidak ada yang baru',
+          '${preview.skipped} transaksi sudah ada.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: const Text('Impor transaksi?'),
+        content: Text('${preview.added} transaksi akan ditambahkan dan '
+            'saldo rekening ikut berubah. ${preview.skipped} dilewati '
+            'karena sudah ada.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Impor'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final result = await importTransactionsCsv(db, source);
+    await say('Impor selesai', '${result.added} transaksi ditambahkan.');
+  } on FormatException catch (e) {
+    await say('CSV tidak bisa diimpor', e.message);
+  } catch (e) {
+    await say('CSV tidak bisa diimpor', '$e');
+  }
 }
