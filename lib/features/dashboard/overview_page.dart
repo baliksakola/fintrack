@@ -46,7 +46,7 @@ class _OverviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.only(bottom: 28),
+    padding: const EdgeInsets.only(bottom: 96),
     children: [
       StreamBuilder<int>(
         stream: database.watchTotalBalance(),
