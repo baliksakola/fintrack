@@ -103,8 +103,11 @@ class _MonthSummary extends StatelessWidget {
               const SizedBox(height: 4),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 for (var i = 6; i >= 0; i--)
-                  Text(DateFormat('E', 'id_ID').format(DateTime(now.year, now.month, now.day - i)),
-                      style: Theme.of(context).textTheme.labelSmall),
+                  Expanded(child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(DateFormat('E', 'id_ID').format(DateTime(now.year, now.month, now.day - i)),
+                        style: Theme.of(context).textTheme.labelSmall),
+                  )),
               ]),
             ]),
             if (unpaid.isNotEmpty)
