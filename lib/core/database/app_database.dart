@@ -403,6 +403,30 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  Stream<List<Account>> watchArchivedAccounts() =>
+      (select(accounts)..where((a) => a.archived.equals(true))
+        ..orderBy([(a) => OrderingTerm.asc(a.name)])).watch();
+
+  /// Rekening hanya boleh diarsipkan jika saldonya nol dan tidak dipakai
+  /// jadwal transaksi berulang yang aktif. Riwayatnya tetap tersimpan.
+  Future<void> setAccountArchived(String id, bool archived) async {
+    await transaction(() async {
+      if (archived) {
+        if (await balanceFor(id) != 0) {
+          throw StateError('Nolkan atau pindahkan saldo sebelum mengarsipkan.');
+        }
+        final recurring = await (select(recurringTransactions)
+              ..where((r) => r.accountId.equals(id) & r.isActive.equals(true)))
+            .get();
+        if (recurring.isNotEmpty) {
+          throw StateError('Rekening masih dipakai transaksi berulang aktif.');
+        }
+      }
+      await (update(accounts)..where((a) => a.id.equals(id)))
+          .write(AccountsCompanion(archived: Value(archived)));
+    });
+  }
+
   Stream<List<Account>> watchAccounts() =>
       (select(accounts)..where((a) => a.archived.equals(false))
         ..orderBy([(a) => OrderingTerm.asc(a.name)])).watch();

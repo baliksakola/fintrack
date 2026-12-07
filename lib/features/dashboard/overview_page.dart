@@ -19,7 +19,7 @@ class _BalanceMetric extends StatelessWidget {
         const SizedBox(width: 5),
         Expanded(child: Text(label, maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant,
+          style: const TextStyle(color: Colors.white70,
             fontSize: 11, fontWeight: FontWeight.w500))),
       ]),
       const SizedBox(height: 5),
@@ -73,9 +73,6 @@ class _OverviewPage extends StatelessWidget {
                       expense += tx.amount;
                     }
                   }
-                  final isDark = Theme.of(context).brightness == Brightness.dark;
-                  final incomeColor = isDark ? const Color(0xFF6FD3A5) : AppTheme.income;
-                  final expenseColor = isDark ? const Color(0xFFFF9DA2) : AppTheme.expense;
                   return Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -89,21 +86,24 @@ class _OverviewPage extends StatelessWidget {
                 key: const Key('balance-card'),
                 clipBehavior: Clip.antiAlias,
                 margin: EdgeInsets.zero,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      decoration: const BoxDecoration(gradient: AppTheme.heroGradient),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                       Row(children: [
                         Expanded(
                           child: Text('Total saldo', style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface, fontSize: 14,
+                            color: Colors.white, fontSize: 14,
                             fontWeight: FontWeight.w600,
                           )),
                         ),
                         Icon(Icons.account_balance_wallet_rounded,
-                          color: Theme.of(context).colorScheme.primary, size: 23),
+                          color: Colors.white, size: 23),
                       ]),
                       const SizedBox(height: 8),
                       SizedBox(
@@ -112,36 +112,41 @@ class _OverviewPage extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           fit: BoxFit.scaleDown,
                           child: Text(_money(total), style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface, fontSize: 31,
+                            color: Colors.white, fontSize: 31,
                             fontWeight: FontWeight.w800, letterSpacing: -0.7,
                           )),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text('Gabungan seluruh rekening aktif', style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11,
+                        color: Colors.white, fontSize: 11,
                       )),
                       const SizedBox(height: 18),
-                      const Divider(),
+                      const Divider(color: Colors.white38),
                       const SizedBox(height: 13),
                       Row(children: [
                         Expanded(child: _BalanceMetric(
                           label: 'Pemasukan bulan ini', amount: income,
                           icon: Icons.south_west_rounded,
-                          color: incomeColor,
+                          color: Colors.white,
                         )),
                         Container(width: 1, height: 42,
-                          color: Theme.of(context).colorScheme.outlineVariant),
+                          color: Colors.white54),
                         const SizedBox(width: 14),
                         Expanded(child: _BalanceMetric(
                           label: 'Pengeluaran bulan ini', amount: expense,
                           icon: Icons.north_east_rounded,
-                          color: expenseColor,
+                          color: Colors.white,
                         )),
                       ]),
-                      const SizedBox(height: 14),
-                      const Divider(),
-                      const SizedBox(height: 12),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                       Text('Menu cepat', style: Theme.of(context).textTheme.labelLarge),
                       const SizedBox(height: 8),
                       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -150,8 +155,10 @@ class _OverviewPage extends StatelessWidget {
                         Expanded(child: _QuickAction(icon: Icons.swap_horiz_rounded, label: 'Transfer', onTap: () => _showTransferDialog(context, database))),
                         Expanded(child: _QuickAction(icon: Icons.bar_chart_rounded, label: 'Laporan', onTap: () => _openReports(context, database))),
                       ]),
-                    ],
-                  ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                         ),
                       ),
@@ -178,6 +185,7 @@ class _OverviewPage extends StatelessWidget {
         ],
       ),
       _AccountsList(database: database),
+      _ArchivedAccounts(database: database),
       const SizedBox(height: 16),
       _BackupReminder(database: database),
       _WeeklyCashFlowCard(database: database),
@@ -857,7 +865,12 @@ class _AccountsList extends StatelessWidget {
               return Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
-                child: InkWell(
+                child: Ink(
+                 decoration: BoxDecoration(gradient: LinearGradient(
+                   begin: Alignment.topLeft, end: Alignment.bottomRight,
+                   colors: [accountColor.withValues(alpha: 0.18), accountColor.withValues(alpha: 0)],
+                 )),
+                 child: InkWell(
                   onTap: () => _showAccountDialog(context, database, account: account),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
@@ -925,6 +938,7 @@ class _AccountsList extends StatelessWidget {
                       ],
                     ),
                   ),
+                 ),
                 ),
               );
             },
@@ -1073,7 +1087,7 @@ class _SafeToSpendCard extends StatelessWidget {
         final due = unpaidUntilEndOfMonth(items, now);
         final safe = total - due;
         final lastDay = DateTime(now.year, now.month + 1, 0);
-        const muted = TextStyle(color: Color(0xFFB9C9E6), fontSize: 12);
+        const muted = TextStyle(color: Color(0xFFDDD6FE), fontSize: 12);
         Widget line(String label, String value) => Row(children: [
           Expanded(child: Text(label, style: muted)),
           Text(value, style: muted),
@@ -1104,5 +1118,32 @@ class _SafeToSpendCard extends StatelessWidget {
         );
       },
     ),
+  );
+}
+
+class _ArchivedAccounts extends StatelessWidget {
+  const _ArchivedAccounts({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Account>>(
+    stream: database.watchArchivedAccounts(),
+    builder: (context, snapshot) {
+      final items = snapshot.data ?? const <Account>[];
+      if (items.isEmpty) return const SizedBox.shrink();
+      return ExpansionTile(
+        title: Text('Rekening diarsipkan (${items.length})'),
+        children: [
+          for (final account in items)
+            ListTile(
+              title: Text(account.name),
+              trailing: TextButton(
+                onPressed: () => database.setAccountArchived(account.id, false),
+                child: const Text('Aktifkan'),
+              ),
+            ),
+        ],
+      );
+    },
   );
 }

@@ -60,6 +60,19 @@ void main() {
     expect((await db.watchAccounts().first).single.name, 'ATM BNI');
   });
 
+  test('account can only be archived when balance is zero', () async {
+    await db.addAccount('Lama', 'Bank', 5000);
+    final id = (await db.watchAccounts().first).single.id;
+
+    await expectLater(db.setAccountArchived(id, true), throwsStateError);
+    await db.updateAccount(id, 'Lama', 'Bank', 0);
+    await db.setAccountArchived(id, true);
+    expect(await db.watchAccounts().first, isEmpty);
+
+    await db.setAccountArchived(id, false);
+    expect((await db.watchAccounts().first).single.id, id);
+  });
+
   test('goal contribution transfers funds and updates goal progress', () async {
     await db.addAccount('Operasional', 'Bank', 500000);
     await db.addAccount('Tabungan', 'Bank', 100000);

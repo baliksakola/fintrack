@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tema FinTrack: gaya bank digital (biru tua dan putih).
+/// Tema FinTrack: gradasi ungu ke merah muda.
 abstract final class AppTheme {
-  static const navy = Color(0xFF0B2A5B);
-  static const blue = Color(0xFF1554D1);
+  static const navy = Color(0xFF4C1D95);
+  static const heroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF6D28D9), Color(0xFFBE185D)],
+  );
+  static const blue = Color(0xFF6D28D9);
   static const income = Color(0xFF0B6B45);
   static const expense = Color(0xFFA82C33);
 
@@ -12,10 +17,10 @@ abstract final class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF151D2C) : Colors.white;
-    final background = isDark ? const Color(0xFF0C121E) : const Color(0xFFF4F6FA);
-    final outline = isDark ? const Color(0xFF283349) : const Color(0xFFE1E6F0);
-    final primary = isDark ? const Color(0xFF8FB4FF) : blue;
+    final surface = isDark ? const Color(0xFF1D1930) : Colors.white;
+    final background = isDark ? const Color(0xFF110E1F) : const Color(0xFFF6F5FC);
+    final outline = isDark ? const Color(0xFF332C4D) : const Color(0xFFE8E4F5);
+    final primary = isDark ? const Color(0xFFC4B5FD) : blue;
     final scheme = ColorScheme.fromSeed(seedColor: blue, brightness: brightness)
         .copyWith(
       primary: primary,
@@ -56,7 +61,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: 8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: outline),
         ),
       ),

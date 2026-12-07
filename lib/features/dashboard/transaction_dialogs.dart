@@ -33,6 +33,19 @@ Future<void> _showAccountDialog(
         ]),
       ),
       actions: [
+        if (account != null)
+          TextButton(onPressed: () async {
+            try {
+              await db.setAccountArchived(account.id, true);
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+            } on StateError catch (e) {
+              if (dialogContext.mounted) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(content: Text(e.message)),
+                );
+              }
+            }
+          }, child: const Text('Arsipkan')),
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
         FilledButton(onPressed: () async {
           final amountText = balance.text.trim();
