@@ -28,11 +28,6 @@ class _OverviewPage extends StatelessWidget {
           onPressed: () => _showAllAccounts(context, database),
           child: const Text('Lihat semua'),
         ),
-        TextButton.icon(
-          onPressed: () => _showAccountDialog(context, database),
-          icon: const Icon(Icons.add, size: 18),
-          label: const Text('Tambah'),
-        ),
       ]),
       _AccountCards(database: database),
       _ArchivedAccounts(database: database),
