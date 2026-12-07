@@ -77,7 +77,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   void _onPrivacyChanged() => setState(() {});
 
-  static const _titles = ['Ringkasan', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya'];
+  static const _titles = ['Beranda', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya'];
 
   static String _greeting(int hour) {
     if (hour >= 4 && hour < 11) return 'Selamat pagi';
@@ -123,7 +123,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
-              color: AppTheme.navy,
+              color: _selectedIndex == 0
+                  ? AppTheme.heroGradient.colors.first
+                  : AppTheme.navy,
               child: Row(children: [
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,9 +170,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             onDestinationSelected: (index) => setState(() => _selectedIndex = index),
             destinations: const [
               NavigationDestination(
-                icon: Icon(Icons.space_dashboard_outlined),
-                selectedIcon: Icon(Icons.space_dashboard_rounded),
-                label: 'Ringkasan',
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Beranda',
               ),
               NavigationDestination(
                 icon: Icon(Icons.receipt_long_outlined),

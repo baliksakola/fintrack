@@ -1,7 +1,17 @@
 import '../theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'app_lock_service.dart';
+import 'pin_lock_view.dart';
 import '../../features/dashboard/dashboard_screen.dart';
+
+/// Jeda sebelum PIN diminta lagi setelah aplikasi ditinggalkan.
+const lockGrace = Duration(seconds: 30);
+
+bool shouldLockAfter(DateTime leftAt, DateTime now) {
+  final away = now.difference(leftAt);
+  // Selisih negatif berarti jam HP diubah: kunci saja.
+  return away.isNegative || away > lockGrace;
+}
 
 class AppLockGate extends StatefulWidget {
   const AppLockGate({super.key});
@@ -16,8 +26,8 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   bool _setup = false;
   bool _busy = false;
   String? _error;
-  final _pin = TextEditingController();
-  final _confirm = TextEditingController();
+  bool _biometric = false;
+  DateTime? _leftAt;
 
   @override
   void initState() {
@@ -28,41 +38,49 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
   Future<void> _initialize() async {
     final hasPin = await AppLockService.instance.hasPin();
+    final biometric =
+        hasPin && await AppLockService.instance.biometricEnabled();
     if (!mounted) return;
     setState(() {
       _setup = !hasPin;
+      _biometric = biometric;
       _ready = true;
     });
-    if (hasPin && await AppLockService.instance.biometricEnabled()) {
+    if (biometric) {
       await _unlockBiometric();
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
-      if (_unlocked && mounted) setState(() => _unlocked = false);
+    if (state != AppLifecycleState.resumed) {
+      if (_unlocked) _leftAt ??= DateTime.now();
+      return;
+    }
+    final leftAt = _leftAt;
+    _leftAt = null;
+    if (leftAt != null && mounted && shouldLockAfter(leftAt, DateTime.now())) {
+      setState(() => _unlocked = false);
+      _initialize();
     }
   }
 
-  Future<void> _submitPin() async {
+  Future<void> _submitPin(String pin, String confirm) async {
     if (_busy) return;
     setState(() { _busy = true; _error = null; });
     try {
       if (_setup) {
-        if (_pin.text.length != 6 || _pin.text != _confirm.text) {
-          setState(() => _error = 'PIN harus 6 angka dan konfirmasi harus sama.');
+        if (pin != confirm) {
+          setState(() => _error = 'PIN tidak sama. Ulangi dari awal.');
           return;
         }
-        await AppLockService.instance.setPin(_pin.text);
+        await AppLockService.instance.setPin(pin);
         setState(() { _setup = false; _unlocked = true; });
-      } else if (await AppLockService.instance.verifyPin(_pin.text)) {
+      } else if (await AppLockService.instance.verifyPin(pin)) {
         setState(() { _unlocked = true; _error = null; });
       } else {
         setState(() => _error = 'PIN tidak sesuai.');
       }
-      _pin.clear();
-      _confirm.clear();
     } catch (e) {
       final message = e.toString().replaceFirst('Bad state: ', '');
       setState(() => _error = message);
@@ -79,8 +97,6 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _pin.dispose();
-    _confirm.dispose();
     super.dispose();
   }
 
@@ -94,59 +110,12 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      home: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 380),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.account_balance_wallet_outlined, size: 56),
-                    const SizedBox(height: 16),
-                    Text('FinTrack Paday', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    Text(_setup ? 'Buat PIN keamanan 6 angka untuk aplikasi.' : 'Masukkan PIN untuk membuka aplikasi.', textAlign: TextAlign.center),
-                    const SizedBox(height: 24),
-                    TextField(
-                      controller: _pin,
-                      obscureText: true,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      decoration: const InputDecoration(labelText: 'PIN 6 angka', border: OutlineInputBorder(), counterText: ''),
-                    ),
-                    if (_setup) ...[
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _confirm,
-                        obscureText: true,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
-                        decoration: const InputDecoration(labelText: 'Ulangi PIN', border: OutlineInputBorder(), counterText: ''),
-                      ),
-                    ],
-                    if (_error != null) Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(width: double.infinity, child: FilledButton(
-                      onPressed: _busy ? null : _submitPin,
-                      child: Text(_setup ? 'Simpan PIN' : 'Buka aplikasi'),
-                    )),
-                    if (!_setup) TextButton.icon(
-                      onPressed: _unlockBiometric,
-                      icon: const Icon(Icons.fingerprint),
-                      label: const Text('Gunakan biometrik'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+      home: PinLockView(
+        setup: _setup,
+        busy: _busy,
+        error: _error,
+        onSubmit: _submitPin,
+        onBiometric: !_setup && _biometric ? _unlockBiometric : null,
       ),
     );
   }
