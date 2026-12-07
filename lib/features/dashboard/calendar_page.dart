@@ -16,8 +16,8 @@ class _CalendarPageState extends State<_CalendarPage>{
     return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,28),children:[
       Card(
         margin: const EdgeInsets.only(bottom: 10),
-        color: AppTheme.navy,
-        child: Row(children:[
+        clipBehavior: Clip.antiAlias,
+        child: Ink(decoration: const BoxDecoration(gradient: AppTheme.cardGradient), child: Row(children:[
           IconButton(
             color: Colors.white,
             tooltip: 'Bulan sebelumnya',
@@ -35,7 +35,7 @@ class _CalendarPageState extends State<_CalendarPage>{
             onPressed:()=>setState(()=>_month=DateTime(_month.year,_month.month+1)),
             icon:const Icon(Icons.chevron_right),
           ),
-        ]),
+        ])),
       ),
       StreamBuilder<int>(
         stream: widget.database.watchTotalBalance(),

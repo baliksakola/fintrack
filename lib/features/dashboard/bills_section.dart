@@ -480,8 +480,9 @@ class _BillsSectionState extends State<BillsSection> {
               children: [
                 selector,
                 Card(
-                  color: AppTheme.navy,
+                  clipBehavior: Clip.antiAlias,
                   child: Container(
+                    decoration: const BoxDecoration(gradient: AppTheme.cardGradient),
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     child: Column(
