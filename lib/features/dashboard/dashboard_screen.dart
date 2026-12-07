@@ -112,7 +112,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_greeting(DateTime.now().hour), style: const TextStyle(color: Color(0xFFB9C9E6), fontSize: 13)),
+                    Text(_greeting(DateTime.now().hour), style: const TextStyle(color: Color(0xFFDDD6FE), fontSize: 13)),
                     const SizedBox(height: 3),
                     Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
                       maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -190,7 +190,7 @@ class _HeaderActionButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
-    color: const Color(0xFF1C3D70), shape: const CircleBorder(),
+    color: const Color(0xFF6D3CB8), shape: const CircleBorder(),
     child: InkWell(customBorder: const CircleBorder(), onTap: onTap,
       child: SizedBox(width: 44, height: 44,
         child: Icon(icon, color: Colors.white, size: 22))),

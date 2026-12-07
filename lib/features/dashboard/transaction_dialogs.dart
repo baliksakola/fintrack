@@ -1,12 +1,15 @@
 part of 'dashboard_screen.dart';
 
-Future<void> _showAccountDialog(BuildContext context, AppDatabase db) async {
-  final name = TextEditingController();
-  final balance = TextEditingController(text: '0');
-  String type = 'Bank';
+Future<void> _showAccountDialog(
+  BuildContext context, AppDatabase db, {Account? account}) async {
+  final current = account == null ? 0 : await db.balanceFor(account.id);
+  if (!context.mounted) return;
+  final name = TextEditingController(text: account?.name ?? '');
+  final balance = TextEditingController(text: formatThousands(current < 0 ? 0 : current));
+  String type = account?.type ?? 'Bank';
   await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(
     builder: (context, setState) => AlertDialog(
-      title: const Text('Tambah rekening'),
+      title: Text(account == null ? 'Tambah rekening' : 'Edit rekening'),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
@@ -17,7 +20,7 @@ Future<void> _showAccountDialog(BuildContext context, AppDatabase db) async {
           TextField(
             controller: balance,
             keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Saldo awal (Rp)'),
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.payments_outlined), labelText: account == null ? 'Saldo awal (Rp)' : 'Saldo saat ini (Rp)'),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(isExpanded: true, 
@@ -30,18 +33,35 @@ Future<void> _showAccountDialog(BuildContext context, AppDatabase db) async {
         ]),
       ),
       actions: [
+        if (account != null)
+          TextButton(onPressed: () async {
+            try {
+              await db.setAccountArchived(account.id, true);
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+            } on StateError catch (e) {
+              if (dialogContext.mounted) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(content: Text(e.message)),
+                );
+              }
+            }
+          }, child: const Text('Arsipkan')),
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
         FilledButton(onPressed: () async {
           final amountText = balance.text.trim();
           final amount = int.tryParse(amountText.replaceAll('.', '').replaceAll(',', ''));
           if (name.text.trim().isEmpty || amount == null || amount < 0) {
             ScaffoldMessenger.of(dialogContext).showSnackBar(
-              const SnackBar(content: Text('Nama rekening wajib diisi dan saldo awal tidak boleh negatif.')),
+              const SnackBar(content: Text('Nama rekening wajib diisi dan saldo tidak boleh negatif.')),
             );
             return;
           }
           try {
-            await db.addAccount(name.text.trim(), type, amount);
+            if (account == null) {
+              await db.addAccount(name.text.trim(), type, amount);
+            } else {
+              await db.updateAccount(account.id, name.text.trim(), type, amount);
+            }
             if (dialogContext.mounted) Navigator.pop(dialogContext);
           } catch (e) {
             if (dialogContext.mounted) {

@@ -381,6 +381,52 @@ class AppDatabase extends _$AppDatabase {
     ));
   }
 
+  /// Mengubah nama, jenis, dan saldo saat ini. Selisih saldo disimpan pada
+  /// saldo awal agar tidak tercatat sebagai pemasukan atau pengeluaran.
+  Future<void> updateAccount(
+    String id, String name, String type, int currentBalance,
+  ) async {
+    if (name.trim().isEmpty || currentBalance < 0) {
+      throw ArgumentError('Data rekening tidak valid.');
+    }
+    await transaction(() async {
+      final account = await (select(accounts)..where((a) => a.id.equals(id)))
+          .getSingle();
+      final movement = await balanceFor(id) - account.openingBalance;
+      await (update(accounts)..where((a) => a.id.equals(id))).write(
+        AccountsCompanion(
+          name: Value(name.trim()),
+          type: Value(type),
+          openingBalance: Value(currentBalance - movement),
+        ),
+      );
+    });
+  }
+
+  Stream<List<Account>> watchArchivedAccounts() =>
+      (select(accounts)..where((a) => a.archived.equals(true))
+        ..orderBy([(a) => OrderingTerm.asc(a.name)])).watch();
+
+  /// Rekening hanya boleh diarsipkan jika saldonya nol dan tidak dipakai
+  /// jadwal transaksi berulang yang aktif. Riwayatnya tetap tersimpan.
+  Future<void> setAccountArchived(String id, bool archived) async {
+    await transaction(() async {
+      if (archived) {
+        if (await balanceFor(id) != 0) {
+          throw StateError('Nolkan atau pindahkan saldo sebelum mengarsipkan.');
+        }
+        final recurring = await (select(recurringTransactions)
+              ..where((r) => r.accountId.equals(id) & r.isActive.equals(true)))
+            .get();
+        if (recurring.isNotEmpty) {
+          throw StateError('Rekening masih dipakai transaksi berulang aktif.');
+        }
+      }
+      await (update(accounts)..where((a) => a.id.equals(id)))
+          .write(AccountsCompanion(archived: Value(archived)));
+    });
+  }
+
   Stream<List<Account>> watchAccounts() =>
       (select(accounts)..where((a) => a.archived.equals(false))
         ..orderBy([(a) => OrderingTerm.asc(a.name)])).watch();
