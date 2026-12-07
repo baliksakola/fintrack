@@ -381,6 +381,28 @@ class AppDatabase extends _$AppDatabase {
     ));
   }
 
+  /// Mengubah nama, jenis, dan saldo saat ini. Selisih saldo disimpan pada
+  /// saldo awal agar tidak tercatat sebagai pemasukan atau pengeluaran.
+  Future<void> updateAccount(
+    String id, String name, String type, int currentBalance,
+  ) async {
+    if (name.trim().isEmpty || currentBalance < 0) {
+      throw ArgumentError('Data rekening tidak valid.');
+    }
+    await transaction(() async {
+      final account = await (select(accounts)..where((a) => a.id.equals(id)))
+          .getSingle();
+      final movement = await balanceFor(id) - account.openingBalance;
+      await (update(accounts)..where((a) => a.id.equals(id))).write(
+        AccountsCompanion(
+          name: Value(name.trim()),
+          type: Value(type),
+          openingBalance: Value(currentBalance - movement),
+        ),
+      );
+    });
+  }
+
   Stream<List<Account>> watchAccounts() =>
       (select(accounts)..where((a) => a.archived.equals(false))
         ..orderBy([(a) => OrderingTerm.asc(a.name)])).watch();

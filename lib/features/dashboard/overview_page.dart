@@ -857,7 +857,9 @@ class _AccountsList extends StatelessWidget {
               return Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
-                child: Padding(
+                child: InkWell(
+                  onTap: () => _showAccountDialog(context, database, account: account),
+                  child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -885,6 +887,8 @@ class _AccountsList extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            Icon(Icons.edit_outlined, size: 14,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant),
                           ],
                         ),
                       StreamBuilder<int>(
@@ -920,6 +924,7 @@ class _AccountsList extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
                 ),
               );
             },
