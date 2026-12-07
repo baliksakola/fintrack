@@ -85,6 +85,36 @@ void main() {
     expect(await db.customCategoryNames('expense'), ['Bensin']);
   });
 
+  test('goal with several contributions can still be edited', () async {
+    await db.addAccount('Operasional', 'Bank', 500000);
+    await db.addAccount('Tabungan', 'Bank', 0);
+    final list = await db.watchAccounts().first;
+    await db.saveFinancialGoal(title: 'Laptop', targetAmount: 100000,
+        savedAmount: 0, targetDate: DateTime(2027, 1, 1));
+    final goal = (await db.watchFinancialGoals().first).single;
+    for (var i = 0; i < 2; i++) {
+      await db.addGoalContribution(goalId: goal.id,
+          fromAccountId: list.first.id, toAccountId: list.last.id, amount: 1000);
+    }
+
+    await db.saveFinancialGoal(goalId: goal.id, title: 'Laptop baru',
+        targetAmount: 200000, savedAmount: 2000, targetDate: DateTime(2027, 1, 1));
+
+    expect((await db.watchFinancialGoals().first).single.title, 'Laptop baru');
+  });
+
+  test('renaming a negative account keeps its balance', () async {
+    await db.addAccount('ATM', 'Bank', 1000);
+    final id = (await db.watchAccounts().first).single.id;
+    await db.addExpense(accountId: id, amount: 3000, title: 'Makan');
+
+    await db.updateAccount(id, 'ATM BNI', 'Bank', -2000);
+
+    expect(await db.balanceFor(id), -2000);
+    await expectLater(
+        db.updateAccount(id, 'ATM BNI', 'Bank', -5), throwsArgumentError);
+  });
+
   test('goal contribution transfers funds and updates goal progress', () async {
     await db.addAccount('Operasional', 'Bank', 500000);
     await db.addAccount('Tabungan', 'Bank', 100000);

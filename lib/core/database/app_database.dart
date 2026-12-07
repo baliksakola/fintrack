@@ -429,7 +429,8 @@ class AppDatabase extends _$AppDatabase {
   Future<void> updateAccount(
     String id, String name, String type, int currentBalance,
   ) async {
-    if (name.trim().isEmpty || currentBalance < 0) {
+    if (name.trim().isEmpty ||
+        (currentBalance < 0 && currentBalance != await balanceFor(id))) {
       throw ArgumentError('Data rekening tidak valid.');
     }
     await transaction(() async {
@@ -623,6 +624,7 @@ class AppDatabase extends _$AppDatabase {
       ..where((r) => r.isActive.equals(true) & r.nextDueDate.isSmallerOrEqualValue(today))
       ..orderBy([(r) => OrderingTerm.asc(r.nextDueDate)])).get();
     var created = 0;
+    final blocked = <String>[];
 
     for (final schedule in schedules) {
       await transaction(() async {
@@ -638,8 +640,10 @@ class AppDatabase extends _$AppDatabase {
 
         final account = await (select(accounts)..where((a) =>
           a.id.equals(current.accountId) & a.archived.equals(false))).getSingleOrNull();
+        // Jadwal tetap menunggu; jadwal lain harus tetap diproses.
         if (account == null) {
-          throw StateError('Rekening untuk jadwal "${current.title}" tidak tersedia atau diarsipkan.');
+          blocked.add(current.title);
+          return;
         }
 
         var due = current.nextDueDate;
@@ -681,6 +685,10 @@ class AppDatabase extends _$AppDatabase {
             ),
           );
       });
+    }
+    if (blocked.isNotEmpty) {
+      throw StateError('Rekening untuk jadwal "${blocked.join('", "')}" '
+          'tidak tersedia atau diarsipkan.');
     }
     return created;
   }
@@ -776,9 +784,9 @@ class AppDatabase extends _$AppDatabase {
           throw StateError('Target tabungan tidak ditemukan.');
         }
 
-        final hasContributionHistory = await (select(financeTransactions)
+        final hasContributionHistory = (await (select(financeTransactions)
           ..where((t) => t.category.equals('goal:$goalId')))
-          .getSingleOrNull() != null;
+          .get()).isNotEmpty;
         if (hasContributionHistory && savedAmount != existing.savedAmount) {
           throw StateError(
             'Saldo terkumpul tidak dapat diubah manual karena target memiliki riwayat setoran.',
@@ -1016,6 +1024,7 @@ class AppDatabase extends _$AppDatabase {
       await (delete(financeTransactions)
         ..where((t) => t.id.equals(transactionId))).go();
     });
+    await receipts?.delete(transactionId);
   }
 
   Future<int> balanceFor(String accountId) async {
