@@ -105,6 +105,11 @@ class RecurringTransactionsSection extends StatelessWidget {
         : accounts.first.id;
     var category = item?.category ??
         (type == 'income' ? _incomeCategories.first : _expenseCategories.first);
+    final incomeList = await _categoriesFor(database, 'income',
+        item?.type == 'income' ? item?.category : null);
+    final expenseList = await _categoriesFor(database, 'expense',
+        item?.type == 'expense' ? item?.category : null);
+    if (!context.mounted) return;
     var firstDate = item?.nextDueDate ?? DateTime.now();
     DateTime? endDate = item?.endDate;
 
@@ -145,11 +150,11 @@ class RecurringTransactionsSection extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(isExpanded: true, 
-                initialValue: (type == 'income' ? _incomeCategories : _expenseCategories)
+                initialValue: (type == 'income' ? incomeList : expenseList)
                         .contains(category)
                     ? category
                     : (type == 'income' ? _incomeCategories.first : _expenseCategories.first),
-                items: (type == 'income' ? _incomeCategories : _expenseCategories)
+                items: (type == 'income' ? incomeList : expenseList)
                     .map((value) => DropdownMenuItem(value: value, child: Text(value)))
                     .toList(),
                 onChanged: (value) => setState(() => category = value ?? category),

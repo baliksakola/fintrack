@@ -73,6 +73,18 @@ void main() {
     expect((await db.watchAccounts().first).single.id, id);
   });
 
+  test('custom categories reject duplicates and survive backup', () async {
+    await db.addCustomCategory('expense', ' Bensin ');
+    await expectLater(
+        db.addCustomCategory('expense', 'bensin'), throwsArgumentError);
+
+    final backup = await db.exportBackupJson();
+    await db.deleteCustomCategory('expense', 'Bensin');
+    await db.restoreBackupJson(backup);
+
+    expect(await db.customCategoryNames('expense'), ['Bensin']);
+  });
+
   test('goal contribution transfers funds and updates goal progress', () async {
     await db.addAccount('Operasional', 'Bank', 500000);
     await db.addAccount('Tabungan', 'Bank', 100000);

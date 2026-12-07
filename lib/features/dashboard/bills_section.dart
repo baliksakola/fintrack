@@ -68,6 +68,8 @@ class _BillsSectionState extends State<BillsSection> {
     final title = TextEditingController();
     final amount = TextEditingController();
     String category = _expenseCategories.first;
+    final categories = await _categoriesFor(widget.database, 'expense');
+    if (!mounted) return;
     bool monthly = true;
     bool limited = true;
     DateTime dueDate = DateTime.now();
@@ -86,7 +88,7 @@ class _BillsSectionState extends State<BillsSection> {
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(isExpanded: true, 
                 initialValue: category, decoration: const InputDecoration(prefixIcon: Icon(Icons.category_outlined), labelText: 'Kategori'),
-                items: _expenseCategories.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+                items: categories.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
                 onChanged: (value) => setDialogState(() => category = value ?? category),
               ),
               const SizedBox(height: 8),
@@ -154,6 +156,9 @@ class _BillsSectionState extends State<BillsSection> {
     final title = TextEditingController(text: bill.title);
     final amount = TextEditingController(text: formatThousands(bill.amount));
     String category = bill.category;
+    final categories =
+        await _categoriesFor(widget.database, 'expense', bill.category);
+    if (!mounted) return;
     DateTime dueDate = bill.dueDate;
     await showDialog<void>(
       context: context,
@@ -164,9 +169,9 @@ class _BillsSectionState extends State<BillsSection> {
             TextField(controller: title, decoration: const InputDecoration(prefixIcon: Icon(Icons.receipt_long_outlined), labelText: 'Nama tagihan')), const SizedBox(height: 12),
             TextField(controller: amount, keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()], decoration: const InputDecoration(prefixIcon: Icon(Icons.payments_outlined), labelText: 'Nominal (Rp)')), const SizedBox(height: 12),
             DropdownButtonFormField<String>(isExpanded: true, 
-              initialValue: _expenseCategories.contains(category) ? category : _expenseCategories.first,
+              initialValue: category,
               decoration: const InputDecoration(prefixIcon: Icon(Icons.category_outlined), labelText: 'Kategori'),
-              items: _expenseCategories.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              items: categories.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => setDialogState(() => category = v ?? category),
             ),
             ListTile(
