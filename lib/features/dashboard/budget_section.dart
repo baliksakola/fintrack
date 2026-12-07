@@ -227,7 +227,7 @@ class _BudgetSectionState extends State<BudgetSection> {
                               ),
                               Text('${_rupiah.format(spent)} dari ${_rupiah.format(budget.monthlyLimit)}'),
                               const SizedBox(height: 8),
-                              LinearProgressIndicator(
+                              _AnimatedBar(
                                 value: ratio.clamp(0.0, 1.0).toDouble(),
                                 color: color,
                                 minHeight: 8,

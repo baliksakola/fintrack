@@ -158,9 +158,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ]),
             ),
             Expanded(
-              child: IndexedStack(
+              child: _PageFade(
                 index: _selectedIndex,
-                children: pages,
+                child: IndexedStack(index: _selectedIndex, children: pages),
               ),
             ),
           ],

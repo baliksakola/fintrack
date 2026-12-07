@@ -312,7 +312,7 @@ class _BillsSectionState extends State<BillsSection> {
               children: [
                 Text('Sisa ${_rupiah.format(loan.remaining)}'),
                 const SizedBox(height: 6),
-                LinearProgressIndicator(
+                _AnimatedBar(
                   value: loan.paidCount / loan.totalCount,
                   minHeight: 8,
                   borderRadius: BorderRadius.circular(4),
