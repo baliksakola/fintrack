@@ -60,6 +60,8 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     final leftAt = _leftAt;
     _leftAt = null;
     if (leftAt != null && mounted && shouldLockAfter(leftAt, DateTime.now())) {
+      // Halaman dan dialog berada di atas gerbang ini, jadi ditutup dulu.
+      Navigator.of(context).popUntil((route) => route.isFirst);
       setState(() => _unlocked = false);
       _initialize();
     }

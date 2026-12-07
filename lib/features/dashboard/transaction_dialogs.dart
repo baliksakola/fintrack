@@ -5,7 +5,7 @@ Future<void> _showAccountDialog(
   final current = account == null ? 0 : await db.balanceFor(account.id);
   if (!context.mounted) return;
   final name = TextEditingController(text: account?.name ?? '');
-  final balance = TextEditingController(text: formatThousands(current < 0 ? 0 : current));
+  final balance = TextEditingController(text: formatThousands(current));
   String type = account?.type ?? 'Bank';
   await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(
     builder: (context, setState) => AlertDialog(
@@ -50,7 +50,8 @@ Future<void> _showAccountDialog(
         FilledButton(onPressed: () async {
           final amountText = balance.text.trim();
           final amount = int.tryParse(amountText.replaceAll('.', '').replaceAll(',', ''));
-          if (name.text.trim().isEmpty || amount == null || amount < 0) {
+          if (name.text.trim().isEmpty || amount == null ||
+              (amount < 0 && !(account != null && amount == current))) {
             ScaffoldMessenger.of(dialogContext).showSnackBar(
               const SnackBar(content: Text('Nama rekening wajib diisi dan saldo tidak boleh negatif.')),
             );
