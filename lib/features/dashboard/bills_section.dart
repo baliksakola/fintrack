@@ -488,7 +488,7 @@ class _BillsSectionState extends State<BillsSection> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text('Harus dibayar bulan ini',
-                            style: TextStyle(color: Color(0xFFDDD6FE), fontSize: 12)),
+                            style: TextStyle(color: Color(0xFFC7D2FE), fontSize: 12)),
                         const SizedBox(height: 4),
                         Text(_rupiah.format(total(dueNow)),
                             style: const TextStyle(
@@ -497,7 +497,7 @@ class _BillsSectionState extends State<BillsSection> {
                                 fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         Text('${dueNow.length} tagihan • ${unpaid.length} belum lunas seluruhnya',
-                            style: const TextStyle(color: Color(0xFFDDD6FE), fontSize: 12)),
+                            style: const TextStyle(color: Color(0xFFC7D2FE), fontSize: 12)),
                       ],
                     ),
                   ),

@@ -1,14 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tema FinTrack: gradasi ungu ke merah muda.
+/// Tema FinTrack: gaya kartu bank, biru nila.
 abstract final class AppTheme {
-  static const navy = Color(0xFF4C1D95);
-  static const heroGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF6D28D9), Color(0xFFBE185D)],
-  );
-  static const blue = Color(0xFF6D28D9);
+  static const navy = Color(0xFF312E81);
+  static const blue = Color(0xFF4F46E5);
   static const income = Color(0xFF0B6B45);
   static const expense = Color(0xFFA82C33);
 
@@ -17,10 +12,10 @@ abstract final class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF1D1930) : Colors.white;
-    final background = isDark ? const Color(0xFF110E1F) : const Color(0xFFF6F5FC);
-    final outline = isDark ? const Color(0xFF332C4D) : const Color(0xFFE8E4F5);
-    final primary = isDark ? const Color(0xFFC4B5FD) : blue;
+    final surface = isDark ? const Color(0xFF1A2133) : Colors.white;
+    final background = isDark ? const Color(0xFF0F1422) : const Color(0xFFEEF2F7);
+    final outline = isDark ? const Color(0xFF2C3650) : const Color(0xFFE2E8F0);
+    final primary = isDark ? const Color(0xFFA5B4FC) : blue;
     final scheme = ColorScheme.fromSeed(seedColor: blue, brightness: brightness)
         .copyWith(
       primary: primary,
