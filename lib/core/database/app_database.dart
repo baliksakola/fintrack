@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:io';
 import 'dart:convert';
 import 'package:drift/drift.dart';
@@ -1129,12 +1128,12 @@ class AppDatabase extends _$AppDatabase {
     final recurringRows = optionalRows('recurringTransactions');
     final categoryRows = optionalRows('customCategories');
     // Dibaca dan diperiksa sebelum data lama dihapus.
-    final transactionIds = transactionRows.map((row) => row['id']).toSet();
+    final receiptOwners = transactionRows.map((row) => row['id']).toSet();
     final photos = <String, Uint8List>{};
     for (final row in optionalRows('receipts')) {
       final id = row['transactionId'];
       final data = row['data'];
-      if (id is! String || data is! String || !transactionIds.contains(id)) {
+      if (id is! String || data is! String || !receiptOwners.contains(id)) {
         throw const FormatException('Data foto struk tidak valid.');
       }
       receipts?.fileFor(id);
