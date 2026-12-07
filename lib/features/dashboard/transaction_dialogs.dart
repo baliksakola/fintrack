@@ -355,11 +355,15 @@ Future<void> _confirmDeleteTransaction(
   AppDatabase db,
   FinanceTransaction transaction,
 ) async {
+  final payment = await db.isPayment(transaction.id);
+  if (!context.mounted) return;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Hapus transaksi?'),
-      content: Text('Transaksi "${transaction.title}" akan dihapus dan saldo rekening akan disesuaikan.'),
+      title: Text(payment ? 'Batalkan pembayaran?' : 'Hapus transaksi?'),
+      content: Text(payment
+          ? '"${transaction.title}" akan dihapus, saldo rekening kembali, dan tagihan atau utangnya jadi belum terbayar.'
+          : 'Transaksi "${transaction.title}" akan dihapus dan saldo rekening akan disesuaikan.'),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
@@ -368,14 +372,18 @@ Future<void> _confirmDeleteTransaction(
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
           onPressed: () => Navigator.pop(dialogContext, true),
-          child: const Text('Hapus'),
+          child: Text(payment ? 'Batalkan pembayaran' : 'Hapus'),
         ),
       ],
     ),
   );
   if (confirmed != true || !context.mounted) return;
   try {
-    await db.deleteTransaction(transaction.id);
+    if (payment) {
+      await db.cancelPayment(transaction.id);
+    } else {
+      await db.deleteTransaction(transaction.id);
+    }
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

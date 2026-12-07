@@ -333,10 +333,23 @@ class AppDatabase extends _$AppDatabase {
       if (bill.isMonthly && bill.recurrenceEndDate == null) {
         final nextMonth = DateTime(bill.dueDate.year, bill.dueDate.month + 1);
         final lastDay = DateTime(nextMonth.year, nextMonth.month + 1, 0).day;
+        var day = bill.dueDate.day;
+        final due = bill.dueDate;
+        if (day == DateTime(due.year, due.month + 1, 0).day) {
+          // Jatuh di akhir bulan: bisa jadi dipotong dari tanggal 29-31.
+          final series = await (select(bills)
+                ..where((b) => b.title.equals(bill.title) & b.isMonthly.equals(true)))
+              .get();
+          for (final item in series) {
+            if (item.recurrenceEndDate == null && item.dueDate.day > day) {
+              day = item.dueDate.day;
+            }
+          }
+        }
         final nextDueDate = DateTime(
           nextMonth.year,
           nextMonth.month,
-          bill.dueDate.day > lastDay ? lastDay : bill.dueDate.day,
+          day > lastDay ? lastDay : day,
         );
         await into(bills).insert(BillsCompanion.insert(
           id: _uuid.v4(),
@@ -1023,6 +1036,69 @@ class AppDatabase extends _$AppDatabase {
         ..where((transfer) => transfer.transactionId.equals(transactionId))).go();
       await (delete(financeTransactions)
         ..where((t) => t.id.equals(transactionId))).go();
+    });
+    await receipts?.delete(transactionId);
+  }
+
+  Future<bool> isPayment(String transactionId) async =>
+      (await (select(bills)
+                ..where((b) => b.paymentTransactionId.equals(transactionId)))
+              .get())
+          .isNotEmpty ||
+      (await (select(debtPayments)
+                ..where((p) => p.transactionId.equals(transactionId)))
+              .get())
+          .isNotEmpty;
+
+  /// Membatalkan pembayaran tagihan atau utang/piutang: saldo kembali,
+  /// tagihan jadi belum lunas, dan sisa utang bertambah lagi.
+  Future<void> cancelPayment(String transactionId) async {
+    await transaction(() async {
+      final bill = await (select(bills)
+            ..where((b) => b.paymentTransactionId.equals(transactionId)))
+          .getSingleOrNull();
+      final debtPayment = await (select(debtPayments)
+            ..where((p) => p.transactionId.equals(transactionId)))
+          .getSingleOrNull();
+      if (bill == null && debtPayment == null) {
+        throw StateError('Transaksi ini bukan pembayaran.');
+      }
+      if (bill != null) {
+        final paidAt = bill.paidAt;
+        if (bill.isMonthly && bill.recurrenceEndDate == null && paidAt != null) {
+          // Tagihan bulan berikutnya dibuat bersamaan dengan pembayaran ini.
+          final next = await (select(bills)
+                ..where((b) =>
+                    b.title.equals(bill.title) &
+                    b.createdAt.equals(paidAt) &
+                    b.id.equals(bill.id).not()))
+              .get();
+          if (next.any((b) => b.isPaid)) {
+            throw StateError('Batalkan dulu pembayaran bulan sesudahnya.');
+          }
+          for (final item in next) {
+            await (delete(bills)..where((b) => b.id.equals(item.id))).go();
+          }
+        }
+        await (update(bills)..where((b) => b.id.equals(bill.id))).write(
+          const BillsCompanion(
+            isPaid: Value(false),
+            paidAt: Value(null),
+            paymentTransactionId: Value(null),
+          ),
+        );
+      }
+      if (debtPayment != null) {
+        await (delete(debtPayments)
+              ..where((p) => p.id.equals(debtPayment.id)))
+            .go();
+      }
+      await (delete(ledgerEntries)
+            ..where((e) => e.transactionId.equals(transactionId)))
+          .go();
+      await (delete(financeTransactions)
+            ..where((t) => t.id.equals(transactionId)))
+          .go();
     });
     await receipts?.delete(transactionId);
   }
