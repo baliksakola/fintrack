@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
@@ -125,17 +126,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
               color: _selectedIndex == 0
-                  ? AppTheme.heroGradient.colors.first
+                  ? Theme.of(context).scaffoldBackgroundColor
                   : AppTheme.navy,
               child: Row(children: [
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_greeting(DateTime.now().hour), style: const TextStyle(color: Color(0xFFDDD6FE), fontSize: 13)),
+                    Text(_greeting(DateTime.now().hour), style: TextStyle(fontSize: 13, color: _selectedIndex == 0
+                        ? Theme.of(context).colorScheme.onSurfaceVariant
+                        : const Color(0xFFC7D2FE))),
                     const SizedBox(height: 3),
                     Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
                       maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 20,
+                      style: TextStyle(color: _selectedIndex == 0
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Colors.white, fontSize: 20,
                         fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                   ],
                 )),
@@ -216,7 +221,7 @@ class _HeaderActionButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
-    color: const Color(0xFF6D3CB8), shape: const CircleBorder(),
+    color: const Color(0xFF4F46E5), shape: const CircleBorder(),
     child: InkWell(customBorder: const CircleBorder(), onTap: onTap,
       child: SizedBox(width: 44, height: 44,
         child: Icon(icon, color: Colors.white, size: 22))),
