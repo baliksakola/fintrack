@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:excel/excel.dart' as xls;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:fintrack/core/backup/auto_backup.dart';

@@ -68,11 +68,52 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
     );
   }
 
+  // Kamera/galeri mengunci aplikasi, jadi penyimpanan foto tidak boleh
+  // bergantung pada halaman ini masih terpasang.
+  Future<void> _attachReceipt(String transactionId, ImageSource source) async {
+    final store = widget.database.receipts;
+    if (store == null) return;
+    try {
+      final photo = await ImagePicker()
+          .pickImage(source: source, maxWidth: 1280, imageQuality: 70);
+      if (photo != null) {
+        await store.save(transactionId, await photo.readAsBytes());
+      }
+    } catch (e) {
+      debugPrint('Foto struk gagal disimpan: $e');
+    }
+  }
+
+  Future<void> _showReceipt(String transactionId, Uint8List bytes) =>
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Foto struk'),
+          content: InteractiveViewer(child: Image.memory(bytes)),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                await widget.database.receipts?.delete(transactionId);
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              },
+              child: const Text('Hapus foto'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+      );
+
   Future<void> _showActions(FinanceTransaction tx) async {
+    final receipt = await widget.database.receipts?.read(tx.id);
+    if (!mounted) return;
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
@@ -85,16 +126,35 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
                 title: const Text('Edit'),
                 onTap: () => Navigator.pop(sheetContext, 'edit'),
               ),
+            if (receipt != null)
+              ListTile(
+                leading: const Icon(Icons.receipt_outlined),
+                title: const Text('Lihat struk'),
+                onTap: () => Navigator.pop(sheetContext, 'view'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Foto struk dengan kamera'),
+              onTap: () => Navigator.pop(sheetContext, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Pilih struk dari galeri'),
+              onTap: () => Navigator.pop(sheetContext, 'gallery'),
+            ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
               title: const Text('Hapus'),
               onTap: () => Navigator.pop(sheetContext, 'delete'),
             ),
           ],
-        ),
+        )),
       ),
     );
     if (!mounted) return;
+    if (action == 'view' && receipt != null) _showReceipt(tx.id, receipt);
+    if (action == 'camera') _attachReceipt(tx.id, ImageSource.camera);
+    if (action == 'gallery') _attachReceipt(tx.id, ImageSource.gallery);
     if (action == 'edit') _showEditTransactionDialog(context, widget.database, tx);
     if (action == 'delete') _confirmDeleteTransaction(context, widget.database, tx);
   }
