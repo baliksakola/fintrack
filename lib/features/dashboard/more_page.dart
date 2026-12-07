@@ -77,6 +77,8 @@ class _MorePage extends StatelessWidget {
       const SizedBox(height: 8),
       const AppSecuritySection(),
       const SizedBox(height: 16),
+      const _DailyReminderCard(),
+      const SizedBox(height: 16),
       Text('Data dan laporan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
       )),
@@ -566,5 +568,81 @@ Future<void> _importCsv(BuildContext context, AppDatabase db) async {
     await say('CSV tidak bisa diimpor', e.message);
   } catch (e) {
     await say('CSV tidak bisa diimpor', '$e');
+  }
+}
+
+class _DailyReminderCard extends StatefulWidget {
+  const _DailyReminderCard();
+
+  @override
+  State<_DailyReminderCard> createState() => _DailyReminderCardState();
+}
+
+class _DailyReminderCardState extends State<_DailyReminderCard> {
+  int? _minutes;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final value =
+          await BillNotificationService.instance.dailyReminderMinutes();
+      if (mounted) setState(() => _minutes = value);
+    } catch (e) {
+      debugPrint('Pengingat harian tidak dapat dibaca: $e');
+    }
+  }
+
+  // Dialog izin bisa mengunci aplikasi, jadi hasilnya disimpan dulu.
+  Future<void> _set(int? minutes) async {
+    try {
+      final service = BillNotificationService.instance;
+      if (minutes != null &&
+          !await service.hasPermission() &&
+          !await service.requestPermission()) {
+        throw StateError('Izin notifikasi belum diberikan.');
+      }
+      await service.setDailyReminder(minutes);
+      if (mounted) setState(() => _minutes = minutes);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Pengingat gagal diatur: $e')));
+      }
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final current = _minutes ?? 20 * 60;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+    );
+    if (picked != null) await _set(picked.hour * 60 + picked.minute);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final minutes = _minutes;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: const _MenuIcon(Icons.notifications_active_rounded),
+        title: const Text('Pengingat harian'),
+        subtitle: Text(minutes == null
+            ? 'Ingatkan saya mencatat pengeluaran.'
+            : 'Setiap ${two(minutes ~/ 60)}.${two(minutes % 60)}. Ketuk untuk ubah jam.'),
+        trailing: Switch(
+          value: minutes != null,
+          onChanged: (on) => _set(on ? 20 * 60 : null),
+        ),
+        onTap: _pickTime,
+      ),
+    );
   }
 }

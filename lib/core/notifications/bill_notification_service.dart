@@ -1,4 +1,5 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -13,6 +14,40 @@ class BillNotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+
+  // ID tagihan hasil hash tidak pernah 0, jadi 0 aman untuk pengingat harian.
+  static const _dailyId = 0;
+  static const _dailyKey = 'daily_reminder_minutes';
+  static const _storage = FlutterSecureStorage();
+
+  /// Jam pengingat harian dalam menit sejak tengah malam; null jika mati.
+  Future<int?> dailyReminderMinutes() async =>
+      int.tryParse(await _storage.read(key: _dailyKey) ?? '');
+
+  Future<void> setDailyReminder(int? minutes) async {
+    await initialize();
+    await _plugin.cancel(_dailyId);
+    if (minutes == null) {
+      await _storage.delete(key: _dailyKey);
+      return;
+    }
+    await _plugin.zonedSchedule(
+      _dailyId,
+      'Sudah catat pengeluaran hari ini?',
+      'Buka FinTrack dan catat sebelum lupa.',
+      nextDailyTime(tz.TZDateTime.now(tz.local), minutes),
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'fintrack_daily_reminder',
+          'Pengingat harian',
+          channelDescription: 'Pengingat untuk mencatat transaksi.',
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+    await _storage.write(key: _dailyKey, value: '$minutes');
+  }
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -44,7 +79,10 @@ class BillNotificationService {
     await initialize();
     if (!await hasPermission()) return;
 
-    await _plugin.cancelAll();
+    // Pengingat harian tidak ikut dibatalkan.
+    for (final pending in await _plugin.pendingNotificationRequests()) {
+      if (pending.id != _dailyId) await _plugin.cancel(pending.id);
+    }
     final now = tz.TZDateTime.now(tz.local);
 
     for (final bill in bills.where((item) => !item.isPaid)) {
@@ -110,4 +148,11 @@ class BillNotificationService {
     }
     return hash == 0 ? 1 : hash;
   }
+}
+
+tz.TZDateTime nextDailyTime(tz.TZDateTime now, int minutes) {
+  tz.TZDateTime at(int day) => tz.TZDateTime(
+      now.location, now.year, now.month, day, minutes ~/ 60, minutes % 60);
+  final today = at(now.day);
+  return today.isAfter(now) ? today : at(now.day + 1);
 }

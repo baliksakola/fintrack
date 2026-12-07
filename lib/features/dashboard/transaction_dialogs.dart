@@ -383,3 +383,115 @@ Future<void> _confirmDeleteTransaction(
     }
   }
 }
+
+const _quickAmounts = [5000, 10000, 20000, 50000, 100000];
+
+/// Catat pengeluaran dengan sesedikit mungkin ketikan.
+Future<void> _showQuickExpense(BuildContext context, AppDatabase db) async {
+  final accounts = await db.watchAccounts().first;
+  final categories = await _categoriesFor(db, 'expense');
+  if (!context.mounted) return;
+  if (accounts.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tambahkan rekening terlebih dahulu.')));
+    return;
+  }
+  var accountId = accounts
+      .firstWhere((a) => a.type == 'Tunai', orElse: () => accounts.first)
+      .id;
+  var category = categories.first;
+  var amount = '';
+  var note = '';
+  var saving = false;
+  final amountController = TextEditingController();
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        scrollable: true,
+        title: const Text('Catat cepat'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final value in _quickAmounts)
+              ChoiceChip(
+                label: Text('${value ~/ 1000} rb'),
+                selected: amount == '$value',
+                onSelected: (_) => setState(() {
+                  amount = '$value';
+                  amountController.text = formatThousands(value);
+                }),
+              ),
+          ]),
+          const SizedBox(height: 12),
+          TextField(
+            controller: amountController,
+            keyboardType: TextInputType.number,
+            inputFormatters: const [RupiahInputFormatter()],
+            onChanged: (value) =>
+                setState(() => amount = value.replaceAll('.', '')),
+            decoration: const InputDecoration(labelText: 'Nominal (Rp)'),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: category,
+            items: [
+              for (final value in categories)
+                DropdownMenuItem(value: value, child: Text(value)),
+            ],
+            onChanged: (value) => category = value ?? category,
+            decoration: const InputDecoration(labelText: 'Kategori'),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: accountId,
+            items: [
+              for (final a in accounts)
+                DropdownMenuItem(value: a.id, child: Text(a.name)),
+            ],
+            onChanged: (value) => accountId = value ?? accountId,
+            decoration: const InputDecoration(labelText: 'Rekening'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (value) => note = value,
+            decoration:
+                const InputDecoration(labelText: 'Keterangan (opsional)'),
+          ),
+        ]),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: saving || (int.tryParse(amount) ?? 0) <= 0
+                ? null
+                : () async {
+                    setState(() => saving = true);
+                    try {
+                      await db.addExpense(
+                        accountId: accountId,
+                        amount: int.parse(amount),
+                        title: note.trim().isEmpty ? category : note,
+                        category: category,
+                      );
+                      if (dialogContext.mounted) Navigator.pop(dialogContext);
+                    } catch (e) {
+                      if (dialogContext.mounted) {
+                        setState(() => saving = false);
+                        ScaffoldMessenger.of(dialogContext)
+                            .showSnackBar(SnackBar(content: Text('$e')));
+                      }
+                    }
+                  },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    ),
+  );
+  amountController.dispose();
+}

@@ -166,6 +166,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
       ),
+      floatingActionButton: _selectedIndex <= 1
+          ? FloatingActionButton(
+              tooltip: 'Catat cepat',
+              onPressed: () => _showQuickExpense(context, db),
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
             selectedIndex: _selectedIndex,
             onDestinationSelected: (index) => setState(() => _selectedIndex = index),
