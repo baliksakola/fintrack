@@ -40,11 +40,11 @@ void main() {
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.text('Rekening'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Menu cepat'),
+      find.text('Transfer'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Menu cepat'), findsOneWidget);
+    expect(find.text('Transfer'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _disposeDashboard(tester, db);
@@ -76,11 +76,11 @@ void main() {
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.text('Rekening'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Menu cepat'),
+      find.text('Transfer'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Menu cepat'), findsOneWidget);
+    expect(find.text('Transfer'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _disposeDashboard(tester, db);
@@ -155,25 +155,20 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Ringkasan'), findsOneWidget);
+    expect(find.text('Beranda'), findsOneWidget);
     expect(find.text('Home'), findsNothing);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.text('Rekening'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Menu cepat'),
+      find.text('Transfer'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Menu cepat'), findsOneWidget);
+    expect(find.text('Transfer'), findsOneWidget);
     expect(find.text('Aktivitas'), findsOneWidget);
     expect(find.text('Rencana'), findsOneWidget);
     expect(find.text('Kalender'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Prediksi kondisi keuangan'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Prediksi kondisi keuangan'), findsOneWidget);
+    expect(find.text('Prediksi kondisi keuangan'), findsNothing);
     expect(find.text('Lainnya'), findsOneWidget);
 
     await tester.tap(find.text('Aktivitas').last);

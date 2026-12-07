@@ -85,6 +85,16 @@ class _MorePage extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           ListTile(
+            leading: const _MenuIcon(Icons.insights_rounded),
+            title: const Text('Analisis keuangan'),
+            subtitle: const Text('Arus kas, prediksi, dan kesehatan keuangan.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => _AnalysisPage(database: database),
+            )),
+          ),
+          const Divider(height: 1, indent: 56),
+          ListTile(
             leading: const _MenuIcon(Icons.analytics_rounded),
             title: const Text('Laporan keuangan'),
             subtitle: const Text('Lihat dan ekspor laporan PDF atau Excel.'),
@@ -433,6 +443,30 @@ class _CategoriesPage extends StatelessWidget {
           ],
         );
       },
+    ),
+  );
+}
+
+class _AnalysisPage extends StatelessWidget {
+  const _AnalysisPage({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Analisis keuangan')),
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      children: [
+        _WeeklyCashFlowCard(database: database),
+        const SizedBox(height: 12),
+        _FinancialForecastCard(database: database),
+        const SizedBox(height: 12),
+        _FinancialHealthCard(database: database),
+        const SizedBox(height: 12),
+        _SpendingInsightsCard(database: database),
+        const SizedBox(height: 12),
+        _DetailedMonthlyOverview(database: database),
+      ],
     ),
   );
 }

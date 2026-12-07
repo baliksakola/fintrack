@@ -484,6 +484,22 @@ class AppDatabase extends _$AppDatabase {
     readsFrom: {accounts, ledgerEntries},
   ).watch().map((rows) => rows.first.read<int>('total'));
 
+  /// Rekening aktif beserta saldonya: terbesar dulu, saldo nol paling akhir.
+  Stream<List<(Account, int)>> watchAccountsByBalance() => customSelect(
+    'SELECT a.id, a.opening_balance + COALESCE((SELECT SUM(le.amount_delta) '
+    'FROM ledger_entries le WHERE le.account_id = a.id), 0) AS balance '
+    'FROM accounts a WHERE a.archived = 0 '
+    'ORDER BY balance = 0, balance DESC, a.name',
+    readsFrom: {accounts, ledgerEntries},
+  ).watch().asyncMap((rows) async {
+    final byId = {for (final a in await select(accounts).get()) a.id: a};
+    return [
+      for (final row in rows)
+        if (byId[row.read<String>('id')] case final account?)
+          (account, row.read<int>('balance')),
+    ];
+  });
+
   Stream<int> watchAccountBalance(String accountId) => customSelect(
     'SELECT COALESCE(a.opening_balance, 0) + '
     'COALESCE((SELECT SUM(le.amount_delta) FROM ledger_entries le '
