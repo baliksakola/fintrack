@@ -3,6 +3,12 @@ import 'package:material_ui/material_ui.dart';
 /// Tema FinTrack: gaya kartu bank, biru nila.
 abstract final class AppTheme {
   static const navy = Color(0xFF312E81);
+  /// Latar sorotan bergaya kartu bank, dipakai di semua halaman.
+  static const cardGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF4338CA), Color(0xFF111827)],
+  );
   static const blue = Color(0xFF4F46E5);
   static const income = Color(0xFF0B6B45);
   static const expense = Color(0xFFA82C33);
@@ -42,12 +48,12 @@ abstract final class AppTheme {
         minVerticalPadding: 8,
         horizontalTitleGap: 12,
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: navy,
-        foregroundColor: Colors.white,
+        backgroundColor: background,
+        foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
@@ -56,8 +62,9 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: 8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: outline),
+          borderRadius: BorderRadius.circular(18),
+          // Mode terang cukup latar putih; mode gelap perlu garis tepi.
+          side: isDark ? BorderSide(color: outline) : BorderSide.none,
         ),
       ),
       dialogTheme: DialogThemeData(

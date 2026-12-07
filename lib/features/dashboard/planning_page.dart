@@ -53,7 +53,7 @@ class _PlanningPageState extends State<_PlanningPage> {
                             color: i == _menu
                                 ? colors.primary
                                 : colors.primary.withValues(alpha: 0.10),
-                            borderRadius: BorderRadius.circular(14),
+                            shape: BoxShape.circle,
                           ),
                           child: Icon(_menus[i].$1,
                               size: 22,

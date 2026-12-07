@@ -49,7 +49,7 @@ class _MenuIcon extends StatelessWidget {
       height: 42,
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.11),
-        borderRadius: BorderRadius.circular(13),
+        shape: BoxShape.circle,
       ),
       child: Icon(icon, size: 22, color: accent),
     );

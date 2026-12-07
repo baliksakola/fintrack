@@ -125,22 +125,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
-              color: _selectedIndex == 0
-                  ? Theme.of(context).scaffoldBackgroundColor
-                  : AppTheme.navy,
+              color: Theme.of(context).scaffoldBackgroundColor,
               child: Row(children: [
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_greeting(DateTime.now().hour), style: TextStyle(fontSize: 13, color: _selectedIndex == 0
-                        ? Theme.of(context).colorScheme.onSurfaceVariant
-                        : const Color(0xFFC7D2FE))),
+                    Text(_greeting(DateTime.now().hour), style: TextStyle(fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     const SizedBox(height: 3),
                     Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
                       maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: _selectedIndex == 0
-                          ? Theme.of(context).colorScheme.onSurface
-                          : Colors.white, fontSize: 20,
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 20,
                         fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                   ],
                 )),
