@@ -133,3 +133,11 @@ class RecurringTransactions extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+class CustomCategories extends Table {
+  TextColumn get type => text()(); // income / expense
+  TextColumn get name => text().withLength(min: 1, max: 40)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {type, name};
+}

@@ -13,7 +13,7 @@ part 'app_database.g.dart';
 final databaseProvider = Provider<AppDatabase>((ref) =>
     throw UnimplementedError('Database provider not initialized'));
 
-@DriftDatabase(tables: [Accounts, FinanceTransactions, LedgerEntries, Transfers, Budgets, Bills, Debts, DebtPayments, FinancialGoals, RecurringTransactions])
+@DriftDatabase(tables: [Accounts, FinanceTransactions, LedgerEntries, Transfers, Budgets, Bills, Debts, DebtPayments, FinancialGoals, RecurringTransactions, CustomCategories])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -26,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +62,9 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(recurringTransactions);
         }
       }
+      if (from < 10) {
+        await m.createTable(customCategories);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -69,6 +72,39 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
+
+  Stream<List<CustomCategory>> watchCustomCategories() =>
+      (select(customCategories)
+        ..orderBy([(c) => OrderingTerm.asc(c.name)])).watch();
+
+  Future<List<String>> customCategoryNames(String type) async =>
+      (await (select(customCategories)
+            ..where((c) => c.type.equals(type))
+            ..orderBy([(c) => OrderingTerm.asc(c.name)]))
+          .get())
+          .map((c) => c.name)
+          .toList();
+
+  Future<void> addCustomCategory(
+    String type, String name, {List<String> reserved = const []}) async {
+    final clean = name.trim();
+    if ((type != 'income' && type != 'expense') ||
+        clean.isEmpty || clean.length > 40 || clean.startsWith('goal:')) {
+      throw ArgumentError('Nama kategori harus 1 sampai 40 karakter.');
+    }
+    final taken = [...reserved, ...await customCategoryNames(type)];
+    if (taken.any((n) => n.toLowerCase() == clean.toLowerCase())) {
+      throw ArgumentError('Kategori sudah ada.');
+    }
+    await into(customCategories).insert(
+        CustomCategoriesCompanion.insert(type: type, name: clean));
+  }
+
+  /// Transaksi lama tetap menyimpan nama kategorinya.
+  Future<void> deleteCustomCategory(String type, String name) =>
+      (delete(customCategories)
+            ..where((c) => c.type.equals(type) & c.name.equals(name)))
+          .go();
 
   Stream<List<Debt>> watchDebts() =>
       (select(debts)..orderBy([
@@ -975,6 +1011,8 @@ class AppDatabase extends _$AppDatabase {
       'format': 'fintrack-backup',
       'version': 1,
       'createdAt': DateTime.now().toIso8601String(),
+      'customCategories': (await select(customCategories).get())
+          .map((row) => {'type': row.type, 'name': row.name}).toList(),
       'accounts': (await select(accounts).get()).map((row) => {
         'id': row.id, 'name': row.name, 'type': row.type,
         'openingBalance': row.openingBalance, 'archived': row.archived,
@@ -1070,6 +1108,7 @@ class AppDatabase extends _$AppDatabase {
     final debtPaymentRows = optionalRows('debtPayments');
     final goalRows = optionalRows('financialGoals');
     final recurringRows = optionalRows('recurringTransactions');
+    final categoryRows = optionalRows('customCategories');
 
     DateTime date(Map<String, dynamic> row, String key) {
       final value = row[key];
@@ -1281,6 +1320,12 @@ class AppDatabase extends _$AppDatabase {
       await delete(bills).go();
       await delete(financialGoals).go();
       await delete(accounts).go();
+      await delete(customCategories).go();
+      for (final row in categoryRows) {
+        await into(customCategories).insert(CustomCategoriesCompanion.insert(
+          type: string(row, 'type'), name: string(row, 'name'),
+        ));
+      }
 
       for (final row in accountRows) {
         await into(accounts).insert(AccountsCompanion.insert(

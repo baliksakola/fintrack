@@ -30,6 +30,20 @@ part 'planning_page.dart';
 part 'reports_page.dart';
 part 'transaction_dialogs.dart';
 
+/// Kategori bawaan ditambah kategori buatan pengguna. [current] ikut
+/// disertakan agar data lama dengan kategori yang sudah dihapus tetap tampil.
+Future<List<String>> _categoriesFor(
+  AppDatabase db, String type, [String? current]) async {
+  final list = [
+    ...(type == 'income' ? _incomeCategories : _expenseCategories),
+    ...await db.customCategoryNames(type),
+  ];
+  if (current != null && current.isNotEmpty && !list.contains(current)) {
+    list.add(current);
+  }
+  return list;
+}
+
 final _rupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
 const _incomeCategories = ['Gaji', 'Bonus', 'Usaha', 'Investasi', 'Hadiah', 'Lainnya'];

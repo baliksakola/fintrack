@@ -88,7 +88,8 @@ Future<void> _showTransactionDialog(BuildContext context, AppDatabase db, String
   final title = TextEditingController();
   final amount = TextEditingController();
   String accountId = accounts.first.id;
-  final categories = type == 'income' ? _incomeCategories : _expenseCategories;
+  final categories = await _categoriesFor(db, type);
+  if (!context.mounted) return;
   String category = categories.first;
   bool isSaving = false;
   await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(
@@ -251,8 +252,9 @@ Future<void> _showEditTransactionDialog(
   final amount = TextEditingController(text: formatThousands(transaction.amount));
   String accountId = transaction.accountId;
   final categories = [
-    ...(transaction.type == 'income' ? _incomeCategories : _expenseCategories),
+    ...await _categoriesFor(db, transaction.type),
   ];
+  if (!context.mounted) return;
   final existingCategory = transaction.category?.trim();
   if (existingCategory != null &&
       existingCategory.isNotEmpty &&

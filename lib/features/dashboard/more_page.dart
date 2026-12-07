@@ -92,6 +92,16 @@ class _MorePage extends StatelessWidget {
             onTap: () => _openReports(context, database),
           ),
           const Divider(height: 1, indent: 56),
+          ListTile(
+            leading: const _MenuIcon(Icons.category_rounded),
+            title: const Text('Kategori saya'),
+            subtitle: const Text('Tambah atau hapus kategori buatan sendiri.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => _CategoriesPage(database: database),
+            )),
+          ),
+          const Divider(height: 1, indent: 56),
           BackupSection(database: database),
         ]),
       ),
@@ -288,5 +298,104 @@ class _BackupSectionState extends State<BackupSection> {
         child: LinearProgressIndicator(),
       ),
     ],
+  );
+}
+
+class _CategoriesPage extends StatelessWidget {
+  const _CategoriesPage({required this.database});
+  final AppDatabase database;
+
+  Future<void> _add(BuildContext context) async {
+    var name = '';
+    var type = 'expense';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          scrollable: true,
+          title: const Text('Tambah kategori'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              textCapitalization: TextCapitalization.words,
+              maxLength: 40,
+              onChanged: (value) => name = value,
+              decoration: const InputDecoration(labelText: 'Nama kategori'),
+            ),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: type,
+              items: const [
+                DropdownMenuItem(value: 'expense', child: Text('Pengeluaran')),
+                DropdownMenuItem(value: 'income', child: Text('Pemasukan')),
+              ],
+              onChanged: (value) => setState(() => type = value ?? type),
+              decoration: const InputDecoration(labelText: 'Jenis'),
+            ),
+          ]),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                try {
+                  await database.addCustomCategory(type, name,
+                      reserved: type == 'income'
+                          ? _incomeCategories
+                          : _expenseCategories);
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                } on ArgumentError catch (e) {
+                  if (dialogContext.mounted) {
+                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                      SnackBar(content: Text('${e.message}')),
+                    );
+                  }
+                }
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Kategori saya')),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: () => _add(context),
+      icon: const Icon(Icons.add),
+      label: const Text('Tambah'),
+    ),
+    body: StreamBuilder<List<CustomCategory>>(
+      stream: database.watchCustomCategories(),
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? const <CustomCategory>[];
+        if (items.isEmpty) {
+          return const Center(child: Text('Belum ada kategori buatan sendiri.'));
+        }
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          children: [
+            for (final item in items)
+              Card(
+                child: ListTile(
+                  title: Text(item.name),
+                  subtitle: Text(
+                      item.type == 'income' ? 'Pemasukan' : 'Pengeluaran'),
+                  trailing: IconButton(
+                    tooltip: 'Hapus',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () =>
+                        database.deleteCustomCategory(item.type, item.name),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    ),
   );
 }

@@ -19,6 +19,9 @@ class _BudgetSectionState extends State<BudgetSection> {
       text: existing == null ? '' : formatThousands(existing.monthlyLimit),
     );
     String category = existing?.category ?? _expenseCategories.first;
+    final categories =
+        await _categoriesFor(widget.database, 'expense', existing?.category);
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -31,7 +34,7 @@ class _BudgetSectionState extends State<BudgetSection> {
                 DropdownButtonFormField<String>(isExpanded: true, 
                   initialValue: category,
                   decoration: const InputDecoration(prefixIcon: Icon(Icons.category_outlined), labelText: 'Kategori'),
-                  items: _expenseCategories.map((value) => DropdownMenuItem(
+                  items: categories.map((value) => DropdownMenuItem(
                     value: value,
                     child: Text(value),
                   )).toList(),
