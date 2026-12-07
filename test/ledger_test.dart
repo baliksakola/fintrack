@@ -115,6 +115,37 @@ void main() {
         db.updateAccount(id, 'ATM BNI', 'Bank', -5), throwsArgumentError);
   });
 
+  test('cancelling a bill payment restores balance and the bill', () async {
+    await db.addAccount('Tunai', 'Tunai', 10000);
+    final id = (await db.watchAccounts().first).single.id;
+    await db.addBill(title: 'Internet', category: 'Tagihan', amount: 3000,
+        dueDate: DateTime(2027, 1, 31), isMonthly: true);
+    final bill = (await db.watchBills().first).single;
+    await db.markBillPaid(billId: bill.id, accountId: id);
+    final tx = (await db.watchTransactions().first).single;
+
+    await db.cancelPayment(tx.id);
+
+    expect(await db.balanceFor(id), 10000);
+    final bills = await db.watchBills().first;
+    expect(bills.single.id, bill.id);
+    expect(bills.single.isPaid, isFalse);
+  });
+
+  test('end-of-month bill returns to day 31 after February', () async {
+    await db.addAccount('Tunai', 'Tunai', 10000);
+    final id = (await db.watchAccounts().first).single.id;
+    await db.addBill(title: 'Kos', category: 'Tagihan', amount: 1000,
+        dueDate: DateTime(2027, 1, 31), isMonthly: true);
+    for (var i = 0; i < 2; i++) {
+      final next = (await db.watchBills().first).firstWhere((b) => !b.isPaid);
+      await db.markBillPaid(billId: next.id, accountId: id);
+    }
+
+    final open = (await db.watchBills().first).firstWhere((b) => !b.isPaid);
+    expect(open.dueDate, DateTime(2027, 3, 31));
+  });
+
   test('goal contribution transfers funds and updates goal progress', () async {
     await db.addAccount('Operasional', 'Bank', 500000);
     await db.addAccount('Tabungan', 'Bank', 100000);
