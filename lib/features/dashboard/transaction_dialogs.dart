@@ -254,6 +254,7 @@ Future<void> _showEditTransactionDialog(
   final categories = [
     ...await _categoriesFor(db, transaction.type),
   ];
+  if (!context.mounted) return;
   final existingCategory = transaction.category?.trim();
   if (existingCategory != null &&
       existingCategory.isNotEmpty &&
