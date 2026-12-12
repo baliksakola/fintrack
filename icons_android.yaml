@@ -1,0 +1,8 @@
+# Ikon Android, dibuat di CI setelah folder android/ dihasilkan.
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon/icon.png
+  adaptive_icon_background: assets/icon/background.png
+  adaptive_icon_foreground: assets/icon/foreground.png
+  adaptive_icon_foreground_inset: 0
