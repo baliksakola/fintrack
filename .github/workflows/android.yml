@@ -203,6 +203,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate app icon
+        run: dart run flutter_launcher_icons
+
       - name: Generate Drift code
         run: dart run build_runner build --delete-conflicting-outputs
 
