@@ -292,8 +292,13 @@ class _BackupSectionState extends State<BackupSection> {
     try {
       final result = await FilePicker.platform.pickFiles(
         dialogTitle: 'Pilih backup FinTrack terenkripsi',
-        type: FileType.custom,
-        allowedExtensions: ['ftbackup'],
+        // iOS tidak mengenal ekstensi .ftbackup, jadi semua file ditampilkan.
+        type: defaultTargetPlatform == TargetPlatform.iOS
+            ? FileType.any
+            : FileType.custom,
+        allowedExtensions: defaultTargetPlatform == TargetPlatform.iOS
+            ? null
+            : ['ftbackup'],
         withData: true,
       );
       if (result == null || result.files.single.bytes == null) return;
@@ -336,17 +341,20 @@ class _BackupSectionState extends State<BackupSection> {
         enabled: !_busy,
         onTap: _exportBackup,
       ),
-      const Divider(height: 1, indent: 56),
-      ValueListenableBuilder<String?>(
-        valueListenable: AutoBackup.status,
-        builder: (context, status, _) => SwitchListTile(
-          secondary: const _MenuIcon(Icons.cloud_sync_rounded),
-          title: const Text('Backup otomatis'),
-          subtitle: Text(status ?? 'Tiap 7 hari ke folder pilihan Anda.'),
-          value: status != null,
-          onChanged: _busy ? null : (_) => _toggleAutoBackup(),
+      // Pemilih folder yang dipakai backup otomatis hanya ada di Android.
+      if (defaultTargetPlatform != TargetPlatform.iOS) ...[
+        const Divider(height: 1, indent: 56),
+        ValueListenableBuilder<String?>(
+          valueListenable: AutoBackup.status,
+          builder: (context, status, _) => SwitchListTile(
+            secondary: const _MenuIcon(Icons.cloud_sync_rounded),
+            title: const Text('Backup otomatis'),
+            subtitle: Text(status ?? 'Tiap 7 hari ke folder pilihan Anda.'),
+            value: status != null,
+            onChanged: _busy ? null : (_) => _toggleAutoBackup(),
+          ),
         ),
-      ),
+      ],
       const Divider(height: 1, indent: 56),
       ListTile(
         leading: const _MenuIcon(Icons.restore_rounded),
