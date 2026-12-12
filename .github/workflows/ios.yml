@@ -1,0 +1,78 @@
+name: FinTrack iOS (IPA tanpa tanda tangan)
+
+# Runner macOS memakai kuota lebih besar, jadi tidak dijalankan pada tiap push ke main.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['lib/**', 'assets/**', 'pubspec.yaml', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate iOS platform files when missing
+        run: |
+          if [ ! -d ios ]; then
+            flutter create --platforms=ios --org id.fintrack --project-name fintrack .
+          fi
+
+      - name: Configure Info.plist and notifications
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          plist = Path("ios/Runner/Info.plist")
+          data = plistlib.loads(plist.read_bytes())
+          data["CFBundleDisplayName"] = "FinTrack Paday"
+          data["NSFaceIDUsageDescription"] = "Face ID dipakai untuk membuka FinTrack."
+          data["NSCameraUsageDescription"] = "Kamera dipakai untuk memotret struk."
+          data["NSPhotoLibraryUsageDescription"] = "Galeri dipakai untuk melampirkan foto struk."
+          plist.write_bytes(plistlib.dumps(data))
+
+          # Agar notifikasi tetap muncul saat aplikasi sedang dibuka.
+          delegate = Path("ios/Runner/AppDelegate.swift")
+          code = delegate.read_text()
+          if "UNUserNotificationCenter" not in code:
+              marker = "return super.application("
+              if marker not in code:
+                  raise SystemExit("AppDelegate.swift tidak seperti yang diharapkan:\n" + code)
+              code = code.replace(
+                  marker,
+                  "UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate\n    " + marker,
+                  1,
+              )
+              code = "import UserNotifications\n" + code
+              delegate.write_text(code)
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build iOS app
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+
+      - name: Package IPA
+        run: |
+          mkdir -p ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app ipa/Payload/
+          cd ipa && zip -qry ../FinTrack.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: fintrack-ipa
+          path: FinTrack.ipa
+          if-no-files-found: error

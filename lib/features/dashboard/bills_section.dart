@@ -42,7 +42,7 @@ class _BillsSectionState extends State<BillsSection> {
       if (!granted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text(
-            'Izin notifikasi belum diberikan. Aktifkan melalui pengaturan aplikasi Android.',
+            'Izin notifikasi belum diberikan. Aktifkan melalui pengaturan HP.',
           )),
         );
         return;
