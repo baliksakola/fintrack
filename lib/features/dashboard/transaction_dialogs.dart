@@ -103,6 +103,14 @@ Future<void> _showTransactionDialog(BuildContext context, AppDatabase db, String
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(prefixIcon: Icon(Icons.edit_note_rounded), labelText: 'Keterangan'),
           ), const SizedBox(height: 12),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final value in _quickAmounts)
+              ActionChip(
+                label: Text('${value ~/ 1000} rb'),
+                onPressed: () => amount.text = formatThousands(value),
+              ),
+          ]),
+          const SizedBox(height: 8),
           TextField(
             controller: amount,
             keyboardType: TextInputType.number, inputFormatters: const [RupiahInputFormatter()],

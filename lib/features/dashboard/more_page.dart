@@ -637,6 +637,8 @@ class _AnalysisPage extends StatelessWidget {
       children: [
         _WeeklyCashFlowCard(database: database),
         const SizedBox(height: 12),
+        _CategoryBreakdownCard(database: database),
+        const SizedBox(height: 12),
         _FinancialForecastCard(database: database),
         const SizedBox(height: 12),
         _FinancialHealthCard(database: database),
