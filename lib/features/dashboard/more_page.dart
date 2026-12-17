@@ -79,6 +79,12 @@ class _MorePage extends StatelessWidget {
       const SizedBox(height: 16),
       const _DailyReminderCard(),
       const SizedBox(height: 16),
+      Text('Tampilan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+      )),
+      const SizedBox(height: 8),
+      const _AppearanceCard(),
+      const SizedBox(height: 16),
       Text('Data dan laporan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
       )),
@@ -131,7 +137,155 @@ class _MorePage extends StatelessWidget {
           BackupSection(database: database),
         ]),
       ),
+      const SizedBox(height: 16),
+      Card(
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: _MenuIcon(Icons.delete_forever_rounded,
+              color: Theme.of(context).colorScheme.error),
+          title: Text('Hapus semua data',
+              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          subtitle: const Text('Kosongkan seluruh transaksi, rekening, dan pengaturan keuangan.'),
+          onTap: () => _confirmDeleteAll(context, database),
+        ),
+      ),
     ],
+  );
+}
+
+Future<void> _confirmDeleteAll(BuildContext context, AppDatabase database) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final first = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Hapus semua data?'),
+      content: const Text(
+          'Semua rekening, transaksi, anggaran, tagihan, utang, target, dan foto struk '
+          'akan dihapus dari perangkat ini. Buat backup dulu jika data masih dibutuhkan. '
+          'Tindakan ini tidak bisa dibatalkan.'),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal')),
+        FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Lanjut')),
+      ],
+    ),
+  );
+  if (first != true || !context.mounted) return;
+  final controller = TextEditingController();
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setState) => AlertDialog(
+        title: const Text('Konfirmasi terakhir'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Ketik HAPUS untuk melanjutkan'),
+          onChanged: (_) => setState(() {}),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Batal')),
+          FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error),
+              onPressed: controller.text.trim().toUpperCase() == 'HAPUS'
+                  ? () => Navigator.pop(dialogContext, true)
+                  : null,
+              child: const Text('Hapus semua')),
+        ],
+      ),
+    ),
+  );
+  controller.dispose();
+  if (sure != true) return;
+  try {
+    await database.deleteAllData();
+    messenger.showSnackBar(const SnackBar(content: Text('Semua data sudah dihapus.')));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Data gagal dihapus: $e')));
+  }
+}
+
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard();
+
+  Future<void> _pickColor(BuildContext context) async {
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Warna tema'),
+        content: Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: [
+            for (var i = 0; i < AppTheme.palette.length; i++)
+              Semantics(
+                button: true,
+                label: AppTheme.palette[i].$1,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.pop(dialogContext, i),
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppTheme.palette[i].$2,
+                      shape: BoxShape.circle,
+                    ),
+                    child: AppPreferences.themeColor.value == i
+                        ? const Icon(Icons.check_rounded, color: Colors.white)
+                        : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Tutup')),
+        ],
+      ),
+    );
+    if (chosen != null) await AppPreferences.setThemeColor(chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: Column(children: [
+      ValueListenableBuilder<bool>(
+        valueListenable: AppPreferences.showDecimals,
+        builder: (context, value, _) => SwitchListTile(
+          secondary: const _MenuIcon(Icons.pin_outlined),
+          title: const Text('Tampilkan angka desimal'),
+          subtitle: const Text('Contoh: Rp 1.500.000,00'),
+          value: value,
+          onChanged: AppPreferences.setShowDecimals,
+        ),
+      ),
+      const Divider(height: 1, indent: 56),
+      ValueListenableBuilder<int>(
+        valueListenable: AppPreferences.themeColor,
+        builder: (context, index, _) {
+          final entry = AppTheme.palette[index.clamp(0, AppTheme.palette.length - 1)];
+          return ListTile(
+            leading: const _MenuIcon(Icons.palette_outlined),
+            title: const Text('Warna tema'),
+            subtitle: Text(entry.$1),
+            trailing: CircleAvatar(radius: 12, backgroundColor: entry.$2),
+            onTap: () => _pickColor(context),
+          );
+        },
+      ),
+    ]),
   );
 }
 

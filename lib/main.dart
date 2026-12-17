@@ -7,11 +7,13 @@ import 'core/backup/auto_backup.dart';
 import 'core/database/app_database.dart';
 import 'core/security/app_lock_gate.dart';
 import 'core/notifications/bill_notification_service.dart';
+import 'core/privacy/app_preferences.dart';
 import 'core/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
+  await AppPreferences.load();
   final db = await AppDatabase.open();
   runApp(ProviderScope(
     overrides: [databaseProvider.overrideWithValue(db)],
@@ -45,12 +47,19 @@ class FinTrackApp extends StatelessWidget {
   const FinTrackApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'FinTrack Paday',
-    debugShowCheckedModeBanner: false,
-    themeMode: ThemeMode.system,
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
-    home: const AppLockGate(),
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: AppPreferences.themeColor,
+    builder: (context, index, _) {
+      final palette = AppTheme.palette;
+      AppTheme.seed = palette[index.clamp(0, palette.length - 1)].$2;
+      return MaterialApp(
+        title: 'FinTrack Paday',
+        debugShowCheckedModeBanner: false,
+        themeMode: ThemeMode.system,
+        theme: AppTheme.light(AppTheme.seed),
+        darkTheme: AppTheme.dark(AppTheme.seed),
+        home: const AppLockGate(),
+      );
+    },
   );
 }

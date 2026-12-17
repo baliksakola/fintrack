@@ -4,28 +4,43 @@ import 'package:material_ui/material_ui.dart';
 abstract final class AppTheme {
   static const navy = Color(0xFF312E81);
   /// Latar sorotan bergaya kartu bank, dipakai di semua halaman.
-  static const cardGradient = LinearGradient(
+  static LinearGradient get cardGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF4338CA), Color(0xFF111827)],
+    colors: [seed, const Color(0xFF111827)],
   );
   static const blue = Color(0xFF4F46E5);
+
+  /// Pilihan warna tema; indeks pertama adalah warna bawaan.
+  static const palette = <(String, Color)>[
+    ('Nila', Color(0xFF4F46E5)),
+    ('Merah muda', Color(0xFFDB2777)),
+    ('Biru', Color(0xFF1D4ED8)),
+    ('Hijau tosca', Color(0xFF0F766E)),
+    ('Hijau', Color(0xFF15803D)),
+    ('Oranye', Color(0xFFC2410C)),
+  ];
+
+  /// Warna tema yang sedang dipakai.
+  static Color seed = blue;
   static const income = Color(0xFF0B6B45);
   static const expense = Color(0xFFA82C33);
 
-  static ThemeData get light => _build(Brightness.light);
-  static ThemeData get dark => _build(Brightness.dark);
+  static ThemeData light(Color seed) => _build(Brightness.light, seed);
+  static ThemeData dark(Color seed) => _build(Brightness.dark, seed);
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData _build(Brightness brightness, Color seed) {
     final isDark = brightness == Brightness.dark;
     final surface = isDark ? const Color(0xFF1A2133) : Colors.white;
     final background = isDark ? const Color(0xFF0F1422) : const Color(0xFFEEF2F7);
     final outline = isDark ? const Color(0xFF2C3650) : const Color(0xFFE2E8F0);
-    final primary = isDark ? const Color(0xFFA5B4FC) : blue;
-    final scheme = ColorScheme.fromSeed(seedColor: blue, brightness: brightness)
+    final hsl = HSLColor.fromColor(seed);
+    final primary = isDark ? hsl.withLightness(0.8).toColor() : seed;
+    final onPrimaryDark = hsl.withLightness(0.2).toColor();
+    final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness)
         .copyWith(
       primary: primary,
-      onPrimary: isDark ? navy : Colors.white,
+      onPrimary: isDark ? onPrimaryDark : Colors.white,
       surface: surface,
       outlineVariant: outline,
     );

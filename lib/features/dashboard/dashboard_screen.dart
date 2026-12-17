@@ -48,7 +48,17 @@ Future<List<String>> _categoriesFor(
   return list;
 }
 
-final _rupiah = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+/// Format rupiah yang mengikuti pilihan "Tampilkan angka desimal".
+class _RupiahFormat {
+  const _RupiahFormat();
+  String format(num value) => NumberFormat.currency(
+        locale: 'id_ID',
+        symbol: 'Rp ',
+        decimalDigits: AppPreferences.showDecimals.value ? 2 : 0,
+      ).format(value);
+}
+
+const _rupiah = _RupiahFormat();
 
 const _incomeCategories = ['Gaji', 'Bonus', 'Usaha', 'Investasi', 'Hadiah', 'Lainnya'];
 const _expenseCategories = ['Makanan', 'Transportasi', 'Belanja', 'Tagihan', 'Kesehatan', 'Pendidikan', 'Hiburan', 'Lainnya'];
@@ -68,12 +78,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void initState() {
     super.initState();
     AppPreferences.hideBalance.addListener(_onPrivacyChanged);
+    AppPreferences.showDecimals.addListener(_onPrivacyChanged);
     AppPreferences.load();
   }
 
   @override
   void dispose() {
     AppPreferences.hideBalance.removeListener(_onPrivacyChanged);
+    AppPreferences.showDecimals.removeListener(_onPrivacyChanged);
     super.dispose();
   }
 
@@ -160,7 +172,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             Expanded(
               child: _PageFade(
                 index: _selectedIndex,
-                child: IndexedStack(index: _selectedIndex, children: pages),
+                child: KeyedSubtree(
+                  key: ValueKey(AppPreferences.showDecimals.value),
+                  child: IndexedStack(index: _selectedIndex, children: pages),
+                ),
               ),
             ),
           ],
@@ -216,9 +231,9 @@ class _HeaderActionButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
-    color: const Color(0xFF4F46E5), shape: const CircleBorder(),
+    color: Theme.of(context).colorScheme.primary, shape: const CircleBorder(),
     child: InkWell(customBorder: const CircleBorder(), onTap: onTap,
       child: SizedBox(width: 44, height: 44,
-        child: Icon(icon, color: Colors.white, size: 22))),
+        child: Icon(icon, color: Theme.of(context).colorScheme.onPrimary, size: 22))),
   ));
 }

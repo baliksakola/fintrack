@@ -41,6 +41,23 @@ void main() {
     expect(goals.single.savedAmount, 250000);
   });
 
+  test('deleteAllData empties accounts, goals and transactions', () async {
+    await database.addAccount('Tunai', 'cash', 100000);
+    await database.saveFinancialGoal(
+      title: 'Dana darurat',
+      targetAmount: 1000000,
+      savedAmount: 0,
+      targetDate: DateTime(2027, 12, 31),
+    );
+
+    await database.deleteAllData();
+
+    expect(await database.watchAccounts().first, isEmpty);
+    expect(await database.watchFinancialGoals().first, isEmpty);
+    expect(await database.watchTransactions().first, isEmpty);
+    expect(await database.watchTotalBalance().first, 0);
+  });
+
   test('restoring the same backup twice does not duplicate financial goals', () async {
     await database.addAccount('Tunai', 'cash', 0);
     await database.saveFinancialGoal(

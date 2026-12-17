@@ -110,8 +110,8 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     if (_unlocked) return const DashboardScreen();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.light(AppTheme.seed),
+      darkTheme: AppTheme.dark(AppTheme.seed),
       home: PinLockView(
         setup: _setup,
         busy: _busy,

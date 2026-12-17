@@ -25,7 +25,149 @@ class TransactionHistorySection extends StatefulWidget {
 class _TransactionHistorySectionState extends State<TransactionHistorySection> {
   final _searchController = TextEditingController();
   String _typeFilter = 'Semua';
+  // Periode yang ditampilkan: Hari, Bulan, Semua, atau Rentang (custom).
+  String _mode = 'Bulan';
+  DateTime _anchor = DateTime.now();
   DateTimeRange? _dateRange;
+
+  DateTimeRange? get _activeRange {
+    final day = DateTime(_anchor.year, _anchor.month, _anchor.day);
+    switch (_mode) {
+      case 'Hari':
+        return DateTimeRange(start: day, end: day);
+      case 'Bulan':
+        return DateTimeRange(
+          start: DateTime(_anchor.year, _anchor.month),
+          end: DateTime(_anchor.year, _anchor.month + 1, 0),
+        );
+      case 'Rentang':
+        return _dateRange;
+      default:
+        return null;
+    }
+  }
+
+  void _shift(int step) => setState(() {
+        _anchor = _mode == 'Hari'
+            ? DateTime(_anchor.year, _anchor.month, _anchor.day + step)
+            : DateTime(_anchor.year, _anchor.month + step);
+      });
+
+  String _periodLabel() {
+    switch (_mode) {
+      case 'Hari':
+        return DateFormat('EEE, dd MMM yyyy', 'id_ID').format(_anchor);
+      case 'Bulan':
+        return DateFormat('MMMM yyyy', 'id_ID').format(_anchor);
+      case 'Rentang':
+        final r = _dateRange;
+        if (r == null) return 'Pilih rentang tanggal';
+        return '${DateFormat('dd MMM', 'id_ID').format(r.start)} – ${DateFormat('dd MMM yyyy', 'id_ID').format(r.end)}';
+      default:
+        return 'Semua transaksi';
+    }
+  }
+
+  Future<void> _pickRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 5, 12, 31),
+      initialDateRange: _dateRange,
+      helpText: 'Pilih rentang tanggal transaksi',
+      saveText: 'Terapkan',
+      cancelText: 'Batal',
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _mode = 'Rentang';
+        _dateRange = DateTimeRange(
+          start: DateTime(picked.start.year, picked.start.month, picked.start.day),
+          end: DateTime(picked.end.year, picked.end.month, picked.end.day),
+        );
+      });
+    }
+  }
+
+  Widget _periodBar(BuildContext context) {
+    final stepping = _mode == 'Hari' || _mode == 'Bulan';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 8, children: [
+        for (final item in const ['Hari', 'Bulan', 'Semua', 'Rentang'])
+          ChoiceChip(
+            showCheckmark: false,
+            label: Text(item),
+            selected: _mode == item,
+            onSelected: (_) {
+              if (item == 'Rentang' && _dateRange == null) {
+                _pickRange();
+              } else {
+                setState(() => _mode = item);
+              }
+            },
+          ),
+      ]),
+      const SizedBox(height: 4),
+      Row(children: [
+        IconButton(
+          tooltip: 'Sebelumnya',
+          onPressed: stepping ? () => _shift(-1) : null,
+          icon: const Icon(Icons.chevron_left_rounded),
+        ),
+        Expanded(
+          child: TextButton(
+            onPressed: _mode == 'Rentang' ? _pickRange : null,
+            child: Text(_periodLabel(),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurface)),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Berikutnya',
+          onPressed: stepping ? () => _shift(1) : null,
+          icon: const Icon(Icons.chevron_right_rounded),
+        ),
+      ]),
+    ]);
+  }
+
+  Widget _summaryCard(List<FinanceTransaction> items) {
+    var income = 0;
+    var expense = 0;
+    for (final tx in items) {
+      if (tx.type == 'income') income += tx.amount;
+      if (tx.type == 'expense') expense += tx.amount;
+    }
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final inColor = dark ? const Color(0xFF6FD3A5) : AppTheme.income;
+    final outColor = dark ? const Color(0xFFFF9DA2) : AppTheme.expense;
+    Widget cell(String label, int value, Color color) => Expanded(
+          child: Column(children: [
+            Text(label, style: const TextStyle(fontSize: 12)),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(_rupiah.format(value),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 14, color: color)),
+            ),
+          ]),
+        );
+    final net = income - expense;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Row(children: [
+          cell('Pemasukan', income, inColor),
+          cell('Pengeluaran', expense, outColor),
+          cell('Selisih', net, net < 0 ? outColor : Theme.of(context).colorScheme.onSurface),
+        ]),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -204,46 +346,7 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            OutlinedButton.icon(
-              icon: const Icon(Icons.date_range, size: 18),
-              label: Text(
-                _dateRange == null
-                    ? 'Pilih tanggal'
-                    : '${DateFormat('dd MMM', 'id_ID').format(_dateRange!.start)} – ${DateFormat('dd MMM yyyy', 'id_ID').format(_dateRange!.end)}',
-              ),
-              onPressed: () async {
-                final now = DateTime.now();
-                final picked = await showDateRangePicker(
-                  context: context,
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(now.year + 5, 12, 31),
-                  initialDateRange: _dateRange,
-                  helpText: 'Pilih rentang tanggal transaksi',
-                  saveText: 'Terapkan',
-                  cancelText: 'Batal',
-                  builder: (context, child) => child!,
-                );
-                if (picked != null && mounted) {
-                  setState(() => _dateRange = DateTimeRange(
-                    start: DateTime(picked.start.year, picked.start.month, picked.start.day),
-                    end: DateTime(picked.end.year, picked.end.month, picked.end.day),
-                  ));
-                }
-              },
-            ),
-            if (_dateRange != null)
-              TextButton.icon(
-                onPressed: () => setState(() => _dateRange = null),
-                icon: const Icon(Icons.close, size: 16),
-                label: const Text('Hapus tanggal'),
-              ),
-          ],
-        ),
+        _periodBar(context),
         const SizedBox(height: 8),
         StreamBuilder<List<FinanceTransaction>>(
           stream: widget.database.watchTransactions(),
@@ -263,19 +366,23 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
               final matchesSearch = query.isEmpty ||
                   tx.title.toLowerCase().contains(query) ||
                   (tx.category ?? '').toLowerCase().contains(query);
-              final matchesDate = _dateRange == null ||
-                  (!tx.occurredAt.isBefore(_dateRange!.start) &&
-                   tx.occurredAt.isBefore(_dateRange!.end.add(const Duration(days: 1))));
+              final range = _activeRange;
+              final matchesDate = range == null ||
+                  (!tx.occurredAt.isBefore(range.start) &&
+                   tx.occurredAt.isBefore(range.end.add(const Duration(days: 1))));
               return matchesType && matchesSearch && matchesDate;
             }).toList();
 
             if (items.isEmpty) {
-              return const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('Tidak ada transaksi yang cocok dengan filter.'),
+              return Column(children: [
+                _summaryCard(items),
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Center(child: Text('Tidak ada data')),
+                  ),
                 ),
-              );
+              ]);
             }
             final days = <DateTime, List<FinanceTransaction>>{};
             for (final tx in items) {
@@ -289,6 +396,7 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _summaryCard(items),
                 for (final day in dates) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),

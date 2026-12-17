@@ -17,7 +17,7 @@ class _CalendarPageState extends State<_CalendarPage>{
       Card(
         margin: const EdgeInsets.only(bottom: 10),
         clipBehavior: Clip.antiAlias,
-        child: Ink(decoration: const BoxDecoration(gradient: AppTheme.cardGradient), child: Row(children:[
+        child: Ink(decoration: BoxDecoration(gradient: AppTheme.cardGradient), child: Row(children:[
           IconButton(
             color: Colors.white,
             tooltip: 'Bulan sebelumnya',
