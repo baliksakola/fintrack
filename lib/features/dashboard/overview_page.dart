@@ -299,25 +299,40 @@ Future<void> _showAllAccounts(BuildContext context, AppDatabase db) =>
       builder: (sheetContext) => SafeArea(
         child: StreamBuilder<List<(Account, int)>>(
           stream: db.watchAccountsByBalance(),
-          builder: (_, snapshot) => ListView(
-            shrinkWrap: true,
-            children: [
-              for (final (account, balance) in snapshot.data ?? const <(Account, int)>[])
+          builder: (_, snapshot) {
+            final rows = snapshot.data ?? const <(Account, int)>[];
+            final total = rows.fold<int>(0, (sum, row) => sum + row.$2);
+            return ListView(
+              shrinkWrap: true,
+              children: [
                 ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: _accountColor(account.name),
-                    child: Text(account.name.characters.first.toUpperCase(),
-                        style: const TextStyle(color: Colors.white)),
-                  ),
-                  title: Text(account.name),
-                  trailing: Text(_money(balance), style: const TextStyle(fontWeight: FontWeight.w800)),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _showAccountDialog(context, db, account: account);
-                  },
+                  title: const Text('Total Saldo',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  trailing: Text(_money(total),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 ),
-            ],
-          ),
+                const Divider(height: 1),
+                for (final (account, balance) in rows) ...[
+                  ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: _accountColor(account.name),
+                      child: Text(account.name.characters.first.toUpperCase(),
+                          style: const TextStyle(color: Colors.white)),
+                    ),
+                    title: Text(account.name),
+                    subtitle: Text(_money(balance),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      _showAccountDialog(context, db, account: account);
+                    },
+                  ),
+                  const Divider(height: 1, indent: 72),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );

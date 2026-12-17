@@ -482,7 +482,7 @@ class _BillsSectionState extends State<BillsSection> {
                 Card(
                   clipBehavior: Clip.antiAlias,
                   child: Container(
-                    decoration: const BoxDecoration(gradient: AppTheme.cardGradient),
+                    decoration: BoxDecoration(gradient: AppTheme.cardGradient),
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     child: Column(

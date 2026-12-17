@@ -1568,5 +1568,24 @@ class AppDatabase extends _$AppDatabase {
     if (decoded.containsKey('receipts')) await receipts?.replaceAll(photos);
   }
 
+  /// Menghapus seluruh data (termasuk foto struk) dan mengembalikan aplikasi
+  /// ke keadaan baru.
+  Future<void> deleteAllData() async {
+    await transaction(() async {
+      await delete(recurringTransactions).go();
+      await delete(debtPayments).go();
+      await delete(ledgerEntries).go();
+      await delete(transfers).go();
+      await delete(financeTransactions).go();
+      await delete(debts).go();
+      await delete(budgets).go();
+      await delete(bills).go();
+      await delete(financialGoals).go();
+      await delete(accounts).go();
+      await delete(customCategories).go();
+    });
+    await receipts?.replaceAll(const <String, Uint8List>{});
+  }
+
   Future<void> closeDatabase() => close();
 }
