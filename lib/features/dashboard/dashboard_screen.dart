@@ -18,6 +18,8 @@ import '../../core/database/app_database.dart';
 import '../../core/finance/bill_summary.dart';
 import '../../core/input/rupiah_input_formatter.dart';
 import '../../core/privacy/app_preferences.dart';
+import '../../core/privacy/install_age.dart';
+import '../../core/finance/category_summary.dart';
 import '../../core/security/app_lock_service.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -27,6 +29,7 @@ part 'budget_section.dart';
 part 'calendar_page.dart';
 part 'common.dart';
 part 'debt_section.dart';
+part 'category_chart.dart';
 part 'goals_section.dart';
 part 'more_page.dart';
 part 'overview_page.dart';
@@ -42,6 +45,18 @@ Future<List<String>> _categoriesFor(
     ...(type == 'income' ? _incomeCategories : _expenseCategories),
     ...await db.customCategoryNames(type),
   ];
+  // Kategori yang paling sering dipakai 90 hari terakhir tampil paling atas.
+  final since = DateTime.now().subtract(const Duration(days: 90));
+  final counts = <String, int>{};
+  for (final tx in await db.watchTransactions().first) {
+    if (tx.type != type || tx.occurredAt.isBefore(since)) continue;
+    final name = tx.category;
+    if (name != null) counts[name] = (counts[name] ?? 0) + 1;
+  }
+  final ranked = rankByUsage(list, counts);
+  list
+    ..clear()
+    ..addAll(ranked);
   if (current != null && current.isNotEmpty && !list.contains(current)) {
     list.add(current);
   }

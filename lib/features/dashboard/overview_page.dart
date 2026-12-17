@@ -41,6 +41,7 @@ class _OverviewPage extends StatelessWidget {
       const SizedBox(height: 14),
       _MonthSummary(database: database),
       _BackupReminder(database: database),
+      const _SideloadReminder(),
     ],
   );
 }
@@ -951,6 +952,34 @@ class _QuickAction extends StatelessWidget {
 /// Nominal di Ringkasan, disamarkan saat saldo disembunyikan.
 String _money(num value) =>
     AppPreferences.hideBalance.value ? 'Rp ••••••' : _rupiah.format(value);
+
+/// Di iPhone yang dipasang lewat Sideloadly (Apple ID gratis), aplikasi
+/// berhenti terbuka setelah 7 hari. Pengingat muncul 2 hari sebelumnya.
+class _SideloadReminder extends StatelessWidget {
+  const _SideloadReminder();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<DateTime?>(
+    future: installedAt(),
+    builder: (context, snapshot) {
+      final at = snapshot.data;
+      if (at == null) return const SizedBox.shrink();
+      final left = sideloadDaysLeft(at, DateTime.now());
+      if (left > 2) return const SizedBox.shrink();
+      return Card(
+        child: ListTile(
+          leading: const _MenuIcon(Icons.phonelink_lock_rounded),
+          title: Text(left <= 0
+              ? 'Masa pasang aplikasi sudah habis'
+              : 'Masa pasang tinggal $left hari'),
+          subtitle: const Text(
+              'Pasang ulang IPA dengan Sideloadly memakai Apple ID yang sama. '
+              'Jangan hapus aplikasi agar data tetap ada. Buat backup dulu.'),
+        ),
+      );
+    },
+  );
+}
 
 class _BackupReminder extends StatelessWidget {
   const _BackupReminder({required this.database});
