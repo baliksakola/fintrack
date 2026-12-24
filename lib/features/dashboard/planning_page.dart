@@ -31,52 +31,72 @@ class _PlanningPageState extends State<_PlanningPage> {
       _ => RecurringTransactionsSection(database: db),
     };
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < _menus.length; i++)
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+        Text('Kelola rencana keuangan',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+        const SizedBox(height: 3),
+        Text('Atur kewajiban, anggaran, dan target.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant)),
+        const SizedBox(height: 13),
+        Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var i = 0; i < _menus.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 5),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
                     onTap: () => setState(() => _menu = i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: i == _menu
-                                ? colors.primary
-                                : colors.primary.withValues(alpha: 0.10),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(_menus[i].$1,
-                              size: 22,
-                              color: i == _menu ? colors.onPrimary : colors.primary),
-                        ),
-                        const SizedBox(height: 5),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(_menus[i].$2,
+                    child: AnimatedContainer(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: i == _menu
+                            ? colors.primary
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(_menus[i].$1, size: 17,
+                              color: i == _menu
+                                  ? colors.onPrimary
+                                  : colors.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          Text(_menus[i].$2,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: i == _menu
                                     ? FontWeight.w700
-                                    : FontWeight.w500,
+                                    : FontWeight.w600,
+                                color: i == _menu
+                                    ? colors.onPrimary
+                                    : colors.onSurfaceVariant,
                               )),
-                        ),
-                      ]),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+                ],
+              ],
+            ),
           ),
         ),
+        const SizedBox(height: 12),
         AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
