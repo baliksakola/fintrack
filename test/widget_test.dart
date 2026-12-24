@@ -39,12 +39,7 @@ void main() {
     expect(find.text('FinTrack Paday'), findsOneWidget);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.text('Rekening'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Transfer'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Transfer'), findsOneWidget);
+    expect(find.text('+ Catat'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _disposeDashboard(tester, db);
@@ -75,12 +70,7 @@ void main() {
     expect(find.text('FinTrack Paday'), findsOneWidget);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.text('Rekening'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Transfer'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Transfer'), findsOneWidget);
+    expect(find.text('+ Catat'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _disposeDashboard(tester, db);
@@ -155,37 +145,28 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Ringkasan'), findsOneWidget);
     expect(find.text('Home'), findsNothing);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.text('Rekening'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Transfer'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Transfer'), findsOneWidget);
-    expect(find.text('Aktivitas'), findsOneWidget);
-    expect(find.text('Rencana'), findsOneWidget);
-    expect(find.text('Kalender'), findsOneWidget);
+    expect(find.text('+ Catat'), findsOneWidget);
     expect(find.text('Prediksi kondisi keuangan'), findsNothing);
-    expect(find.text('Lainnya'), findsOneWidget);
+    expect(find.text('Arsip'), findsOneWidget);
 
-    await tester.tap(find.text('Aktivitas').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Aktivitas'), findsNWidgets(2));
-
-    await tester.tap(find.text('Rencana').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Rencana'), findsNWidgets(2));
-
-    await tester.tap(find.text('Kalender').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Kalender Keuangan'), findsOneWidget);
-
-    await tester.tap(find.text('Lainnya').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Lainnya'), findsNWidgets(2));
+    for (final (tile, title) in [
+      ('Jejak', 'Jejak'),
+      ('Rencana', 'Rencana'),
+      ('Kalender', 'Kalender Keuangan'),
+    ]) {
+      await tester.tap(find.text('Arsip').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tile));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      await tester.tap(find.byTooltip('Tutup'));
+      await tester.pumpAndSettle();
+      expect(find.text('FinTrack Paday'), findsOneWidget);
+    }
 
     await _disposeDashboard(tester, db);
   });
@@ -209,7 +190,9 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Aktivitas').last);
+    await tester.tap(find.text('Arsip'));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('Jejak'));
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('Hari ini'), findsOneWidget);
@@ -250,15 +233,7 @@ void main() {
     );
     await tester.pump();
 
-    for (final opener in [
-      find.byTooltip('Tambah rekening'),
-      find.text('Keluar').first,
-      find.text('Transfer').first,
-    ]) {
-      await tester.ensureVisible(opener);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(opener);
-      // Form menu cepat menunggu daftar rekening dari database dulu.
+    Future<void> settleDatabase() async {
       for (var i = 0; i < 10; i++) {
         // Beri waktu nyata untuk kueri database, lalu proses frame.
         await tester.runAsync(
@@ -266,11 +241,29 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.byType(AlertDialog), findsOneWidget, reason: '$opener');
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Batal'));
-      await tester.pump(const Duration(milliseconds: 600));
     }
+
+    await tester.tap(find.byTooltip('Tambah rekening'));
+    await settleDatabase();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Batal'));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.tap(find.text('+ Catat'));
+    await settleDatabase();
+    expect(find.text('Catatan baru'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Pindah'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Dari rekening'), findsOneWidget);
+    await tester.tap(find.text('5'));
+    await tester.tap(find.text('000'));
+    await tester.pump();
+    expect(find.text('5.000'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Batal'));
+    await tester.pump(const Duration(milliseconds: 600));
 
     await _disposeDashboard(tester, db);
   });
@@ -337,7 +330,9 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Rp 500'), findsOneWidget);
 
-    await tester.tap(find.text('Rencana').last);
+    await tester.tap(find.text('Arsip'));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('Rencana'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Per pinjaman'));
     await tester.pump(const Duration(milliseconds: 600));

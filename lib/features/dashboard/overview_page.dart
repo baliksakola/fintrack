@@ -8,13 +8,7 @@ class _OverviewPage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
     children: [
-      // Ringkas: kartu pemasukan dan pengeluaran harus tetap terlihat di bawahnya.
-      _Pop(child: _Block(
-        color: AppTheme.coin,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Total saldo', style: TextStyle(fontSize: 13)),
+      const Text('Total saldo', style: TextStyle(fontSize: 13, color: AppTheme.muted)),
       StreamBuilder<int>(
         stream: database.watchTotalBalance(),
         builder: (context, total) => SizedBox(
@@ -22,123 +16,120 @@ class _OverviewPage extends StatelessWidget {
           child: FittedBox(
             alignment: Alignment.centerLeft,
             fit: BoxFit.scaleDown,
-            child: _AnimatedMoney(total.data ?? 0, animate: total.hasData, style: const TextStyle(
-              fontSize: 33, fontWeight: FontWeight.w800, color: AppTheme.ink)),
+            child: _AnimatedMoney(total.data ?? 0,
+                animate: total.hasData, style: AppTheme.display(46)),
           ),
         ),
       ),
-          ])),
-          const _BlockHero(),
-        ]),
-      )),
+      _BalanceTrend(database: database),
+      const SizedBox(height: 4),
+      _MonthSummary(database: database),
       Row(children: [
-        Expanded(child: Text('Rekening', style: Theme.of(context).textTheme.titleMedium)),
+        Expanded(child: Text('Rekening', style: AppTheme.display(22))),
         TextButton(
           onPressed: () => _showAllAccounts(context, database),
           child: const Text('Lihat semua'),
         ),
       ]),
-      _AccountCards(database: database),
+      _AccountList(database: database),
       _ArchivedAccounts(database: database),
       const SizedBox(height: 8),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: _QuickAction(icon: Icons.south_west_rounded, label: 'Masuk', color: const Color(0xFF15803D), onTap: () => _showTransactionDialog(context, database, 'income'))),
-        Expanded(child: _QuickAction(icon: Icons.north_east_rounded, label: 'Keluar', color: AppTheme.expense, onTap: () => _showTransactionDialog(context, database, 'expense'))),
-        Expanded(child: _QuickAction(icon: Icons.swap_horiz_rounded, label: 'Transfer', color: AppTheme.blue, onTap: () => _showTransferDialog(context, database))),
-        Expanded(child: _QuickAction(icon: Icons.bar_chart_rounded, label: 'Laporan', color: AppTheme.xp, onTap: () => _openReports(context, database))),
-      ]),
-      const SizedBox(height: 8),
-      _StatusBars(database: database),
-      _MonthSummary(database: database),
+      _UpcomingAndRecent(database: database),
       _BackupReminder(database: database),
       const _SideloadReminder(),
     ],
   );
 }
 
-/// Ringkasan bulan ini, grafik 7 hari, tagihan, dan transaksi terakhir.
+/// Pemasukan dan pengeluaran bulan ini.
 class _MonthSummary extends StatelessWidget {
   const _MonthSummary({required this.database});
   final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => _ActiveTransactions(
+    database: database,
+    builder: (context, list) {
+      final now = DateTime.now();
+      var income = 0;
+      var expense = 0;
+      for (final tx in list) {
+        if (tx.occurredAt.year != now.year || tx.occurredAt.month != now.month) continue;
+        if (tx.type == 'income') income += tx.amount;
+        if (tx.type == 'expense') expense += tx.amount;
+      }
+      Widget total(String label, int value, Color color) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+          FittedBox(fit: BoxFit.scaleDown,
+              child: Text(_money(value), style: AppTheme.display(24, color: color))),
+        ]),
+      );
+      return _HomeCard(key: const Key('balance-card'), children: [
+        Row(children: [
+          total('Masuk bulan ini', income, AppTheme.income),
+          const SizedBox(width: 10),
+          total('Keluar bulan ini', expense, AppTheme.expense),
+        ]),
+        _SafeToSpendLine(database: database),
+      ]);
+    },
+  );
+}
+
+/// Tagihan terdekat dan tiga transaksi terakhir.
+class _UpcomingAndRecent extends StatelessWidget {
+  const _UpcomingAndRecent({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => _ActiveTransactions(
+    database: database,
+    builder: (context, list) => StreamBuilder<List<Bill>>(
+      stream: database.watchBills(),
+      builder: (context, bills) {
+        final unpaid = (bills.data ?? <Bill>[]).where((b) => !b.isPaid).toList()
+          ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+        return Column(children: [
+          if (unpaid.isNotEmpty)
+            _HomeCard(title: 'Tagihan berikutnya', children: [
+              _HomeLine(
+                '${unpaid.first.title} • ${DateFormat('dd MMM', 'id_ID').format(unpaid.first.dueDate)}',
+                _money(unpaid.first.amount),
+              ),
+            ]),
+          if (list.isNotEmpty)
+            _HomeCard(title: 'Transaksi terakhir', children: [
+              for (final tx in list.take(3))
+                _HomeLine(
+                  tx.title,
+                  '${tx.type == 'income' ? '+' : tx.type == 'expense' ? '-' : ''}${_money(tx.amount)}',
+                ),
+            ]),
+        ]);
+      },
+    ),
+  );
+}
+
+/// Transaksi dari rekening aktif, terbaru lebih dulu.
+class _ActiveTransactions extends StatelessWidget {
+  const _ActiveTransactions({required this.database, required this.builder});
+  final AppDatabase database;
+  final Widget Function(BuildContext, List<FinanceTransaction>) builder;
 
   @override
   Widget build(BuildContext context) => StreamBuilder<List<Account>>(
     stream: database.watchAccounts(),
     builder: (context, accounts) => StreamBuilder<List<FinanceTransaction>>(
       stream: database.watchTransactions(),
-      builder: (context, transactions) => StreamBuilder<List<Bill>>(
-        stream: database.watchBills(),
-        builder: (context, bills) {
-          final active = {for (final a in accounts.data ?? <Account>[]) a.id};
-          final list = [
-            for (final tx in transactions.data ?? <FinanceTransaction>[])
-              if (active.contains(tx.accountId)) tx,
-          ]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-          final now = DateTime.now();
-          var income = 0;
-          var expense = 0;
-          final days = List<int>.filled(7, 0);
-          for (final tx in list) {
-            if (tx.occurredAt.year == now.year && tx.occurredAt.month == now.month) {
-              if (tx.type == 'income') income += tx.amount;
-              if (tx.type == 'expense') expense += tx.amount;
-            }
-            // UTC agar selisih hari tidak terpengaruh perubahan jam.
-            final age = DateTime.utc(now.year, now.month, now.day)
-                .difference(DateTime.utc(tx.occurredAt.year, tx.occurredAt.month, tx.occurredAt.day))
-                .inDays;
-            if (tx.type == 'expense' && age >= 0 && age < 7) {
-              days[6 - age] += tx.amount;
-            }
-          }
-          final unpaid = (bills.data ?? <Bill>[]).where((b) => !b.isPaid).toList()
-            ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-          return Column(children: [
-            _HomeCard(
-              key: const Key('balance-card'),
-              children: [
-                _HomeLine('Masuk bulan ini', _money(income)),
-                _HomeLine('Keluar bulan ini', _money(expense)),
-                _SafeToSpendLine(database: database),
-              ],
-            ),
-            _HomeCard(title: 'Pengeluaran 7 hari', children: [
-              _HomeLine('Total', _money(days.fold<int>(0, (a, b) => a + b))),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 56,
-                width: double.infinity,
-                child: CustomPaint(painter: _SparklinePainter(
-                    days, Theme.of(context).colorScheme.primary)),
-              ),
-              const SizedBox(height: 4),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                for (var i = 6; i >= 0; i--)
-                  Expanded(child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(DateFormat('E', 'id_ID').format(DateTime(now.year, now.month, now.day - i)),
-                        style: Theme.of(context).textTheme.labelSmall),
-                  )),
-              ]),
-            ]),
-            if (unpaid.isNotEmpty)
-              _HomeCard(title: 'BOSS: tagihan terdekat', children: [
-                _HomeLine(
-                  '${unpaid.first.title} • ${DateFormat('dd MMM', 'id_ID').format(unpaid.first.dueDate)}',
-                  _money(unpaid.first.amount),
-                ),
-              ]),
-            if (list.isNotEmpty)
-              _HomeCard(title: 'Transaksi terakhir', children: [
-                for (final tx in list.take(3))
-                  _HomeLine(
-                    tx.title,
-                    '${tx.type == 'income' ? '+' : tx.type == 'expense' ? '-' : ''}${_money(tx.amount)}',
-                  ),
-              ]),
-          ]);
-        },
-      ),
+      builder: (context, transactions) {
+        final active = {for (final a in accounts.data ?? <Account>[]) a.id};
+        return builder(context, [
+          for (final tx in transactions.data ?? <FinanceTransaction>[])
+            if (active.contains(tx.accountId)) tx,
+        ]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)));
+      },
     ),
   );
 }
@@ -181,31 +172,6 @@ class _HomeLine extends StatelessWidget {
   );
 }
 
-class _SparklinePainter extends CustomPainter {
-  const _SparklinePainter(this.values, this.color);
-  final List<int> values;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final top = values.fold<int>(1, math.max);
-    final step = size.width / (values.length - 1);
-    Offset point(int i) => Offset(step * i, size.height - 4 - (size.height - 8) * values[i] / top);
-    final path = Path()..moveTo(point(0).dx, point(0).dy);
-    for (var i = 1; i < values.length; i++) {
-      path.lineTo(point(i).dx, point(i).dy);
-    }
-    canvas.drawPath(path, Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeJoin = StrokeJoin.round);
-  }
-
-  @override
-  bool shouldRepaint(_SparklinePainter old) => !listEquals(old.values, values) || old.color != color;
-}
-
 /// Warna kartu mengikuti nama bank/dompet agar mudah dikenali.
 Color _accountColor(String name) {
   const known = {
@@ -223,8 +189,9 @@ Color _accountColor(String name) {
   return others[key.codeUnits.fold<int>(0, (a, b) => a + b) % others.length];
 }
 
-class _AccountCards extends StatelessWidget {
-  const _AccountCards({required this.database});
+/// Daftar rekening sebagai baris bergaris tipis.
+class _AccountList extends StatelessWidget {
+  const _AccountList({required this.database});
   final AppDatabase database;
 
   @override
@@ -243,63 +210,28 @@ class _AccountCards extends StatelessWidget {
           ),
         );
       }
-      return SizedBox(
-        // Tinggi mengikuti ukuran teks agar isi kartu tidak terpotong.
-        height: 62 + MediaQuery.textScalerOf(context).scale(66),
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 10),
-          itemBuilder: (context, index) {
-            final (account, balance) = items[index];
-            const white = TextStyle(color: Colors.white);
-            return SizedBox(
-              width: 224,
-              child: Material(
-                borderRadius: BorderRadius.circular(12),
-                elevation: 4,
-                clipBehavior: Clip.antiAlias,
-                child: Ink(
-                  decoration: BoxDecoration(gradient: LinearGradient(
-                    begin: Alignment.topLeft, end: Alignment.bottomRight,
-                    colors: [_accountColor(account.name), const Color(0xFF111827)],
-                  )),
-                  child: InkWell(
-                    onTap: () => _showAccountDialog(context, database, account: account),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Expanded(child: Text(account.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: white.copyWith(fontWeight: FontWeight.w700))),
-                            const Icon(Icons.contactless_rounded, color: Colors.white70, size: 18),
-                          ]),
-                          const SizedBox(height: 8),
-                          Container(width: 30, height: 21, decoration: BoxDecoration(
-                              color: const Color(0xFFFACC15), borderRadius: BorderRadius.circular(5))),
-                          const Spacer(),
-                          Text(account.type, style: const TextStyle(color: Colors.white70, fontSize: 11)),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FittedBox(
-                              alignment: Alignment.centerLeft,
-                              fit: BoxFit.scaleDown,
-                              child: _AnimatedMoney(balance,
-                                  style: white.copyWith(fontSize: 19, fontWeight: FontWeight.w800)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      );
+      return Column(children: [
+        for (final (account, balance) in items) ...[
+          const Divider(height: 1),
+          InkWell(
+            onTap: () => _showAccountDialog(context, database, account: account),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(children: [
+                CircleAvatar(radius: 5, backgroundColor: _accountColor(account.name)),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(account.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(account.type, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+                ])),
+                const SizedBox(width: 8),
+                _AnimatedMoney(balance, style: AppTheme.display(21)),
+              ]),
+            ),
+          ),
+        ],
+      ]);
     },
   );
 }
@@ -916,52 +848,6 @@ class _FinancialForecastCardState extends State<_FinancialForecastCard> {
   }
 }
 
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: const [BoxShadow(color: Colors.black38, offset: Offset(0, 4))],
-            ),
-            child: Icon(icon, size: 22, color: Colors.white),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Nominal di Ringkasan, disamarkan saat saldo disembunyikan.
 String _money(num value) =>
     AppPreferences.hideBalance.value ? 'Rp ••••••' : _rupiah.format(value);
@@ -1074,88 +960,3 @@ class _ArchivedAccounts extends StatelessWidget {
   );
 }
 
-/// Bar ala permainan: HP = sisa anggaran bulan ini, XP = tabungan terkumpul.
-class _StatusBars extends StatelessWidget {
-  const _StatusBars({required this.database});
-  final AppDatabase database;
-
-  @override
-  Widget build(BuildContext context) => StreamBuilder<List<Budget>>(
-    stream: database.watchBudgetsForMonth(DateTime.now()),
-    builder: (context, budgets) => StreamBuilder<List<FinanceTransaction>>(
-      stream: database.watchTransactions(),
-      builder: (context, transactions) => StreamBuilder<List<FinancialGoal>>(
-        stream: database.watchFinancialGoals(),
-        builder: (context, goals) {
-          final now = DateTime.now();
-          final limits = budgets.data ?? const <Budget>[];
-          final categories = {for (final b in limits) b.category};
-          final limit = limits.fold<int>(0, (sum, b) => sum + b.monthlyLimit);
-          var spent = 0;
-          for (final tx in transactions.data ?? const <FinanceTransaction>[]) {
-            if (tx.type == 'expense' &&
-                categories.contains(tx.category) &&
-                tx.occurredAt.year == now.year &&
-                tx.occurredAt.month == now.month) {
-              spent += tx.amount;
-            }
-          }
-          var target = 0;
-          var saved = 0;
-          for (final goal in goals.data ?? const <FinancialGoal>[]) {
-            target += goal.targetAmount;
-            saved += goal.savedAmount;
-          }
-          return Column(children: [
-            if (limit > 0)
-              _GameBar('HP anggaran', (limit - spent) / limit, AppTheme.danger),
-            if (target > 0)
-              _GameBar('XP tabungan', saved / target, AppTheme.xp),
-          ]);
-        },
-      ),
-    ),
-  );
-}
-
-class _GameBar extends StatelessWidget {
-  const _GameBar(this.label, this.ratio, this.color);
-  final String label;
-  final double ratio;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = ratio.clamp(0.0, 1.0);
-    return _Block(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: Text(label,
-              style: const TextStyle(fontWeight: FontWeight.w800))),
-          Text('${(value * 100).round()}%',
-              style: const TextStyle(fontWeight: FontWeight.w800)),
-        ]),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: SizedBox(
-            height: 16,
-            child: ColoredBox(
-              color: AppTheme.ink,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: value),
-                duration: _blockMotion(context, 900),
-                curve: Curves.easeOutBack,
-                builder: (context, width, _) => FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: width.clamp(0.0, 1.0),
-                  child: ColoredBox(color: color),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
-}

@@ -189,12 +189,6 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
     return ListTile(
       onTap: () => _showActions(tx),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      leading: _MenuIcon(
-        transfer
-            ? Icons.swap_horiz_rounded
-            : income ? Icons.south_west_rounded : Icons.north_east_rounded,
-        color: color,
-      ),
       title: Text(tx.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -205,9 +199,32 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
           overflow: TextOverflow.ellipsis),
       trailing: Text(
         '${income ? '+' : transfer ? '' : '-'}${_rupiah.format(tx.amount)}',
-        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: color),
+        style: AppTheme.display(18, color: color),
       ),
     );
+  }
+
+  /// Satu titik pada garis waktu.
+  Widget _timelineEntry(FinanceTransaction tx) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Stack(children: [
+      const Positioned(
+          left: 7, top: 0, bottom: 0, child: VerticalDivider(width: 1, thickness: 1)),
+      Positioned(
+        left: 2,
+        top: 22,
+        child: Container(
+          width: 11,
+          height: 11,
+          decoration: BoxDecoration(
+            color: AppTheme.ivory,
+            shape: BoxShape.circle,
+            border: Border.all(color: primary, width: 2),
+          ),
+        ),
+      ),
+      Padding(padding: const EdgeInsets.only(left: 16), child: _transactionRow(tx)),
+    ]);
   }
 
   // Kamera/galeri mengunci aplikasi, jadi penyimpanan foto tidak boleh
@@ -306,7 +323,7 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Riwayat transaksi', style: Theme.of(context).textTheme.titleLarge),
+        Text('Riwayat transaksi', style: AppTheme.display(22)),
         const SizedBox(height: 8),
         TextField(
           controller: _searchController,
@@ -409,12 +426,7 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                   ),
-                  Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(children: [
-                      for (final tx in days[day]!) _transactionRow(tx),
-                    ]),
-                  ),
+                  for (final tx in days[day]!) _timelineEntry(tx),
                 ],
               ],
             );

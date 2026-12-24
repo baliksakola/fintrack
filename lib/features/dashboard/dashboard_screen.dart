@@ -25,7 +25,8 @@ import '../../core/theme/app_theme.dart';
 
 part 'activity_page.dart';
 part 'bills_section.dart';
-part 'blocks.dart';
+part 'catat_page.dart';
+part 'elegant.dart';
 part 'budget_section.dart';
 part 'calendar_page.dart';
 part 'common.dart';
@@ -107,14 +108,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   void _onPrivacyChanged() => setState(() {});
 
-  static const _titles = ['Beranda', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya'];
+  void _go(int index) => setState(() => _selectedIndex = index);
 
-  static String _greeting(int hour) {
-    if (hour >= 4 && hour < 11) return 'Selamat pagi';
-    if (hour >= 11 && hour < 15) return 'Selamat siang';
-    if (hour >= 15 && hour < 18) return 'Selamat sore';
-    return 'Selamat malam';
-  }
+  static const _titles = ['FinTrack Paday', 'Jejak', 'Rencana', 'Kalender Keuangan', 'Arsip'];
 
   @override
   Widget build(BuildContext context) {
@@ -124,13 +120,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       _ActivityPage(database: db),
       _PlanningPage(database: db),
       _CalendarPage(database: db),
-      _MorePage(database: db),
+      _MorePage(database: db, onOpen: _go),
     ];
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
+        // Kembali dari halaman lain menuju Ringkasan lebih dulu.
+        if (_selectedIndex != 0) {
+          _go(0);
+          return;
+        }
         final now = DateTime.now();
         final last = _lastBackPress;
         if (last != null && now.difference(last) <= const Duration(seconds: 2)) {
@@ -150,40 +151,33 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         bottom: false,
         child: Column(
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
-              color: Theme.of(context).scaffoldBackgroundColor,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
               child: Row(children: [
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_greeting(DateTime.now().hour), style: TextStyle(fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                    const SizedBox(height: 3),
+                    Text(DateFormat('EEEE, d MMMM', 'id_ID').format(DateTime.now()),
+                        style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
                     FittedBox(fit: BoxFit.scaleDown, child: Text(
-                      _selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
-                      maxLines: 1,
-                      style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 20,
-                        fontWeight: FontWeight.w800))),
+                        _titles[_selectedIndex], maxLines: 1, style: AppTheme.display(27))),
                   ],
                 )),
                 if (_selectedIndex == 0) ...[
                   _HeaderActionButton(
                     icon: AppPreferences.hideBalance.value
-                        ? Icons.visibility_off_rounded
-                        : Icons.visibility_rounded,
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                     tooltip: AppPreferences.hideBalance.value
                         ? 'Tampilkan saldo'
                         : 'Sembunyikan saldo',
                     onTap: AppPreferences.toggleHideBalance),
                   const SizedBox(width: 8),
-                ],
-                _HeaderActionButton(icon: Icons.add_card_rounded, tooltip: 'Tambah rekening',
-                  onTap: () => _showAccountDialog(context, db)),
-                const SizedBox(width: 8),
-                _HeaderActionButton(icon: Icons.tune_rounded, tooltip: 'Pengaturan dan lainnya',
-                  onTap: () => setState(() => _selectedIndex = 4)),
+                  _HeaderActionButton(icon: Icons.add_card_outlined, tooltip: 'Tambah rekening',
+                    onTap: () => _showAccountDialog(context, db)),
+                ] else
+                  _HeaderActionButton(icon: Icons.close_rounded, tooltip: 'Tutup',
+                    onTap: () => _go(0)),
               ]),
             ),
             Expanded(
@@ -198,47 +192,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
       ),
-      floatingActionButton: _selectedIndex <= 1
-          ? FloatingActionButton(
-              tooltip: 'Catat cepat',
-              onPressed: () => _showQuickExpense(context, db),
-              child: const Icon(Icons.add_rounded),
-            )
-          : null,
-      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
-        const _Grass(),
-        NavigationBar(
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Beranda',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.receipt_long_outlined),
-                selectedIcon: Icon(Icons.receipt_long_rounded),
-                label: 'Aktivitas',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.event_note_outlined),
-                selectedIcon: Icon(Icons.event_note_rounded),
-                label: 'Rencana',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.calendar_month_outlined),
-                selectedIcon: Icon(Icons.calendar_month_rounded),
-                label: 'Kalender',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.more_horiz),
-                selectedIcon: Icon(Icons.more_horiz_rounded),
-                label: 'Lainnya',
-              ),
-            ],
+      bottomNavigationBar: _PillBar(
+        selected: _selectedIndex,
+        onHome: () => _go(0),
+        onCatat: () => _openCatat(context, db),
+        onArchive: () => _go(4),
       ),
-      ]),
       ),
     );
   }
@@ -250,11 +209,14 @@ class _HeaderActionButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
-    color: Theme.of(context).colorScheme.primary, elevation: 3,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    child: InkWell(onTap: onTap,
-      child: SizedBox(width: 44, height: 44,
-        child: Icon(icon, color: Theme.of(context).colorScheme.onPrimary, size: 22))),
-  ));
+  Widget build(BuildContext context) => IconButton.outlined(
+    tooltip: tooltip,
+    onPressed: onTap,
+    style: IconButton.styleFrom(
+      minimumSize: const Size(44, 44),
+      side: const BorderSide(color: AppTheme.line),
+      foregroundColor: Theme.of(context).colorScheme.primary,
+    ),
+    icon: Icon(icon, size: 21),
+  );
 }

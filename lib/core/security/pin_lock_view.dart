@@ -85,7 +85,7 @@ class _PinLockViewState extends State<PinLockView> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF1A52C4), Color(0xFF12306E)],
+            colors: [Color(0xFF1F6B52), Color(0xFF0F3529)],
           ),
         ),
         child: SafeArea(

@@ -64,13 +64,24 @@ class _AppSecuritySectionState extends State<AppSecuritySection> {
 }
 
 class _MorePage extends StatelessWidget {
-  const _MorePage({required this.database});
+  const _MorePage({required this.database, required this.onOpen});
   final AppDatabase database;
+  final ValueChanged<int> onOpen;
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _Tile('Jejak', 'Semua transaksi', () => onOpen(1), height: 190)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(children: [
+          _Tile('Rencana', 'Anggaran', () => onOpen(2), height: 90),
+          _Tile('Kalender', 'Harian', () => onOpen(3), height: 90),
+        ])),
+      ]),
+      _Tile('Laporan', 'Grafik, Excel, PDF', () => _openReports(context, database), height: 110),
+      const SizedBox(height: 8),
       Text('Keamanan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
       )),
@@ -100,14 +111,6 @@ class _MorePage extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => _AnalysisPage(database: database),
             )),
-          ),
-          const Divider(height: 1, indent: 56),
-          ListTile(
-            leading: const _MenuIcon(Icons.analytics_rounded),
-            title: const Text('Laporan keuangan'),
-            subtitle: const Text('Lihat dan ekspor laporan PDF atau Excel.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _openReports(context, database),
           ),
           const Divider(height: 1, indent: 56),
           ListTile(

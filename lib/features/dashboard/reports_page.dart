@@ -213,33 +213,6 @@ class _FinanceReportsSectionState extends State<FinanceReportsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFF3978D5).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Icon(Icons.analytics_outlined,
-                color: Color(0xFF3978D5)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Laporan keuangan',
-                    style: Theme.of(context).textTheme.titleLarge),
-                  Text('Ringkasan dan ekspor data transaksi',
-                    style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
         DropdownButtonFormField<String>(isExpanded: true, 
           initialValue: _period,
           decoration: const InputDecoration(
@@ -314,7 +287,6 @@ class _FinanceReportsSectionState extends State<FinanceReportsSection> {
             }
             final categories = expenseByCategory.entries.toList()
               ..sort((a, b) => b.value.compareTo(a.value));
-            final maxCategory = categories.isEmpty ? 1 : categories.first.value;
             final net = income - expense;
             final openingFlow = allTransactions.where((tx) =>
               tx.type != 'transfer' && tx.occurredAt.isBefore(start)
@@ -324,6 +296,7 @@ class _FinanceReportsSectionState extends State<FinanceReportsSection> {
 
             return Column(
               children: [
+                _CategoryDonut(entries: categories, total: expense),
                 FutureBuilder<List<Account>>(
                   future: openingAccounts,
                   builder: (context, accountSnapshot) {
@@ -436,49 +409,71 @@ class _FinanceReportsSectionState extends State<FinanceReportsSection> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Pengeluaran per kategori',
-                          style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 12),
-                        if (categories.isEmpty)
-                          const Text('Belum ada pengeluaran pada periode ini.')
-                        else
-                          ...categories.map((entry) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(child: Text(entry.key)),
-                                    Text(_rupiah.format(entry.value)),
-                                  ],
-                                ),
-                                const SizedBox(height: 5),
-                                _AnimatedBar(
-                                  value: entry.value / maxCategory,
-                                  minHeight: 7,
-                                ),
-                              ],
-                            ),
-                          )),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             );
           },
         ),
       ],
     );
+  }
+}
+
+/// Donat pengeluaran per kategori diikuti daftarnya.
+class _CategoryDonut extends StatelessWidget {
+  const _CategoryDonut({required this.entries, required this.total});
+  final List<MapEntry<String, int>> entries;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    if (entries.isEmpty || total <= 0) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 20),
+        child: Text('Belum ada pengeluaran pada periode ini.'),
+      );
+    }
+    final colors = [
+      Theme.of(context).colorScheme.primary,
+      const Color(0xFFB98F6E),
+      const Color(0xFF6F829B),
+      const Color(0xFF7E9C8A),
+      AppTheme.gold,
+      const Color(0xFF6B6660),
+    ];
+    return Column(children: [
+      SizedBox(
+        width: 180,
+        height: 180,
+        child: Stack(alignment: Alignment.center, children: [
+          CustomPaint(
+            size: const Size(180, 180),
+            painter: _DonutPainter(
+                [for (final e in entries) e.value], colors, AppTheme.line),
+          ),
+          SizedBox(
+            width: 100,
+            child: FittedBox(child: Text(_rupiah.format(total), style: AppTheme.display(22))),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      for (var i = 0; i < entries.length; i++) ...[
+        const Divider(height: 1),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Row(children: [
+            CircleAvatar(radius: 4, backgroundColor: colors[i % colors.length]),
+            const SizedBox(width: 10),
+            Expanded(child: Text(entries[i].key, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Text('${(entries[i].value * 100 / total).round()}%',
+                style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+            const SizedBox(width: 10),
+            Text(_rupiah.format(entries[i].value), style: AppTheme.display(18)),
+          ]),
+        ),
+      ],
+      const SizedBox(height: 14),
+    ]);
   }
 }
 
