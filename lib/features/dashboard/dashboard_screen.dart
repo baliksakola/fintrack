@@ -166,7 +166,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         color: banner ? primary : Theme.of(context).scaffoldBackgroundColor,
         child: SafeArea(
         bottom: false,
-        child: ColoredBox(
+        // Material, bukan ColoredBox, agar efek sentuh ListTile tetap terlihat.
+        child: Material(
         color: Theme.of(context).scaffoldBackgroundColor,
         child: Column(
           children: [
