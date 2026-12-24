@@ -8,22 +8,58 @@ class _OverviewPage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
     children: [
-      const Text('Total saldo', style: TextStyle(fontSize: 13)),
-      StreamBuilder<int>(
-        stream: database.watchTotalBalance(),
-        builder: (context, total) => SizedBox(
-          width: double.infinity,
-          child: FittedBox(
-            alignment: Alignment.centerLeft,
-            fit: BoxFit.scaleDown,
-            child: _AnimatedMoney(total.data ?? 0, animate: total.hasData, style: const TextStyle(
-              fontSize: 33, fontWeight: FontWeight.w800, letterSpacing: -0.7)),
-          ),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(19, 18, 19, 20),
+        decoration: BoxDecoration(
+          gradient: AppTheme.cardGradient,
+          borderRadius: BorderRadius.circular(21),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.account_balance_wallet_outlined,
+                  color: Colors.white70, size: 17),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('TOTAL SALDO',
+                  style: TextStyle(color: Colors.white70, fontSize: 11,
+                      fontWeight: FontWeight.w700, letterSpacing: 1.0))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text('Semua rekening',
+                    style: TextStyle(color: Colors.white, fontSize: 10,
+                        fontWeight: FontWeight.w600)),
+              ),
+            ]),
+            const SizedBox(height: 17),
+            StreamBuilder<int>(
+              stream: database.watchTotalBalance(),
+              builder: (context, total) => SizedBox(
+                width: double.infinity,
+                child: FittedBox(
+                  alignment: Alignment.centerLeft,
+                  fit: BoxFit.scaleDown,
+                  child: _AnimatedMoney(total.data ?? 0, animate: total.hasData,
+                    style: const TextStyle(color: Colors.white, fontSize: 31,
+                      fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 7),
+            const Text('Ringkasan seluruh saldo aktif',
+                style: TextStyle(color: Colors.white70, fontSize: 11)),
+          ],
         ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 20),
       Row(children: [
-        Expanded(child: Text('Rekening', style: Theme.of(context).textTheme.titleMedium)),
+        Expanded(child: Text('Rekening', style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w800, letterSpacing: -0.3))),
         TextButton(
           onPressed: () => _showAllAccounts(context, database),
           child: const Text('Lihat semua'),
