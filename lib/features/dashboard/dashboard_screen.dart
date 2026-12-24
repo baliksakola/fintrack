@@ -106,7 +106,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   void _onPrivacyChanged() => setState(() {});
 
-  static const _titles = ['Beranda', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya'];
+  static const _titles = ['Beranda', 'Transaksi', 'Rencana', 'Kalender', 'Lainnya'];
 
   static String _greeting(int hour) {
     if (hour >= 4 && hour < 11) return 'Selamat pagi';
@@ -151,19 +151,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
+              padding: const EdgeInsets.fromLTRB(20, 13, 16, 13),
               color: Theme.of(context).scaffoldBackgroundColor,
               child: Row(children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.11),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(Icons.account_balance_wallet_rounded,
+                    color: Theme.of(context).colorScheme.primary, size: 23),
+                ),
+                const SizedBox(width: 12),
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_greeting(DateTime.now().hour), style: TextStyle(fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                    const SizedBox(height: 3),
+                    Text(_greeting(DateTime.now().hour), style: TextStyle(fontSize: 11,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 2),
                     Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
                       maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 20,
-                        fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 18,
+                        fontWeight: FontWeight.w800, letterSpacing: -0.5)),
                   ],
                 )),
                 if (_selectedIndex == 0) ...[
@@ -175,11 +187,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         ? 'Tampilkan saldo'
                         : 'Sembunyikan saldo',
                     onTap: AppPreferences.toggleHideBalance),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 7),
                 ],
                 _HeaderActionButton(icon: Icons.add_card_rounded, tooltip: 'Tambah rekening',
                   onTap: () => _showAccountDialog(context, db)),
-                const SizedBox(width: 8),
+                const SizedBox(width: 7),
                 _HeaderActionButton(icon: Icons.tune_rounded, tooltip: 'Pengaturan dan lainnya',
                   onTap: () => setState(() => _selectedIndex = 4)),
               ]),
@@ -246,9 +258,10 @@ class _HeaderActionButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
-    color: Theme.of(context).colorScheme.primary, shape: const CircleBorder(),
+    color: Theme.of(context).colorScheme.surface,
+    shape: CircleBorder(side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
     child: InkWell(customBorder: const CircleBorder(), onTap: onTap,
-      child: SizedBox(width: 44, height: 44,
-        child: Icon(icon, color: Theme.of(context).colorScheme.onPrimary, size: 22))),
+      child: SizedBox(width: 40, height: 40,
+        child: Icon(icon, color: Theme.of(context).colorScheme.onSurface, size: 20))),
   ));
 }
