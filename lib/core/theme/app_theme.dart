@@ -1,46 +1,68 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tema FinTrack: krem gading, hijau zamrud, sedikit emas, angka berhuruf serif.
+/// Satu pilihan tema tampilan: susunan beranda, warna bawaan, dan bentuk kartu.
+class AppStyle {
+  const AppStyle(this.name, this.description, this.accent, this.background,
+      {required this.radius, required this.outlined});
+  final String name;
+  final String description;
+  final Color accent;
+  final Color background;
+  final double radius;
+  final bool outlined;
+}
+
+/// Tema FinTrack: bersih dan profesional, dengan beberapa pilihan tampilan.
 abstract final class AppTheme {
-  static const ink = Color(0xFF1F2A24);
-  static const muted = Color(0xFF6B665B);
-  static const cream = Color(0xFFF4EDDF);
-  static const ivory = Color(0xFFFFFCF5);
-  static const line = Color(0x2E1F6B52);
-  static const gold = Color(0xFFA67C2E);
-  static const emerald = Color(0xFF1F6B52);
-  static const serif = 'CormorantGaramond';
+  static const ink = Color(0xFF14213D);
+  static const muted = Color(0xFF66708A);
+  static const line = Color(0x1F14213D);
+  static const amber = Color(0xFFD97706);
+  static const blue = Color(0xFF1455C0);
+  static const income = Color(0xFF0F7A43);
+  static const expense = Color(0xFFB4232F);
 
-  /// Huruf serif untuk judul dan nominal besar.
-  static TextStyle display(double size, {Color color = ink}) => TextStyle(
-      fontFamily: serif, fontSize: size, fontWeight: FontWeight.w700, color: color, height: 1.1);
-
-  /// Latar sorotan (layar PIN dan kartu penting). Teksnya putih.
-  static LinearGradient get cardGradient =>
-      LinearGradient(colors: [seed, Color.lerp(seed, Colors.black, 0.45)!]);
-
-  /// Pilihan warna aksen; indeks pertama adalah warna bawaan.
-  static const palette = <(String, Color)>[
-    ('Zamrud', emerald),
-    ('Biru laut', Color(0xFF1F4E79)),
-    ('Anggur', Color(0xFF7A2E4A)),
-    ('Ungu', Color(0xFF5B3A8C)),
-    ('Tembaga', Color(0xFF9A4F24)),
-    ('Emas tua', Color(0xFF7A5B1E)),
+  static const styles = <AppStyle>[
+    AppStyle('Profesional', 'Seperti aplikasi bank, semua menu di beranda.', blue,
+        Color(0xFFF7F9FC), radius: 18, outlined: false),
+    AppStyle('Putih bersih', 'Sederhana, fokus ke saldo dan rekening.', Color(0xFF12804F),
+        Colors.white, radius: 12, outlined: true),
+    AppStyle('Kartu ringkas', 'Anggaran dan tabungan terlihat sekaligus.', Color(0xFF4B3FBF),
+        Color(0xFFF0F1F6), radius: 18, outlined: false),
   ];
 
+  /// Indeks tema yang sedang dipakai.
+  static int style = 0;
+  static AppStyle get current => styles[style.clamp(0, styles.length - 1)];
+
+  /// Huruf tebal untuk judul dan nominal besar.
+  static TextStyle display(double size, {Color color = ink}) => TextStyle(
+      fontSize: size, fontWeight: FontWeight.w800, color: color, height: 1.2);
+
+  /// Latar sorotan (kartu penting). Teksnya putih.
+  static LinearGradient get cardGradient =>
+      LinearGradient(colors: [seed, Color.lerp(seed, Colors.black, 0.4)!]);
+
+  /// Pilihan warna aksen; indeks pertama mengikuti warna bawaan tema.
+  static List<(String, Color)> get palette => [
+        ('Bawaan tema', current.accent),
+        ('Biru laut', const Color(0xFF1F4E79)),
+        ('Merah anggur', const Color(0xFF8A2846)),
+        ('Ungu', const Color(0xFF5B3A8C)),
+        ('Hijau tosca', const Color(0xFF0F766E)),
+        ('Tembaga', const Color(0xFF9A4F24)),
+      ];
+
   /// Warna tema yang sedang dipakai.
-  static Color seed = emerald;
-  static const income = Color(0xFF2F7D4F);
-  static const expense = Color(0xFFA83E2F);
+  static Color seed = blue;
 
   static ThemeData light(Color seed) => _build(seed);
   static ThemeData dark(Color seed) => _build(seed);
 
   static ThemeData _build(Color seed) {
     const brightness = Brightness.light;
-    const surface = ivory;
-    const background = cream;
+    const surface = Colors.white;
+    final background = current.background;
     const outline = line;
     final primary = seed;
     final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness)
@@ -79,13 +101,14 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: current.outlined ? 0 : 1,
+        shadowColor: ink.withValues(alpha: 0.35),
         color: surface,
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: 10),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(22)),
-          side: BorderSide(color: outline),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(current.radius),
+          side: current.outlined ? const BorderSide(color: outline) : BorderSide.none,
         ),
       ),
       dialogTheme: DialogThemeData(

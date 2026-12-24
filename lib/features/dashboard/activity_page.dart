@@ -217,7 +217,7 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
           width: 11,
           height: 11,
           decoration: BoxDecoration(
-            color: AppTheme.ivory,
+            color: Colors.white,
             shape: BoxShape.circle,
             border: Border.all(color: primary, width: 2),
           ),

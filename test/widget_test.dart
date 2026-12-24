@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fintrack/core/database/app_database.dart';
+import 'package:fintrack/core/privacy/app_preferences.dart';
+import 'package:fintrack/core/theme/app_theme.dart';
 import 'package:fintrack/features/dashboard/dashboard_screen.dart';
 
 /// Lepas widget lebih dulu agar langganan stream Drift selesai sebelum
@@ -39,7 +41,7 @@ void main() {
     expect(find.text('FinTrack Paday'), findsOneWidget);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.text('Rekening'), findsOneWidget);
-    expect(find.text('+ Catat'), findsOneWidget);
+    expect(find.byTooltip('Catat'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _disposeDashboard(tester, db);
@@ -70,7 +72,7 @@ void main() {
     expect(find.text('FinTrack Paday'), findsOneWidget);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.text('Rekening'), findsOneWidget);
-    expect(find.text('+ Catat'), findsOneWidget);
+    expect(find.byTooltip('Catat'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _disposeDashboard(tester, db);
@@ -145,28 +147,36 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Ringkasan'), findsOneWidget);
+    expect(find.text('Beranda'), findsOneWidget);
     expect(find.text('Home'), findsNothing);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.text('Rekening'), findsOneWidget);
-    expect(find.text('+ Catat'), findsOneWidget);
+    expect(find.byTooltip('Catat'), findsOneWidget);
     expect(find.text('Prediksi kondisi keuangan'), findsNothing);
-    expect(find.text('Arsip'), findsOneWidget);
+    // Menu beranda dan menu bawah.
+    expect(find.text('Rencana'), findsNWidgets(2));
+    expect(find.text('Lainnya'), findsNWidgets(2));
 
-    for (final (tile, title) in [
-      ('Jejak', 'Jejak'),
-      ('Rencana', 'Rencana'),
-      ('Kalender', 'Kalender Keuangan'),
-    ]) {
-      await tester.tap(find.text('Arsip').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(tile));
-      await tester.pumpAndSettle();
-      expect(find.text(title), findsOneWidget);
-      await tester.tap(find.byTooltip('Tutup'));
-      await tester.pumpAndSettle();
-      expect(find.text('FinTrack Paday'), findsOneWidget);
-    }
+    await tester.tap(find.text('Aktivitas').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Aktivitas'), findsNWidgets(2));
+
+    await tester.tap(find.text('Rencana').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Rencana'), findsNWidgets(2));
+
+    await tester.tap(find.text('Lainnya').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Lainnya'), findsNWidgets(2));
+
+    await tester.tap(find.text('Beranda'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kalender'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kalender Keuangan'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tutup'));
+    await tester.pumpAndSettle();
+    expect(find.text('FinTrack Paday'), findsOneWidget);
 
     await _disposeDashboard(tester, db);
   });
@@ -190,9 +200,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Arsip'));
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.text('Jejak'));
+    await tester.tap(find.text('Aktivitas').last);
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('Hari ini'), findsOneWidget);
@@ -250,7 +258,7 @@ void main() {
     await tester.tap(find.text('Batal'));
     await tester.pump(const Duration(milliseconds: 600));
 
-    await tester.tap(find.text('+ Catat'));
+    await tester.tap(find.byTooltip('Catat'));
     await settleDatabase();
     expect(find.text('Catatan baru'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -330,9 +338,7 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Rp 500'), findsOneWidget);
 
-    await tester.tap(find.text('Arsip'));
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.text('Rencana'));
+    await tester.tap(find.text('Rencana').last);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Per pinjaman'));
     await tester.pump(const Duration(milliseconds: 600));
@@ -342,5 +348,40 @@ void main() {
 
     await _disposeDashboard(tester, db);
   });
+
+  testWidgets('every theme style fits a compact phone', (tester) async {
+    await initializeDateFormatting('id_ID');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(() {
+      AppTheme.style = 0;
+      AppPreferences.themeStyle.value = 0;
+    });
+
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.addAccount('Aktif', 'Bank', 1400);
+    for (var i = 0; i < AppTheme.styles.length; i++) {
+      AppTheme.style = i;
+      AppPreferences.themeStyle.value = i;
+      await tester.pumpWidget(
+        ProviderScope(
+          key: ValueKey(i),
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: MaterialApp(
+            theme: AppTheme.light(AppTheme.styles[i].accent),
+            home: const DashboardScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Total saldo'), findsOneWidget, reason: AppTheme.styles[i].name);
+      expect(tester.takeException(), isNull, reason: AppTheme.styles[i].name);
+    }
+
+    await _disposeDashboard(tester, db);
+  });
+
 }
 

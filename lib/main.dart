@@ -50,9 +50,12 @@ class FinTrackApp extends StatelessWidget {
   const FinTrackApp({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-    valueListenable: AppPreferences.themeColor,
-    builder: (context, index, _) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge(
+        [AppPreferences.themeColor, AppPreferences.themeStyle]),
+    builder: (context, _) {
+      AppTheme.style = AppPreferences.themeStyle.value;
+      final index = AppPreferences.themeColor.value;
       final palette = AppTheme.palette;
       AppTheme.seed = palette[index.clamp(0, palette.length - 1)].$2;
       return MaterialApp(

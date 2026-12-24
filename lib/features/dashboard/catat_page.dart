@@ -1,6 +1,7 @@
 part of 'dashboard_screen.dart';
 
-Future<void> _openCatat(BuildContext context, AppDatabase db) async {
+Future<void> _openCatat(BuildContext context, AppDatabase db,
+    {String type = 'expense'}) async {
   final accounts = await db.watchAccounts().first;
   final expense = await _categoriesFor(db, 'expense');
   final income = await _categoriesFor(db, 'income');
@@ -12,7 +13,8 @@ Future<void> _openCatat(BuildContext context, AppDatabase db) async {
   }
   await Navigator.of(context).push(MaterialPageRoute<void>(
     builder: (_) => _CatatPage(
-        database: db, accounts: accounts, expense: expense, income: income),
+        database: db, accounts: accounts, expense: expense, income: income,
+        initialType: type),
   ));
 }
 
@@ -23,7 +25,9 @@ class _CatatPage extends StatefulWidget {
     required this.accounts,
     required this.expense,
     required this.income,
+    required this.initialType,
   });
+  final String initialType;
   final AppDatabase database;
   final List<Account> accounts;
   final List<String> expense;
@@ -37,9 +41,10 @@ class _CatatPageState extends State<_CatatPage> {
   static const _keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'];
 
   final _note = TextEditingController();
-  String _type = 'expense';
+  late String _type = widget.initialType;
   String _digits = '';
-  late String _category = widget.expense.first;
+  late String _category =
+      (widget.initialType == 'income' ? widget.income : widget.expense).first;
   late String _fromId = widget.accounts
       .firstWhere((a) => a.type == 'Tunai', orElse: () => widget.accounts.first)
       .id;

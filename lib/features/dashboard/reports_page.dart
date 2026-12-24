@@ -437,7 +437,7 @@ class _CategoryDonut extends StatelessWidget {
       const Color(0xFFB98F6E),
       const Color(0xFF6F829B),
       const Color(0xFF7E9C8A),
-      AppTheme.gold,
+      AppTheme.amber,
       const Color(0xFF6B6660),
     ];
     return Column(children: [

@@ -1,50 +1,114 @@
 part of 'dashboard_screen.dart';
 
 class _OverviewPage extends StatelessWidget {
-  const _OverviewPage({required this.database});
+  const _OverviewPage({required this.database, required this.onOpen});
   final AppDatabase database;
+  final ValueChanged<int> onOpen;
 
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+  Widget _totalBalance({Color color = AppTheme.ink, double size = 32}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text('Total saldo', style: TextStyle(fontSize: 13, color: AppTheme.muted)),
+      Text('Total saldo', style: TextStyle(fontSize: 13, color: color.withValues(alpha: 0.7))),
       StreamBuilder<int>(
         stream: database.watchTotalBalance(),
-        builder: (context, total) => SizedBox(
-          width: double.infinity,
-          child: FittedBox(
-            alignment: Alignment.centerLeft,
-            fit: BoxFit.scaleDown,
-            child: _AnimatedMoney(total.data ?? 0,
-                animate: total.hasData, style: AppTheme.display(46)),
-          ),
+        builder: (context, total) => FittedBox(
+          alignment: Alignment.centerLeft,
+          fit: BoxFit.scaleDown,
+          child: _AnimatedMoney(total.data ?? 0,
+              animate: total.hasData, style: AppTheme.display(size, color: color)),
         ),
       ),
-      _BalanceTrend(database: database),
-      const SizedBox(height: 4),
-      _MonthSummary(database: database),
-      Row(children: [
-        Expanded(child: Text('Rekening', style: AppTheme.display(22))),
-        TextButton(
-          onPressed: () => _showAllAccounts(context, database),
-          child: const Text('Lihat semua'),
-        ),
-      ]),
-      _AccountList(database: database),
-      _ArchivedAccounts(database: database),
-      const SizedBox(height: 8),
-      _UpcomingAndRecent(database: database),
-      _BackupReminder(database: database),
-      const _SideloadReminder(),
     ],
   );
+
+  static Widget _padded(Widget child) =>
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: child);
+
+  Widget _accountsHeader(BuildContext context, String title) => Row(children: [
+    Expanded(child: Text(title, style: AppTheme.display(16))),
+    TextButton(
+      onPressed: () => _showAllAccounts(context, database),
+      child: const Text('Lihat semua'),
+    ),
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final top = switch (AppTheme.style) {
+      1 => <Widget>[
+        _padded(_totalBalance(size: 40)),
+        const SizedBox(height: 12),
+        _padded(Row(children: [
+          Expanded(child: FilledButton(
+              onPressed: () => _openCatat(context, database),
+              child: const Text('Catat'))),
+          const SizedBox(width: 10),
+          Expanded(child: OutlinedButton(
+              onPressed: () => _openCatat(context, database, type: 'transfer'),
+              child: const Text('Transfer'))),
+        ])),
+        const SizedBox(height: 14),
+        _padded(_MonthSummary(database: database)),
+        _padded(_accountsHeader(context, 'Rekening')),
+      ],
+      2 => <Widget>[
+        const SizedBox(height: 4),
+        _padded(Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: AppTheme.cardGradient,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: _totalBalance(color: Colors.white),
+        )),
+        _padded(_MonthSummary(database: database)),
+        _padded(_SummaryTiles(database: database)),
+        _padded(_accountsHeader(context, 'Rekening')),
+      ],
+      _ => <Widget>[
+        Stack(children: [
+          Positioned(left: 0, right: 0, top: 0, height: 56, child: ColoredBox(color: primary)),
+          _padded(_MonthSummary(database: database, header: _totalBalance())),
+        ]),
+        _padded(_MenuGrid(items: [
+          (Icons.south_west_rounded, 'Masuk',
+              () => _openCatat(context, database, type: 'income')),
+          (Icons.north_east_rounded, 'Keluar', () => _openCatat(context, database)),
+          (Icons.swap_horiz_rounded, 'Transfer',
+              () => _openCatat(context, database, type: 'transfer')),
+          (Icons.bar_chart_rounded, 'Laporan', () => _openReports(context, database)),
+          (Icons.event_note_outlined, 'Rencana', () => onOpen(2)),
+          (Icons.calendar_month_outlined, 'Kalender', () => onOpen(3)),
+          (Icons.account_balance_wallet_outlined, 'Rekening',
+              () => _showAllAccounts(context, database)),
+          (Icons.more_horiz_rounded, 'Lainnya', () => onOpen(4)),
+        ])),
+        const SizedBox(height: 8),
+        _padded(_accountsHeader(context, 'Rekening saya')),
+      ],
+    };
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        ...top,
+        _padded(_AccountList(database: database)),
+        _padded(_ArchivedAccounts(database: database)),
+        const SizedBox(height: 8),
+        _padded(_UpcomingAndRecent(database: database)),
+        _padded(_BackupReminder(database: database)),
+        _padded(const _SideloadReminder()),
+      ],
+    );
+  }
 }
 
 /// Pemasukan dan pengeluaran bulan ini.
 class _MonthSummary extends StatelessWidget {
-  const _MonthSummary({required this.database});
+  const _MonthSummary({required this.database, this.header});
   final AppDatabase database;
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) => _ActiveTransactions(
@@ -62,10 +126,11 @@ class _MonthSummary extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
           FittedBox(fit: BoxFit.scaleDown,
-              child: Text(_money(value), style: AppTheme.display(24, color: color))),
+              child: Text(_money(value), style: AppTheme.display(18, color: color))),
         ]),
       );
       return _HomeCard(key: const Key('balance-card'), children: [
+        if (header != null) ...[header!, const Divider(height: 18)],
         Row(children: [
           total('Masuk bulan ini', income, AppTheme.income),
           const SizedBox(width: 10),
@@ -226,7 +291,7 @@ class _AccountList extends StatelessWidget {
                   Text(account.type, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
                 ])),
                 const SizedBox(width: 8),
-                _AnimatedMoney(balance, style: AppTheme.display(21)),
+                _AnimatedMoney(balance, style: AppTheme.display(16)),
               ]),
             ),
           ),

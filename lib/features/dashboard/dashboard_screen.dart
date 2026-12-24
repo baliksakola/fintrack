@@ -26,7 +26,7 @@ import '../../core/theme/app_theme.dart';
 part 'activity_page.dart';
 part 'bills_section.dart';
 part 'catat_page.dart';
-part 'elegant.dart';
+part 'styles.dart';
 part 'budget_section.dart';
 part 'calendar_page.dart';
 part 'common.dart';
@@ -96,6 +96,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.initState();
     AppPreferences.hideBalance.addListener(_onPrivacyChanged);
     AppPreferences.showDecimals.addListener(_onPrivacyChanged);
+    AppPreferences.themeStyle.addListener(_onPrivacyChanged);
     AppPreferences.load();
   }
 
@@ -103,6 +104,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void dispose() {
     AppPreferences.hideBalance.removeListener(_onPrivacyChanged);
     AppPreferences.showDecimals.removeListener(_onPrivacyChanged);
+    AppPreferences.themeStyle.removeListener(_onPrivacyChanged);
     super.dispose();
   }
 
@@ -110,18 +112,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   void _go(int index) => setState(() => _selectedIndex = index);
 
-  static const _titles = ['FinTrack Paday', 'Jejak', 'Rencana', 'Kalender Keuangan', 'Arsip'];
+  static const _titles = ['FinTrack Paday', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya'];
+
+  static String _greeting(int hour) {
+    if (hour >= 4 && hour < 11) return 'Selamat pagi';
+    if (hour >= 11 && hour < 15) return 'Selamat siang';
+    if (hour >= 15 && hour < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  }
 
   @override
   Widget build(BuildContext context) {
     final db = ref.watch(databaseProvider);
     final pages = [
-      _OverviewPage(database: db),
+      _OverviewPage(database: db, onOpen: _go),
       _ActivityPage(database: db),
       _PlanningPage(database: db),
       _CalendarPage(database: db),
       _MorePage(database: db, onOpen: _go),
     ];
+
+    final primary = Theme.of(context).colorScheme.primary;
+    // Tema Profesional memberi kepala halaman berwarna pada beranda.
+    final banner = AppTheme.style == 0 && _selectedIndex == 0;
+    final headerText = banner ? Colors.white : AppTheme.ink;
+    final headerAccent = banner ? Colors.white : primary;
 
     return PopScope(
       canPop: false,
@@ -147,24 +162,32 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ));
       },
       child: Scaffold(
-      body: SafeArea(
+      body: ColoredBox(
+        color: banner ? primary : Theme.of(context).scaffoldBackgroundColor,
+        child: SafeArea(
         bottom: false,
+        child: ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: Column(
           children: [
-            Padding(
+            Container(
+              color: banner ? primary : null,
               padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
               child: Row(children: [
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(DateFormat('EEEE, d MMMM', 'id_ID').format(DateTime.now()),
-                        style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+                    Text(_greeting(DateTime.now().hour),
+                        style: TextStyle(fontSize: 12,
+                            color: headerText.withValues(alpha: 0.75))),
                     FittedBox(fit: BoxFit.scaleDown, child: Text(
-                        _titles[_selectedIndex], maxLines: 1, style: AppTheme.display(27))),
+                        _titles[_selectedIndex], maxLines: 1,
+                        style: AppTheme.display(20, color: headerText))),
                   ],
                 )),
                 if (_selectedIndex == 0) ...[
                   _HeaderActionButton(
+                    color: headerAccent,
                     icon: AppPreferences.hideBalance.value
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
@@ -173,11 +196,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         : 'Sembunyikan saldo',
                     onTap: AppPreferences.toggleHideBalance),
                   const SizedBox(width: 8),
-                  _HeaderActionButton(icon: Icons.add_card_outlined, tooltip: 'Tambah rekening',
+                  _HeaderActionButton(color: headerAccent,
+                    icon: Icons.add_card_outlined, tooltip: 'Tambah rekening',
                     onTap: () => _showAccountDialog(context, db)),
-                ] else
-                  _HeaderActionButton(icon: Icons.close_rounded, tooltip: 'Tutup',
-                    onTap: () => _go(0)),
+                ] else if (_selectedIndex == 3)
+                  _HeaderActionButton(color: headerAccent,
+                    icon: Icons.close_rounded, tooltip: 'Tutup',
+                    onTap: () => _go(0))
+                else
+                  const SizedBox(height: 48),
               ]),
             ),
             Expanded(
@@ -192,11 +219,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: _PillBar(
+      ),
+      ),
+      bottomNavigationBar: _BottomBar(
         selected: _selectedIndex,
-        onHome: () => _go(0),
+        onSelect: _go,
         onCatat: () => _openCatat(context, db),
-        onArchive: () => _go(4),
       ),
       ),
     );
@@ -204,7 +232,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 }
 
 class _HeaderActionButton extends StatelessWidget {
-  const _HeaderActionButton({required this.icon, required this.tooltip, required this.onTap});
+  const _HeaderActionButton({required this.icon, required this.tooltip, required this.onTap, this.color});
+  final Color? color;
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
@@ -214,8 +243,8 @@ class _HeaderActionButton extends StatelessWidget {
     onPressed: onTap,
     style: IconButton.styleFrom(
       minimumSize: const Size(44, 44),
-      side: const BorderSide(color: AppTheme.line),
-      foregroundColor: Theme.of(context).colorScheme.primary,
+      side: BorderSide(color: (color ?? AppTheme.ink).withValues(alpha: 0.2)),
+      foregroundColor: color ?? Theme.of(context).colorScheme.primary,
     ),
     icon: Icon(icon, size: 21),
   );
