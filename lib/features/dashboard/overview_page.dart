@@ -8,6 +8,9 @@ class _OverviewPage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
     children: [
+      _Pop(child: _Block(
+        color: AppTheme.coin,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Total saldo', style: TextStyle(fontSize: 13)),
       StreamBuilder<int>(
         stream: database.watchTotalBalance(),
@@ -17,10 +20,13 @@ class _OverviewPage extends StatelessWidget {
             alignment: Alignment.centerLeft,
             fit: BoxFit.scaleDown,
             child: _AnimatedMoney(total.data ?? 0, animate: total.hasData, style: const TextStyle(
-              fontSize: 33, fontWeight: FontWeight.w800, color: AppTheme.coin)),
+              fontSize: 33, fontWeight: FontWeight.w800, color: AppTheme.ink)),
           ),
         ),
       ),
+        ]),
+      )),
+      const _BlockHero(),
       const SizedBox(height: 10),
       Row(children: [
         Expanded(child: Text('Rekening', style: Theme.of(context).textTheme.titleMedium)),
@@ -33,10 +39,10 @@ class _OverviewPage extends StatelessWidget {
       _ArchivedAccounts(database: database),
       const SizedBox(height: 14),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: _QuickAction(icon: Icons.south_west_rounded, label: 'Masuk', onTap: () => _showTransactionDialog(context, database, 'income'))),
-        Expanded(child: _QuickAction(icon: Icons.north_east_rounded, label: 'Keluar', onTap: () => _showTransactionDialog(context, database, 'expense'))),
-        Expanded(child: _QuickAction(icon: Icons.swap_horiz_rounded, label: 'Transfer', onTap: () => _showTransferDialog(context, database))),
-        Expanded(child: _QuickAction(icon: Icons.bar_chart_rounded, label: 'Laporan', onTap: () => _openReports(context, database))),
+        Expanded(child: _QuickAction(icon: Icons.south_west_rounded, label: 'Masuk', color: const Color(0xFF15803D), onTap: () => _showTransactionDialog(context, database, 'income'))),
+        Expanded(child: _QuickAction(icon: Icons.north_east_rounded, label: 'Keluar', color: AppTheme.expense, onTap: () => _showTransactionDialog(context, database, 'expense'))),
+        Expanded(child: _QuickAction(icon: Icons.swap_horiz_rounded, label: 'Transfer', color: AppTheme.blue, onTap: () => _showTransferDialog(context, database))),
+        Expanded(child: _QuickAction(icon: Icons.bar_chart_rounded, label: 'Laporan', color: AppTheme.xp, onTap: () => _openReports(context, database))),
       ]),
       const SizedBox(height: 14),
       _StatusBars(database: database),
@@ -247,7 +253,8 @@ class _AccountCards extends StatelessWidget {
             return SizedBox(
               width: 224,
               child: Material(
-                borderRadius: BorderRadius.zero,
+                borderRadius: BorderRadius.circular(12),
+                elevation: 4,
                 clipBehavior: Clip.antiAlias,
                 child: Ink(
                   decoration: BoxDecoration(gradient: LinearGradient(
@@ -910,16 +917,17 @@ class _QuickAction extends StatelessWidget {
   const _QuickAction({
     required this.icon,
     required this.label,
+    required this.color,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
@@ -930,9 +938,11 @@ class _QuickAction extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: primary,
+              color: color,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: const [BoxShadow(color: Colors.black38, offset: Offset(0, 4))],
             ),
-            child: Icon(icon, size: 22, color: Theme.of(context).colorScheme.onPrimary),
+            child: Icon(icon, size: 22, color: Colors.white),
           ),
           const SizedBox(height: 6),
           Text(
@@ -1114,24 +1124,32 @@ class _GameBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = ratio.clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+    return _Block(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Text(label,
-              style: const TextStyle(fontWeight: FontWeight.w700))),
+              style: const TextStyle(fontWeight: FontWeight.w800))),
           Text('${(value * 100).round()}%',
-              style: const TextStyle(fontWeight: FontWeight.w700)),
+              style: const TextStyle(fontWeight: FontWeight.w800)),
         ]),
-        const SizedBox(height: 4),
-        Container(
-          height: 18,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 2)),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: value,
-            child: ColoredBox(color: color),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            height: 16,
+            child: ColoredBox(
+              color: AppTheme.ink,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: value),
+                duration: _motion(context, 900),
+                curve: Curves.easeOutBack,
+                builder: (context, width, _) => FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: width.clamp(0.0, 1.0),
+                  child: ColoredBox(color: color),
+                ),
+              ),
+            ),
           ),
         ),
       ]),

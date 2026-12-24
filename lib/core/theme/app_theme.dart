@@ -1,64 +1,62 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tema FinTrack: gaya permainan lawas, gelap, bergaris tegas, tanpa sudut bulat.
+/// Tema FinTrack: dunia balok, cerah, tombol dan kartu seperti balok mainan.
 abstract final class AppTheme {
-  static const navy = Color(0xFF10102A);
-  static const panel = Color(0xFF1B1B3D);
-  static const coin = Color(0xFFFFE14D);
-  static const danger = Color(0xFFFF4D6D);
-  static const energy = Color(0xFF3DDC97);
-  static const xp = Color(0xFF4DB8FF);
+  static const ink = Color(0xFF1B1B1F);
+  static const sky = Color(0xFFCDEBFF);
+  static const coin = Color(0xFFFFD21E);
+  static const grass = Color(0xFF3FBF4A);
+  static const danger = Color(0xFFE5484D);
+  static const xp = Color(0xFF7C3AED);
+  static const blue = Color(0xFF1A52C4);
 
-  /// Latar sorotan, dipakai di semua halaman.
-  static LinearGradient get cardGradient =>
-      const LinearGradient(colors: [panel, navy]);
-  static const blue = coin;
+  /// Latar sorotan, dipakai di semua halaman. Teksnya putih.
+  static LinearGradient get cardGradient => LinearGradient(colors: [seed, ink]);
 
   /// Pilihan warna aksen; indeks pertama adalah warna bawaan.
   static const palette = <(String, Color)>[
-    ('Kuning koin', coin),
-    ('Merah muda', Color(0xFFFF7AC6)),
-    ('Biru', xp),
-    ('Hijau tosca', Color(0xFF2EE6D6)),
-    ('Hijau', energy),
-    ('Oranye', Color(0xFFFF9F1C)),
+    ('Biru balok', blue),
+    ('Merah muda', Color(0xFFBE185D)),
+    ('Ungu', Color(0xFF6D28D9)),
+    ('Hijau tosca', Color(0xFF0F766E)),
+    ('Hijau', Color(0xFF15803D)),
+    ('Oranye', Color(0xFFB45309)),
   ];
 
   /// Warna tema yang sedang dipakai.
   static Color seed = blue;
-  static const income = energy;
-  static const expense = danger;
+  static const income = Color(0xFF0B6B2E);
+  static const expense = Color(0xFFB4172F);
 
   static ThemeData light(Color seed) => _build(seed);
   static ThemeData dark(Color seed) => _build(seed);
 
   static ThemeData _build(Color seed) {
-    const brightness = Brightness.dark;
-    const surface = panel;
-    const background = navy;
-    const outline = Color(0xFF8C8CC0);
+    const brightness = Brightness.light;
+    const surface = Colors.white;
+    const background = sky;
+    const outline = Color(0xFF9DB7CC);
     final primary = seed;
     final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness)
         .copyWith(
       primary: primary,
-      onPrimary: navy,
+      onPrimary: Colors.white,
       surface: surface,
-      onSurface: Colors.white,
+      onSurface: ink,
       outlineVariant: outline,
     );
     RoundedRectangleBorder rounded(double radius) =>
-        RoundedRectangleBorder(borderRadius: BorderRadius.zero);
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
     OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: color, width: width),
         );
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      fontFamily: 'monospace',
-      fontFamilyFallback: const ['Courier'],
+      fontFamily: 'PlusJakartaSans',
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       dividerTheme: DividerThemeData(space: 1, thickness: 1, color: outline),
@@ -75,12 +73,13 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: 4,
+        shadowColor: Colors.black54,
         color: surface,
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: 8),
         shape: const RoundedRectangleBorder(
-          side: BorderSide(color: outline, width: 2),
+          borderRadius: BorderRadius.all(Radius.circular(12)),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -92,7 +91,9 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
-          shape: rounded(12),
+          elevation: 4,
+          shadowColor: Colors.black,
+          shape: rounded(10),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -118,11 +119,11 @@ abstract final class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primary,
-        foregroundColor: navy,
-        shape: const RoundedRectangleBorder(),
+        foregroundColor: Colors.white,
+        shape: rounded(12),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        indicatorShape: const RoundedRectangleBorder(),
+        indicatorShape: rounded(10),
         height: 70,
         elevation: 0,
         backgroundColor: surface,

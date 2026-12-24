@@ -25,6 +25,7 @@ import '../../core/theme/app_theme.dart';
 
 part 'activity_page.dart';
 part 'bills_section.dart';
+part 'blocks.dart';
 part 'budget_section.dart';
 part 'calendar_page.dart';
 part 'common.dart';
@@ -204,7 +205,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               child: const Icon(Icons.add_rounded),
             )
           : null,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        const _Grass(),
+        NavigationBar(
             selectedIndex: _selectedIndex,
             onDestinationSelected: (index) => setState(() => _selectedIndex = index),
             destinations: const [
@@ -235,6 +238,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             ],
       ),
+      ]),
       ),
     );
   }
@@ -247,7 +251,8 @@ class _HeaderActionButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
-    color: Theme.of(context).colorScheme.primary, shape: const RoundedRectangleBorder(),
+    color: Theme.of(context).colorScheme.primary, elevation: 3,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     child: InkWell(onTap: onTap,
       child: SizedBox(width: 44, height: 44,
         child: Icon(icon, color: Theme.of(context).colorScheme.onPrimary, size: 22))),

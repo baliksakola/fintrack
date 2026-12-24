@@ -85,7 +85,7 @@ class _PinLockViewState extends State<PinLockView> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF1B1B3D), Color(0xFF10102A)],
+            colors: [Color(0xFF1A52C4), Color(0xFF12306E)],
           ),
         ),
         child: SafeArea(
@@ -99,9 +99,9 @@ class _PinLockViewState extends State<PinLockView> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                       color: const Color(0xFFFFE14D),
-                      borderRadius: BorderRadius.zero),
+                      borderRadius: BorderRadius.circular(14)),
                   child: const Icon(Icons.account_balance_wallet_rounded,
-                      color: Color(0xFF10102A), size: 38),
+                      color: Color(0xFF1B1B1F), size: 38),
                 ),
                 const SizedBox(height: 16),
                 const Text('FinTrack Paday',
