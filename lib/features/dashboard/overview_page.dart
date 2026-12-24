@@ -8,9 +8,12 @@ class _OverviewPage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
     children: [
+      // Ringkas: kartu pemasukan dan pengeluaran harus tetap terlihat di bawahnya.
       _Pop(child: _Block(
         color: AppTheme.coin,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Total saldo', style: TextStyle(fontSize: 13)),
       StreamBuilder<int>(
         stream: database.watchTotalBalance(),
@@ -24,10 +27,10 @@ class _OverviewPage extends StatelessWidget {
           ),
         ),
       ),
+          ])),
+          const _BlockHero(),
         ]),
       )),
-      const _BlockHero(),
-      const SizedBox(height: 10),
       Row(children: [
         Expanded(child: Text('Rekening', style: Theme.of(context).textTheme.titleMedium)),
         TextButton(
@@ -37,14 +40,14 @@ class _OverviewPage extends StatelessWidget {
       ]),
       _AccountCards(database: database),
       _ArchivedAccounts(database: database),
-      const SizedBox(height: 14),
+      const SizedBox(height: 8),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: _QuickAction(icon: Icons.south_west_rounded, label: 'Masuk', color: const Color(0xFF15803D), onTap: () => _showTransactionDialog(context, database, 'income'))),
         Expanded(child: _QuickAction(icon: Icons.north_east_rounded, label: 'Keluar', color: AppTheme.expense, onTap: () => _showTransactionDialog(context, database, 'expense'))),
         Expanded(child: _QuickAction(icon: Icons.swap_horiz_rounded, label: 'Transfer', color: AppTheme.blue, onTap: () => _showTransferDialog(context, database))),
         Expanded(child: _QuickAction(icon: Icons.bar_chart_rounded, label: 'Laporan', color: AppTheme.xp, onTap: () => _openReports(context, database))),
       ]),
-      const SizedBox(height: 14),
+      const SizedBox(height: 8),
       _StatusBars(database: database),
       _MonthSummary(database: database),
       _BackupReminder(database: database),

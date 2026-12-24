@@ -9,14 +9,19 @@ Duration _blockMotion(BuildContext context, int ms) =>
 
 /// Panel tebal dengan bayangan padat di bawahnya.
 class _Block extends StatelessWidget {
-  const _Block({required this.child, this.color = Colors.white});
+  const _Block({
+    required this.child,
+    this.color = Colors.white,
+    this.padding = const EdgeInsets.all(14),
+  });
+  final EdgeInsets padding;
   final Widget child;
   final Color color;
 
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
+    padding: padding,
     decoration: BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(12),
@@ -64,8 +69,8 @@ class _BlockHeroState extends State<_BlockHero> {
         tween: Tween(begin: 0, end: 1),
         duration: _blockMotion(context, 1200),
         builder: (context, t, _) => SizedBox(
-          height: 118,
-          width: double.infinity,
+          height: 72,
+          width: 56,
           child: CustomPaint(painter: _HeroPainter(t)),
         ),
       ),
@@ -81,7 +86,8 @@ class _HeroPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final jump = math.sin(math.min(t * 2, 1) * math.pi) * 14;
     final wave = math.sin(t * math.pi * 4) * 0.5;
-    final x = size.width / 2 - 28;
+    canvas.scale(0.62);
+    final x = size.width / 0.62 / 2 - 28;
     final y = 16.0 - jump;
 
     void block(double left, double top, double w, double h, Color color) {
