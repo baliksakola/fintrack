@@ -240,7 +240,7 @@ class _AppearanceCard extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: AppPreferences.themeColor.value == i
-                        ? const Icon(Icons.check_rounded, color: Colors.white)
+                        ? const Icon(Icons.check_rounded, color: AppTheme.navy)
                         : null,
                   ),
                 ),

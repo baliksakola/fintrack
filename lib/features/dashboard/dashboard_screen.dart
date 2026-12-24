@@ -160,10 +160,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     Text(_greeting(DateTime.now().hour), style: TextStyle(fontSize: 13,
                         color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     const SizedBox(height: 3),
-                    Text(_selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 20,
-                        fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                    FittedBox(fit: BoxFit.scaleDown, child: Text(
+                      _selectedIndex == 0 ? 'FinTrack Paday' : _titles[_selectedIndex],
+                      maxLines: 1,
+                      style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 20,
+                        fontWeight: FontWeight.w800))),
                   ],
                 )),
                 if (_selectedIndex == 0) ...[
@@ -246,8 +247,8 @@ class _HeaderActionButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Tooltip(message: tooltip, child: Material(
-    color: Theme.of(context).colorScheme.primary, shape: const CircleBorder(),
-    child: InkWell(customBorder: const CircleBorder(), onTap: onTap,
+    color: Theme.of(context).colorScheme.primary, shape: const RoundedRectangleBorder(),
+    child: InkWell(onTap: onTap,
       child: SizedBox(width: 44, height: 44,
         child: Icon(icon, color: Theme.of(context).colorScheme.onPrimary, size: 22))),
   ));

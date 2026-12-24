@@ -17,7 +17,7 @@ class _OverviewPage extends StatelessWidget {
             alignment: Alignment.centerLeft,
             fit: BoxFit.scaleDown,
             child: _AnimatedMoney(total.data ?? 0, animate: total.hasData, style: const TextStyle(
-              fontSize: 33, fontWeight: FontWeight.w800, letterSpacing: -0.7)),
+              fontSize: 33, fontWeight: FontWeight.w800, color: AppTheme.coin)),
           ),
         ),
       ),
@@ -39,6 +39,7 @@ class _OverviewPage extends StatelessWidget {
         Expanded(child: _QuickAction(icon: Icons.bar_chart_rounded, label: 'Laporan', onTap: () => _openReports(context, database))),
       ]),
       const SizedBox(height: 14),
+      _StatusBars(database: database),
       _MonthSummary(database: database),
       _BackupReminder(database: database),
       const _SideloadReminder(),
@@ -112,7 +113,7 @@ class _MonthSummary extends StatelessWidget {
               ]),
             ]),
             if (unpaid.isNotEmpty)
-              _HomeCard(title: 'Tagihan terdekat', children: [
+              _HomeCard(title: 'BOSS: tagihan terdekat', children: [
                 _HomeLine(
                   '${unpaid.first.title} • ${DateFormat('dd MMM', 'id_ID').format(unpaid.first.dueDate)}',
                   _money(unpaid.first.amount),
@@ -246,7 +247,7 @@ class _AccountCards extends StatelessWidget {
             return SizedBox(
               width: 224,
               child: Material(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.zero,
                 clipBehavior: Clip.antiAlias,
                 child: Ink(
                   decoration: BoxDecoration(gradient: LinearGradient(
@@ -930,7 +931,6 @@ class _QuickAction extends StatelessWidget {
             height: 46,
             decoration: BoxDecoration(
               color: primary,
-              shape: BoxShape.circle,
             ),
             child: Icon(icon, size: 22, color: Theme.of(context).colorScheme.onPrimary),
           ),
@@ -1059,4 +1059,82 @@ class _ArchivedAccounts extends StatelessWidget {
       );
     },
   );
+}
+
+/// Bar ala permainan: HP = sisa anggaran bulan ini, XP = tabungan terkumpul.
+class _StatusBars extends StatelessWidget {
+  const _StatusBars({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Budget>>(
+    stream: database.watchBudgetsForMonth(DateTime.now()),
+    builder: (context, budgets) => StreamBuilder<List<FinanceTransaction>>(
+      stream: database.watchTransactions(),
+      builder: (context, transactions) => StreamBuilder<List<FinancialGoal>>(
+        stream: database.watchFinancialGoals(),
+        builder: (context, goals) {
+          final now = DateTime.now();
+          final limits = budgets.data ?? const <Budget>[];
+          final categories = {for (final b in limits) b.category};
+          final limit = limits.fold<int>(0, (sum, b) => sum + b.monthlyLimit);
+          var spent = 0;
+          for (final tx in transactions.data ?? const <FinanceTransaction>[]) {
+            if (tx.type == 'expense' &&
+                categories.contains(tx.category) &&
+                tx.occurredAt.year == now.year &&
+                tx.occurredAt.month == now.month) {
+              spent += tx.amount;
+            }
+          }
+          var target = 0;
+          var saved = 0;
+          for (final goal in goals.data ?? const <FinancialGoal>[]) {
+            target += goal.targetAmount;
+            saved += goal.savedAmount;
+          }
+          return Column(children: [
+            if (limit > 0)
+              _GameBar('HP anggaran', (limit - spent) / limit, AppTheme.danger),
+            if (target > 0)
+              _GameBar('XP tabungan', saved / target, AppTheme.xp),
+          ]);
+        },
+      ),
+    ),
+  );
+}
+
+class _GameBar extends StatelessWidget {
+  const _GameBar(this.label, this.ratio, this.color);
+  final String label;
+  final double ratio;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = ratio.clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(label,
+              style: const TextStyle(fontWeight: FontWeight.w700))),
+          Text('${(value * 100).round()}%',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 4),
+        Container(
+          height: 18,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 2)),
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: value,
+            child: ColoredBox(color: color),
+          ),
+        ),
+      ]),
+    );
+  }
 }
