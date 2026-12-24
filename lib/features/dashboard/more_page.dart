@@ -503,7 +503,7 @@ class _BackupSectionState extends State<BackupSection> {
           builder: (context, status, _) => SwitchListTile(
             secondary: const _MenuIcon(Icons.cloud_sync_rounded),
             title: const Text('Backup otomatis'),
-            subtitle: Text(status ?? 'Tiap 7 hari ke folder pilihan Anda.'),
+            subtitle: Text(status ?? 'Tiap hari saat aplikasi dibuka, ke folder pilihan Anda.'),
             value: status != null,
             onChanged: _busy ? null : (_) => _toggleAutoBackup(),
           ),
