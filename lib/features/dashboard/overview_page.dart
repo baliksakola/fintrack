@@ -10,33 +10,34 @@ class _OverviewPage extends StatelessWidget {
     children: [
       Container(
         width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(19, 18, 19, 20),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
         decoration: BoxDecoration(
           gradient: AppTheme.cardGradient,
-          borderRadius: BorderRadius.circular(21),
+          borderRadius: BorderRadius.circular(19),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Row(children: [
               const Icon(Icons.account_balance_wallet_outlined,
-                  color: Colors.white70, size: 17),
+                  color: Colors.white70, size: 16),
               const SizedBox(width: 8),
-              const Expanded(child: Text('TOTAL SALDO',
+              const Expanded(child: Text('Total saldo',
                   style: TextStyle(color: Colors.white70, fontSize: 11,
-                      fontWeight: FontWeight.w700, letterSpacing: 1.0))),
+                      fontWeight: FontWeight.w700, letterSpacing: 0.25))),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.13),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Text('Semua rekening',
-                    style: TextStyle(color: Colors.white, fontSize: 10,
+                    style: TextStyle(color: Colors.white, fontSize: 9.5,
                         fontWeight: FontWeight.w600)),
               ),
             ]),
-            const SizedBox(height: 17),
+            const SizedBox(height: 7),
             StreamBuilder<int>(
               stream: database.watchTotalBalance(),
               builder: (context, total) => SizedBox(
@@ -45,18 +46,15 @@ class _OverviewPage extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   fit: BoxFit.scaleDown,
                   child: _AnimatedMoney(total.data ?? 0, animate: total.hasData,
-                    style: const TextStyle(color: Colors.white, fontSize: 31,
+                    style: const TextStyle(color: Colors.white, fontSize: 30,
                       fontWeight: FontWeight.w800, letterSpacing: -0.8)),
                 ),
               ),
             ),
-            const SizedBox(height: 7),
-            const Text('Ringkasan seluruh saldo aktif',
-                style: TextStyle(color: Colors.white70, fontSize: 11)),
           ],
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 14),
       Row(children: [
         Expanded(child: Text('Rekening', style: Theme.of(context).textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w800, letterSpacing: -0.3))),
