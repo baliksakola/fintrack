@@ -106,7 +106,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   void _onPrivacyChanged() => setState(() {});
 
-  static const _titles = ['Beranda', 'Aktivitas', 'Rencana', 'Kalender', 'Lainnya'];
+  static const _titles = ['Beranda', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya'];
 
   static String _greeting(int hour) {
     if (hour >= 4 && hour < 11) return 'Selamat pagi';
