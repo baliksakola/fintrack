@@ -144,27 +144,56 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final inColor = dark ? const Color(0xFF6FD3A5) : AppTheme.income;
     final outColor = dark ? const Color(0xFFFF9DA2) : AppTheme.expense;
-    Widget cell(String label, int value, Color color) => Expanded(
-          child: Column(children: [
-            Text(label, style: const TextStyle(fontSize: 12)),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(_rupiah.format(value),
-                  style: TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 14, color: color)),
-            ),
-          ]),
-        );
     final net = income - expense;
+    final colors = Theme.of(context).colorScheme;
+    Widget cell(String label, int value, Color color) => Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Text(_rupiah.format(value),
+                    style: TextStyle(fontWeight: FontWeight.w800,
+                        fontSize: 14, color: color)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        child: Row(children: [
-          cell('Pemasukan', income, inColor),
-          cell('Pengeluaran', expense, outColor),
-          cell('Selisih', net, net < 0 ? outColor : Theme.of(context).colorScheme.onSurface),
-        ]),
+        padding: const EdgeInsets.fromLTRB(10, 13, 10, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 8, bottom: 11),
+              child: Text('RINGKASAN PERIODE',
+                  style: TextStyle(fontSize: 10, letterSpacing: 0.8,
+                      fontWeight: FontWeight.w800,
+                      color: colors.onSurfaceVariant)),
+            ),
+            Row(
+              children: [
+                cell('Pemasukan', income, inColor),
+                Container(width: 1, height: 34, color: colors.outlineVariant),
+                cell('Pengeluaran', expense, outColor),
+                Container(width: 1, height: 34, color: colors.outlineVariant),
+                cell('Selisih', net, net < 0 ? outColor : colors.primary),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -306,8 +335,14 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Riwayat transaksi', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
+        Text('Riwayat transaksi',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+        const SizedBox(height: 3),
+        Text('Cari, saring, dan tinjau arus uang Anda.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 13),
         TextField(
           controller: _searchController,
           decoration: InputDecoration(

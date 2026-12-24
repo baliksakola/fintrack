@@ -1,42 +1,41 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tema FinTrack: gaya kartu bank, biru nila.
+/// Identitas visual FinTrack: modern, tenang, dan berorientasi pada keterbacaan.
 abstract final class AppTheme {
-  static const navy = Color(0xFF312E81);
-  /// Latar sorotan bergaya kartu bank, dipakai di semua halaman.
-  static LinearGradient get cardGradient => LinearGradient(
+  static const emerald = Color(0xFF087F5B);
+  static const navy = Color(0xFF123B32);
+  static const blue = emerald;
+  static const cardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [seed, const Color(0xFF111827)],
+    colors: [Color(0xFF087F5B), Color(0xFF064E3B)],
   );
-  static const blue = Color(0xFF4F46E5);
 
-  /// Pilihan warna tema; indeks pertama adalah warna bawaan.
+  /// Pilihan aksen tema; hijau menjadi identitas bawaan FinTrack.
   static const palette = <(String, Color)>[
-    ('Nila', Color(0xFF4F46E5)),
-    ('Merah muda', Color(0xFFDB2777)),
-    ('Biru', Color(0xFF1D4ED8)),
-    ('Hijau tosca', Color(0xFF0F766E)),
-    ('Hijau', Color(0xFF15803D)),
-    ('Oranye', Color(0xFFC2410C)),
+    ('Emerald', Color(0xFF087F5B)),
+    ('Teal', Color(0xFF0F766E)),
+    ('Biru', Color(0xFF2563EB)),
+    ('Ungu', Color(0xFF6D5CE8)),
+    ('Rose', Color(0xFFE05270)),
+    ('Amber', Color(0xFFB7791F)),
   ];
 
-  /// Warna tema yang sedang dipakai.
-  static Color seed = blue;
-  static const income = Color(0xFF0B6B45);
-  static const expense = Color(0xFFA82C33);
+  static Color seed = emerald;
+  static const income = Color(0xFF087F5B);
+  static const expense = Color(0xFFDC5252);
 
   static ThemeData light(Color seed) => _build(Brightness.light, seed);
   static ThemeData dark(Color seed) => _build(Brightness.dark, seed);
 
   static ThemeData _build(Brightness brightness, Color seed) {
     final isDark = brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF1A2133) : Colors.white;
-    final background = isDark ? const Color(0xFF0F1422) : const Color(0xFFEEF2F7);
-    final outline = isDark ? const Color(0xFF2C3650) : const Color(0xFFE2E8F0);
+    final surface = isDark ? const Color(0xFF18231F) : Colors.white;
+    final background = isDark ? const Color(0xFF101915) : const Color(0xFFF5F8F6);
+    final outline = isDark ? const Color(0xFF2B3A33) : const Color(0xFFE5ECE7);
     final hsl = HSLColor.fromColor(seed);
-    final primary = isDark ? hsl.withLightness(0.8).toColor() : seed;
-    final onPrimaryDark = hsl.withLightness(0.2).toColor();
+    final primary = isDark ? hsl.withLightness(0.76).toColor() : seed;
+    final onPrimaryDark = hsl.withLightness(0.18).toColor();
     final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness)
         .copyWith(
       primary: primary,
@@ -48,7 +47,7 @@ abstract final class AppTheme {
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
     OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(13),
           borderSide: BorderSide(color: color, width: width),
         );
 
@@ -60,7 +59,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: background,
       dividerTheme: DividerThemeData(space: 1, thickness: 1, color: outline),
       listTileTheme: const ListTileThemeData(
-        minVerticalPadding: 8,
+        minVerticalPadding: 9,
         horizontalTitleGap: 12,
       ),
       appBarTheme: AppBarTheme(
@@ -70,16 +69,21 @@ abstract final class AppTheme {
         backgroundColor: background,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(
+          color: scheme.onSurface,
+          fontFamily: 'PlusJakartaSans',
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         color: surface,
         surfaceTintColor: Colors.transparent,
-        margin: const EdgeInsets.only(bottom: 8),
+        margin: const EdgeInsets.only(bottom: 10),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          // Mode terang cukup latar putih; mode gelap perlu garis tepi.
-          side: isDark ? BorderSide(color: outline) : BorderSide.none,
+          borderRadius: BorderRadius.circular(17),
+          side: BorderSide(color: outline, width: 0.8),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -88,22 +92,31 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: rounded(20),
       ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
-          shape: rounded(12),
+          shape: rounded(13),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(44, 44),
-          shape: rounded(12),
+          shape: rounded(13),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(44, 44),
-          shape: rounded(10),
+          shape: rounded(11),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -112,15 +125,14 @@ abstract final class AppTheme {
         border: inputBorder(outline),
         enabledBorder: inputBorder(outline),
         focusedBorder: inputBorder(primary, 1.5),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 70,
+        height: 72,
         elevation: 0,
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: primary.withValues(alpha: 0.14),
+        indicatorColor: primary.withValues(alpha: 0.12),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
           (states) => IconThemeData(
@@ -131,7 +143,7 @@ abstract final class AppTheme {
         ),
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
           (states) => TextStyle(
-            fontSize: 11,
+            fontSize: 10.5,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
                 : FontWeight.w500,
@@ -140,6 +152,10 @@ abstract final class AppTheme {
                 : scheme.onSurfaceVariant,
           ),
         ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: rounded(13),
       ),
     );
   }
