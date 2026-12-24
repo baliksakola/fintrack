@@ -1141,7 +1141,7 @@ class _GameBar extends StatelessWidget {
               color: AppTheme.ink,
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: value),
-                duration: _motion(context, 900),
+                duration: _blockMotion(context, 900),
                 curve: Curves.easeOutBack,
                 builder: (context, width, _) => FractionallySizedBox(
                   alignment: Alignment.centerLeft,

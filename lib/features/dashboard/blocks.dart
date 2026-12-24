@@ -2,7 +2,7 @@ part of 'dashboard_screen.dart';
 
 // Komponen dunia balok. Semua animasi berhenti sendiri agar hemat baterai,
 // dan dilewati bila pengguna mematikan animasi di HP.
-Duration _motion(BuildContext context, int ms) =>
+Duration _blockMotion(BuildContext context, int ms) =>
     MediaQuery.maybeOf(context)?.disableAnimations ?? false
         ? Duration.zero
         : Duration(milliseconds: ms);
@@ -34,7 +34,7 @@ class _Pop extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(begin: 0.85, end: 1),
-    duration: _motion(context, 450),
+    duration: _blockMotion(context, 450),
     curve: Curves.easeOutBack,
     child: child,
     builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
@@ -62,7 +62,7 @@ class _BlockHeroState extends State<_BlockHero> {
       child: TweenAnimationBuilder<double>(
         key: ValueKey(_jumps),
         tween: Tween(begin: 0, end: 1),
-        duration: _motion(context, 1200),
+        duration: _blockMotion(context, 1200),
         builder: (context, t, _) => SizedBox(
           height: 118,
           width: double.infinity,
