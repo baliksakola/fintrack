@@ -145,7 +145,9 @@ class _CeriaShell extends StatelessWidget {
             for (final (index, emoji, label) in _tabs)
               if (index < 0)
                 Expanded(
+                  // heightFactor mencegah menu bawah mengisi seluruh layar.
                   child: Center(
+                    heightFactor: 1,
                     child: IconButton.filled(
                       tooltip: 'Catat',
                       onPressed: onCatat,
