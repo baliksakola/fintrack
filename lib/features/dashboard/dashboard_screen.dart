@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/database/app_database.dart';
+import '../../core/finance/balance_history.dart';
 import '../../core/finance/bill_summary.dart';
 import '../../core/input/calculator.dart';
 import '../../core/input/rupiah_input_formatter.dart';

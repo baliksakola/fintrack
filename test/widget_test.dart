@@ -423,6 +423,9 @@ void main() {
       await tester.tap(find.text(tab).last);
       await settle();
       expect(tester.takeException(), isNull, reason: tab);
+      if (tab == 'Dompet') {
+        expect(find.text('Perkembangan saldo'), findsOneWidget);
+      }
       if (tab == 'Laporan') {
         await tester.tap(find.text('Bersih'));
         await settle();

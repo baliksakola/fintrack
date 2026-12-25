@@ -498,6 +498,24 @@ class AppDatabase extends _$AppDatabase {
     readsFrom: {accounts, ledgerEntries},
   ).watch().map((rows) => rows.first.read<int>('total'));
 
+  /// Perubahan saldo rekening aktif beserta tanggal transaksinya.
+  Stream<List<(DateTime, int)>> watchBalanceChanges() {
+    final query = select(ledgerEntries).join([
+      innerJoin(accounts, accounts.id.equalsExp(ledgerEntries.accountId)),
+      leftOuterJoin(financeTransactions,
+          financeTransactions.id.equalsExp(ledgerEntries.transactionId)),
+    ])
+      ..where(accounts.archived.equals(false));
+    return query.watch().map((rows) => [
+          for (final row in rows)
+            (
+              row.readTableOrNull(financeTransactions)?.occurredAt ??
+                  row.readTable(ledgerEntries).createdAt,
+              row.readTable(ledgerEntries).amountDelta,
+            ),
+        ]);
+  }
+
   /// Rekening aktif beserta saldonya: terbesar dulu, saldo nol paling akhir.
   Stream<List<(Account, int)>> watchAccountsByBalance() => customSelect(
     'SELECT a.id, a.opening_balance + COALESCE((SELECT SUM(le.amount_delta) '

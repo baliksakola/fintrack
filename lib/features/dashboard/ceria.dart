@@ -516,6 +516,7 @@ class _CeriaWallet extends StatelessWidget {
               ),
             ),
           ),
+          _WalletTrend(database: database),
           StreamBuilder<List<(Account, int)>>(
             stream: database.watchAccountsByBalance(),
             builder: (context, snapshot) {
@@ -529,6 +530,7 @@ class _CeriaWallet extends StatelessWidget {
               }
               final types = <String>{for (final (a, _) in items) a.type};
               return Column(children: [
+                _WalletShare(items: items),
                 for (final type in types)
                   Card(
                     child: Column(children: [
@@ -985,4 +987,164 @@ class _CeriaMonth extends StatelessWidget {
           );
         },
       );
+}
+
+/// Garis saldo rekening di akhir tiap bulan, enam bulan terakhir.
+class _WalletTrend extends StatelessWidget {
+  const _WalletTrend({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<int>(
+        stream: database.watchTotalBalance(),
+        builder: (context, total) => StreamBuilder<List<(DateTime, int)>>(
+          stream: database.watchBalanceChanges(),
+          builder: (context, changes) {
+            final rows = balanceHistory(total.data ?? 0,
+                changes.data ?? const [], DateTime.now());
+            final diff = rows.last.$2 - rows.first.$2;
+            return _HomeCard(children: [
+              Text('Perkembangan saldo', style: AppTheme.display(14)),
+              Text(
+                  diff == 0
+                      ? 'Tetap dalam 6 bulan'
+                      : '${diff > 0 ? 'Naik' : 'Turun'} '
+                          '${_money(diff.abs())} dalam 6 bulan',
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: diff < 0 ? AppTheme.expense : AppTheme.muted)),
+              const SizedBox(height: 12),
+              ExcludeSemantics(
+                child: SizedBox(
+                  height: 90,
+                  child: CustomPaint(
+                    painter: _LinePainter([for (final r in rows) r.$2],
+                        Theme.of(context).colorScheme.primary),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(children: [
+                for (final (month, value) in rows)
+                  Expanded(
+                    child: Column(children: [
+                      Text(DateFormat('MMM', 'id_ID').format(month),
+                          style: const TextStyle(fontSize: 11)),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(_shortMoney(value),
+                            style: const TextStyle(
+                                fontSize: 10, color: AppTheme.muted)),
+                      ),
+                    ]),
+                  ),
+              ]),
+            ]);
+          },
+        ),
+      );
+}
+
+/// Garis dengan titik di tengah tiap kolom bulan.
+class _LinePainter extends CustomPainter {
+  const _LinePainter(this.values, this.color);
+  final List<int> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+    final low = values.reduce(math.min);
+    final high = values.reduce(math.max);
+    final step = size.width / values.length;
+    final points = [
+      for (var i = 0; i < values.length; i++)
+        Offset(
+            step * (i + 0.5),
+            high == low
+                ? size.height / 2
+                : 6 + (size.height - 12) * (high - values[i]) / (high - low)),
+    ];
+    final line = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final p in points.skip(1)) {
+      line.lineTo(p.dx, p.dy);
+    }
+    final area = Path.from(line)
+      ..lineTo(points.last.dx, size.height)
+      ..lineTo(points.first.dx, size.height)
+      ..close();
+    canvas.drawPath(area, Paint()..color = color.withValues(alpha: 0.12));
+    canvas.drawPath(
+        line,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round);
+    for (final p in points) {
+      canvas.drawCircle(p, 4, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) =>
+      !listEquals(old.values, values) || old.color != color;
+}
+
+/// Porsi saldo per jenis rekening.
+class _WalletShare extends StatelessWidget {
+  const _WalletShare({required this.items});
+  final List<(Account, int)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final totals = <String, int>{};
+    for (final (account, balance) in items) {
+      if (balance > 0) {
+        totals[account.type] = (totals[account.type] ?? 0) + balance;
+      }
+    }
+    final entries = totals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final total = entries.fold<int>(0, (sum, e) => sum + e.value);
+    if (total == 0) return const SizedBox.shrink();
+    return _HomeCard(children: [
+      Text('Porsi per jenis rekening', style: AppTheme.display(14)),
+      const SizedBox(height: 12),
+      Row(children: [
+        ExcludeSemantics(
+          child: CustomPaint(
+            size: const Size(104, 104),
+            painter: _DonutPainter([for (final e in entries) e.value],
+                _ceriaChartColors, const Color(0xFFE4E8F5)),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(children: [
+            for (var i = 0; i < entries.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(children: [
+                  CircleAvatar(
+                      radius: 5,
+                      backgroundColor:
+                          _ceriaChartColors[i % _ceriaChartColors.length]),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(entries[i].key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12))),
+                  Text('${(entries[i].value * 100 / total).round()}%',
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+          ]),
+        ),
+      ]),
+    ]);
+  }
 }
