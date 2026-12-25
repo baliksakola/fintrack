@@ -51,7 +51,8 @@ class _CatatPageState extends State<_CatatPage> {
   String? _toId;
   bool _saving = false;
 
-  int get _amount => int.tryParse(_digits) ?? 0;
+  int get _amount => evaluateExpression(_digits);
+  bool get _ceria => AppTheme.style == _ceriaStyle;
 
   /// Rekening tujuan transfer; selalu berbeda dari rekening asal.
   String? get _target {
@@ -66,13 +67,8 @@ class _CatatPageState extends State<_CatatPage> {
     super.dispose();
   }
 
-  void _press(String key) => setState(() {
-        if (key == '⌫') {
-          if (_digits.isNotEmpty) _digits = _digits.substring(0, _digits.length - 1);
-        } else if ((_digits + key).length <= 12) {
-          _digits = int.parse(_digits + key) == 0 ? '' : _digits + key;
-        }
-      });
+  void _press(String key) =>
+      setState(() => _digits = pressKey(_digits, key));
 
   void _setType(String type) => setState(() {
         _type = type;
@@ -138,6 +134,7 @@ class _CatatPageState extends State<_CatatPage> {
     final primary = Theme.of(context).colorScheme.primary;
     final categories = _type == 'income' ? widget.income : widget.expense;
     final target = _target;
+    if (_ceria) return _buildCeria(context, categories, target);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -256,6 +253,182 @@ class _CatatPageState extends State<_CatatPage> {
                 onPressed: _saving || _amount <= 0 ? null : _save,
                 child: Text(_saving ? 'Menyimpan...' : 'Simpan'),
               ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  static const _ceriaKeys = [
+    '×', '7', '8', '9',
+    '÷', '4', '5', '6',
+    '−', '1', '2', '3',
+    '+', '000', '0', '⌫',
+  ];
+
+  /// "2000+3000" menjadi "2.000 + 3.000".
+  String get _expression => _digits.splitMapJoin(RegExp(r'[+−×÷]'),
+      onMatch: (m) => ' ${m[0]} ',
+      onNonMatch: (n) => n.isEmpty ? '' : formatThousands(int.parse(n)));
+
+  Widget _buildCeria(
+      BuildContext context, List<String> categories, String? target) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final soft = Color.lerp(Colors.white, primary, 0.12)!;
+    final short = MediaQuery.sizeOf(context).height < 720;
+    final calculating = RegExp(r'[+−×÷]').hasMatch(_digits);
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text('Catatan baru', style: AppTheme.display(22)),
+        actions: [
+          _HeaderActionButton(
+              icon: Icons.close_rounded,
+              tooltip: 'Batal',
+              onTap: () => Navigator.pop(context)),
+          const SizedBox(width: 16),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              children: [
+                Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                  for (final (type, label) in const [
+                    ('expense', 'Keluar'),
+                    ('income', 'Masuk'),
+                    ('transfer', 'Pindah'),
+                  ])
+                    ChoiceChip(
+                      showCheckmark: false,
+                      label: Text(label),
+                      selected: _type == type,
+                      onSelected: (_) => _setType(type),
+                    ),
+                ]),
+                const SizedBox(height: 8),
+                if (_type != 'transfer')
+                  LayoutBuilder(
+                    builder: (context, box) => Wrap(children: [
+                      for (final name in categories)
+                        SizedBox(
+                          width: box.maxWidth / 4,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => setState(() => _category = name),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 6),
+                              child: Column(children: [
+                                _EmojiBubble(_emojiFor(name),
+                                    size: 46,
+                                    color:
+                                        _category == name ? primary : null),
+                                const SizedBox(height: 4),
+                                Text(name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: _category == name
+                                            ? FontWeight.w800
+                                            : FontWeight.w500)),
+                              ]),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ),
+                const SizedBox(height: 8),
+                _accountPicker(
+                    _type == 'transfer' ? 'Dari rekening' : 'Rekening',
+                    _fromId,
+                    widget.accounts,
+                    (v) => _fromId = v),
+                if (_type == 'transfer' && target != null) ...[
+                  const SizedBox(height: 8),
+                  _accountPicker(
+                      'Ke rekening',
+                      target,
+                      widget.accounts.where((a) => a.id != _fromId),
+                      (v) => _toId = v),
+                ],
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _note,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                      labelText: 'Keterangan (opsional)'),
+                ),
+              ],
+            ),
+          ),
+          Material(
+            color: soft,
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(26)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Column(children: [
+                if (calculating)
+                  Text(_expression,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12, color: AppTheme.muted)),
+                SizedBox(
+                  height: 34,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(formatThousands(_amount),
+                        style: AppTheme.display(32, color: primary)),
+                  ),
+                ),
+                // Papan angka disembunyikan saat papan ketik HP terbuka.
+                if (MediaQuery.viewInsetsOf(context).bottom == 0)
+                  LayoutBuilder(
+                    builder: (context, box) => Wrap(children: [
+                      for (final key in _ceriaKeys)
+                        SizedBox(
+                          width: box.maxWidth / 4,
+                          height: short ? 40 : 52,
+                          child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: TextButton(
+                              onPressed: () => _press(key),
+                              style: TextButton.styleFrom(
+                                minimumSize: Size.zero,
+                                padding: EdgeInsets.zero,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                backgroundColor: Colors.white,
+                                foregroundColor: '×÷−+'.contains(key)
+                                    ? primary
+                                    : AppTheme.ink,
+                              ),
+                              child: key == '⌫'
+                                  ? const Icon(Icons.backspace_outlined,
+                                      semanticLabel: 'Hapus angka')
+                                  : Text(key, style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _saving || _amount <= 0 ? null : _save,
+                    child: Text(_saving ? 'Menyimpan...' : 'Simpan'),
+                  ),
+                ),
+              ]),
             ),
           ),
         ]),

@@ -21,7 +21,9 @@ abstract final class AppPreferences {
   static final themeColor = ValueNotifier<int>(0);
 
   /// Indeks tema tampilan; lihat AppTheme.styles.
-  static final themeStyle = ValueNotifier<int>(0);
+  /// Bawaan: Ceria (indeks 3).
+  static const defaultStyle = 3;
+  static final themeStyle = ValueNotifier<int>(defaultStyle);
 
   /// true jika belum pernah backup atau sudah lebih dari [backupInterval].
   static final backupDue = ValueNotifier<bool>(false);
@@ -33,7 +35,8 @@ abstract final class AppPreferences {
       themeColor.value =
           int.tryParse(await _storage.read(key: _themeKey) ?? '') ?? 0;
       themeStyle.value =
-          int.tryParse(await _storage.read(key: _styleKey) ?? '') ?? 0;
+          int.tryParse(await _storage.read(key: _styleKey) ?? '') ??
+              defaultStyle;
       final last = DateTime.tryParse(await _storage.read(key: _backupKey) ?? '');
       backupDue.value =
           last == null || DateTime.now().difference(last) >= backupInterval;

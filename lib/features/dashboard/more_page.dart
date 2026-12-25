@@ -72,6 +72,10 @@ class _MorePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
+      if (AppTheme.style == _ceriaStyle) ...[
+        _CeriaTiles(database: database, onOpen: onOpen),
+        const SizedBox(height: 8),
+      ],
       Text('Keamanan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
       )),

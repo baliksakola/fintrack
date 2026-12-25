@@ -1,0 +1,931 @@
+part of 'dashboard_screen.dart';
+
+/// Tema Ceria: pastel dengan ikon warna-warni dan menu bawah sendiri.
+const _ceriaStyle = 3;
+
+const _emojis = {
+  'Gaji': '💰',
+  'Bonus': '🎁',
+  'Usaha': '🏪',
+  'Investasi': '📈',
+  'Hadiah': '🎀',
+  'Makanan': '🍜',
+  'Transportasi': '🛵',
+  'Belanja': '🛍️',
+  'Tagihan': '🧾',
+  'Kesehatan': '💊',
+  'Pendidikan': '📚',
+  'Hiburan': '🎮',
+  'Lainnya': '✨',
+};
+
+String _emojiFor(String? category) => _emojis[category] ?? '🏷️';
+
+const _accountEmojis = {
+  'Bank': '🏦',
+  'E-Wallet': '📱',
+  'Tunai': '💵',
+  'Tabungan': '🐷',
+  'Lainnya': '👛',
+};
+
+const _pastels = [
+  Color(0xFFFFE3EC), Color(0xFFFFF0D6), Color(0xFFE3F4E8), Color(0xFFE2EEFF),
+  Color(0xFFEFE6FF), Color(0xFFDFF5F5),
+];
+
+const _ceriaChartColors = [
+  Color(0xFFF28AAE), Color(0xFFFFB866), Color(0xFF7CC9A0), Color(0xFF7FB0F0),
+  Color(0xFFB69CF0), Color(0xFF6FCFD0),
+];
+
+class _EmojiBubble extends StatelessWidget {
+  const _EmojiBubble(this.emoji, {this.size = 42, this.color});
+  final String emoji;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color ?? _pastels[emoji.hashCode % _pastels.length],
+            shape: BoxShape.circle,
+          ),
+          child: Text(emoji,
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(fontSize: size * 0.48, height: 1.2)),
+        ),
+      );
+}
+
+/// Kerangka halaman tema Ceria: kepala berwarna, lembar putih, menu bawah.
+class _CeriaShell extends StatelessWidget {
+  const _CeriaShell({
+    required this.title,
+    required this.greeting,
+    required this.selected,
+    required this.onSelect,
+    required this.onCatat,
+    required this.actions,
+    required this.child,
+  });
+  final String title;
+  final String greeting;
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onCatat;
+  final List<Widget> actions;
+  final Widget child;
+
+  static const _tabs = [
+    (0, '📒', 'Buku'),
+    (5, '👛', 'Dompet'),
+    (6, '🍩', 'Analisis'),
+    (4, '🧩', 'Lainnya'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final deep = Color.lerp(primary, Colors.black, 0.08)!;
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [deep, Color.lerp(primary, Colors.white, 0.18)!]),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 16, 14),
+              child: Row(children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(greeting,
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.white)),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(title,
+                            maxLines: 1,
+                            style: AppTheme.display(21, color: Colors.white)),
+                      ),
+                    ],
+                  ),
+                ),
+                if (actions.isEmpty) const SizedBox(height: 44),
+                ...actions,
+              ]),
+            ),
+            Expanded(
+              child: ClipRRect(
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(28)),
+                // Material agar efek sentuh ListTile tetap terlihat.
+                child: Material(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: child,
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+      floatingActionButton: selected == 0 || selected == 3
+          ? FloatingActionButton.extended(
+              heroTag: null,
+              tooltip: 'Catat',
+              onPressed: onCatat,
+              icon: const Icon(Icons.edit_rounded),
+              label: const Text('Catat'),
+            )
+          : null,
+      bottomNavigationBar: Material(
+        color: Colors.white,
+        elevation: 8,
+        child: SafeArea(
+          top: false,
+          child: Row(children: [
+            for (final (index, emoji, label) in _tabs)
+              Expanded(
+                child: Semantics(
+                  selected: selected == index,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => onSelect(index),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        AnimatedContainer(
+                          duration: _motion(context),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: selected == index
+                                ? primary.withValues(alpha: 0.16)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: ExcludeSemantics(
+                            child: Text(emoji,
+                                textScaler: TextScaler.noScaling,
+                                style: const TextStyle(fontSize: 20)),
+                          ),
+                        ),
+                        Text(label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: selected == index
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              color: selected == index
+                                  ? primary
+                                  : AppTheme.muted,
+                            )),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Beranda Ceria: ringkasan bulan ini, anggaran, target, dan catatan terakhir.
+class _CeriaBook extends StatelessWidget {
+  const _CeriaBook({required this.database, required this.onOpen});
+  final AppDatabase database;
+  final ValueChanged<int> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget quick(String emoji, String label, VoidCallback onTap) => Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(children: [
+                _EmojiBubble(emoji, size: 48),
+                const SizedBox(height: 4),
+                Text(label, maxLines: 1, style: const TextStyle(fontSize: 12)),
+              ]),
+            ),
+          ),
+        );
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 92),
+      children: [
+        _CeriaMonthCard(database: database),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(children: [
+            quick('💰', 'Masuk',
+                () => _openCatat(context, database, type: 'income')),
+            quick('💸', 'Keluar', () => _openCatat(context, database)),
+            quick('🔁', 'Transfer',
+                () => _openCatat(context, database, type: 'transfer')),
+            quick('📅', 'Kalender', () => onOpen(3)),
+          ]),
+        ),
+        _CeriaBudget(database: database),
+        _CeriaGoals(database: database),
+        _CeriaRecent(database: database, onOpen: onOpen),
+        _BackupReminder(database: database),
+        const _SideloadReminder(),
+      ],
+    );
+  }
+}
+
+class _CeriaMonthCard extends StatelessWidget {
+  const _CeriaMonthCard({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => _ActiveTransactions(
+        database: database,
+        builder: (context, list) {
+          final now = DateTime.now();
+          var income = 0;
+          var expense = 0;
+          for (final tx in list) {
+            if (tx.occurredAt.year != now.year ||
+                tx.occurredAt.month != now.month) {
+              continue;
+            }
+            if (tx.type == 'income') income += tx.amount;
+            if (tx.type == 'expense') expense += tx.amount;
+          }
+          Widget total(String label, int value, Color color) => Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: const TextStyle(
+                            fontSize: 12, color: AppTheme.muted)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(_money(value),
+                          style: AppTheme.display(18, color: color)),
+                    ),
+                  ],
+                ),
+              );
+          return _HomeCard(key: const Key('balance-card'), children: [
+            Row(children: [
+              Expanded(
+                child: Text(DateFormat('MMMM yyyy', 'id_ID').format(now),
+                    style: AppTheme.display(15)),
+              ),
+              if (income > expense)
+                const Flexible(
+                  child: Text('🌟 Rajin menabung',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.income)),
+                ),
+            ]),
+            const SizedBox(height: 8),
+            Row(children: [
+              total('Masuk bulan ini', income, AppTheme.income),
+              const SizedBox(width: 10),
+              total('Keluar bulan ini', expense, AppTheme.expense),
+            ]),
+            const Divider(height: 18),
+            StreamBuilder<int>(
+              stream: database.watchTotalBalance(),
+              builder: (context, balance) =>
+                  _HomeLine('Total saldo', _money(balance.data ?? 0)),
+            ),
+            _SafeToSpendLine(database: database),
+          ]);
+        },
+      );
+}
+
+/// Sisa anggaran bulan ini; tersembunyi bila belum ada anggaran.
+class _CeriaBudget extends StatelessWidget {
+  const _CeriaBudget({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Budget>>(
+        stream: database.watchBudgetsForMonth(DateTime.now()),
+        builder: (context, budgets) => _ActiveTransactions(
+          database: database,
+          builder: (context, list) {
+            final items = budgets.data ?? const <Budget>[];
+            if (items.isEmpty) return const SizedBox.shrink();
+            final spent = expenseByCategory(list, DateTime.now());
+            final limit =
+                items.fold<int>(0, (sum, b) => sum + b.monthlyLimit);
+            final used = items.fold<int>(
+                0, (sum, b) => sum + (spent[b.category] ?? 0));
+            return _HomeCard(children: [
+              Row(children: [
+                Expanded(
+                    child: Text('🎯 Anggaran', style: AppTheme.display(15))),
+                Flexible(
+                  child: Text(
+                      used > limit
+                          ? 'Lewat ${_money(used - limit)}'
+                          : 'Sisa ${_money(limit - used)}',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: used > limit
+                              ? AppTheme.expense
+                              : AppTheme.muted)),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: limit <= 0 ? 0 : (used / limit).clamp(0, 1).toDouble(),
+                minHeight: 10,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ]);
+          },
+        ),
+      );
+}
+
+class _CeriaGoals extends StatelessWidget {
+  const _CeriaGoals({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<FinancialGoal>>(
+        stream: database.watchFinancialGoals(),
+        builder: (context, snapshot) {
+          final goals = (snapshot.data ?? const <FinancialGoal>[])
+              .where((g) => g.savedAmount < g.targetAmount)
+              .take(2)
+              .toList();
+          if (goals.isEmpty) return const SizedBox.shrink();
+          return _HomeCard(children: [
+            Text('🐷 Target tabungan', style: AppTheme.display(15)),
+            for (final goal in goals) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                    child: Text(goal.title,
+                        maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Text('${goal.savedAmount * 100 ~/ goal.targetAmount}%',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: 4),
+              LinearProgressIndicator(
+                value: goal.savedAmount / goal.targetAmount,
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ],
+          ]);
+        },
+      );
+}
+
+class _CeriaRecent extends StatelessWidget {
+  const _CeriaRecent({required this.database, required this.onOpen});
+  final AppDatabase database;
+  final ValueChanged<int> onOpen;
+
+  @override
+  Widget build(BuildContext context) => _ActiveTransactions(
+        database: database,
+        builder: (context, list) {
+          final recent = [...list]
+            ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+          return Card(
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 6, 0),
+                child: Row(children: [
+                  Expanded(
+                      child: Text('Catatan terakhir',
+                          style: AppTheme.display(15))),
+                  TextButton(
+                      onPressed: () => onOpen(1),
+                      child: const Text('Semua')),
+                ]),
+              ),
+              if (recent.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  child: Text('Belum ada catatan. Ketuk Catat untuk mulai.',
+                      textAlign: TextAlign.center),
+                ),
+              for (final tx in recent.take(6))
+                ListTile(
+                  leading: _EmojiBubble(
+                      tx.type == 'transfer' ? '🔁' : _emojiFor(tx.category)),
+                  title: Text(tx.title,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                      DateFormat('d MMM', 'id_ID').format(tx.occurredAt)),
+                  trailing: Text(
+                    '${tx.type == 'income' ? '+' : tx.type == 'expense' ? '-' : ''}${_money(tx.amount)}',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: tx.type == 'income'
+                            ? AppTheme.income
+                            : tx.type == 'expense'
+                                ? AppTheme.expense
+                                : AppTheme.muted),
+                  ),
+                  onTap: () => onOpen(1),
+                ),
+            ]),
+          );
+        },
+      );
+}
+
+/// Dompet: aset bersih, lalu rekening per jenis.
+class _CeriaWallet extends StatelessWidget {
+  const _CeriaWallet({required this.database});
+  final AppDatabase database;
+
+  Future<int> _payable(List<Debt> debts) async {
+    var total = 0;
+    for (final d in debts) {
+      if (d.direction == 'payable') {
+        total += await database.debtRemaining(d.id);
+      }
+    }
+    return total;
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+        children: [
+          StreamBuilder<int>(
+            stream: database.watchTotalBalance(),
+            builder: (context, total) => StreamBuilder<List<Debt>>(
+              stream: database.watchDebts(),
+              builder: (context, debts) => FutureBuilder<int>(
+                future: _payable(debts.data ?? const <Debt>[]),
+                builder: (context, payable) {
+                  final assets = total.data ?? 0;
+                  final owed = payable.data ?? 0;
+                  return _HomeCard(children: [
+                    const Text('Aset bersih',
+                        style:
+                            TextStyle(fontSize: 13, color: AppTheme.muted)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(_money(assets - owed),
+                          style: AppTheme.display(30)),
+                    ),
+                    const Divider(height: 18),
+                    _HomeLine('Aset', _money(assets)),
+                    _HomeLine('Utang', _money(owed)),
+                  ]);
+                },
+              ),
+            ),
+          ),
+          StreamBuilder<List<(Account, int)>>(
+            stream: database.watchAccountsByBalance(),
+            builder: (context, snapshot) {
+              final items = snapshot.data ?? const <(Account, int)>[];
+              if (items.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text('Belum ada rekening. Tambahkan yang pertama.',
+                      textAlign: TextAlign.center),
+                );
+              }
+              final types = <String>{for (final (a, _) in items) a.type};
+              return Column(children: [
+                for (final type in types)
+                  Card(
+                    child: Column(children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                        child: Row(children: [
+                          Expanded(
+                              child:
+                                  Text(type, style: AppTheme.display(14))),
+                          Text(
+                              _money(items
+                                  .where((e) => e.$1.type == type)
+                                  .fold<int>(0, (sum, e) => sum + e.$2)),
+                              style: const TextStyle(
+                                  fontSize: 12, color: AppTheme.muted)),
+                        ]),
+                      ),
+                      for (final (account, balance) in items)
+                        if (account.type == type)
+                          ListTile(
+                            leading: _EmojiBubble(
+                                _accountEmojis[type] ?? '👛'),
+                            title: Text(account.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
+                            trailing: Text(_money(balance),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                            onTap: () => _showAccountDialog(context, database,
+                                account: account),
+                          ),
+                    ]),
+                  ),
+              ]);
+            },
+          ),
+          _ArchivedAccounts(database: database),
+        ],
+      );
+}
+
+/// Analisis: donat per kategori, atau tren enam bulan terakhir.
+class _CeriaAnalysis extends StatefulWidget {
+  const _CeriaAnalysis({required this.database});
+  final AppDatabase database;
+
+  @override
+  State<_CeriaAnalysis> createState() => _CeriaAnalysisState();
+}
+
+class _CeriaAnalysisState extends State<_CeriaAnalysis> {
+  String _mode = 'expense';
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+
+  Map<String, int> _byCategory(List<FinanceTransaction> list) {
+    if (_mode == 'expense') return expenseByCategory(list, _month);
+    final totals = <String, int>{};
+    for (final tx in list) {
+      if (tx.type != 'income' ||
+          tx.occurredAt.year != _month.year ||
+          tx.occurredAt.month != _month.month) {
+        continue;
+      }
+      final name = tx.category ?? 'Tanpa kategori';
+      totals[name] = (totals[name] ?? 0) + tx.amount;
+    }
+    return totals;
+  }
+
+  @override
+  Widget build(BuildContext context) => _ActiveTransactions(
+        database: widget.database,
+        builder: (context, list) => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+          children: [
+            Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+              for (final (mode, label) in const [
+                ('expense', 'Keluar'),
+                ('income', 'Masuk'),
+                ('trend', 'Tren'),
+              ])
+                ChoiceChip(
+                  showCheckmark: false,
+                  label: Text(label),
+                  selected: _mode == mode,
+                  onSelected: (_) => setState(() => _mode = mode),
+                ),
+            ]),
+            const SizedBox(height: 8),
+            if (_mode == 'trend') _trend(list) else ..._breakdown(list),
+          ],
+        ),
+      );
+
+  List<Widget> _breakdown(List<FinanceTransaction> list) {
+    final entries = _byCategory(list).entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final total = entries.fold<int>(0, (sum, e) => sum + e.value);
+    void shift(int step) => setState(
+        () => _month = DateTime(_month.year, _month.month + step));
+    return [
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        IconButton(
+            tooltip: 'Bulan sebelumnya',
+            onPressed: () => shift(-1),
+            icon: const Icon(Icons.chevron_left_rounded)),
+        Flexible(
+          child: Text(DateFormat('MMMM yyyy', 'id_ID').format(_month),
+              style: AppTheme.display(16)),
+        ),
+        IconButton(
+            tooltip: 'Bulan berikutnya',
+            onPressed: () => shift(1),
+            icon: const Icon(Icons.chevron_right_rounded)),
+      ]),
+      Center(child: _donut(entries, total)),
+      const SizedBox(height: 12),
+      if (entries.isNotEmpty)
+        Card(
+          child: Column(children: [
+            for (var i = 0; i < entries.length; i++)
+              ListTile(
+                leading: _EmojiBubble(_emojiFor(entries[i].key)),
+                title: Text(entries[i].key,
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: LinearProgressIndicator(
+                  value: entries[i].value / total,
+                  minHeight: 6,
+                  color: _ceriaChartColors[i % _ceriaChartColors.length],
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                trailing: Text(_money(entries[i].value),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+          ]),
+        ),
+    ];
+  }
+
+  Widget _donut(List<MapEntry<String, int>> entries, int total) {
+    const box = 260.0;
+    const ring = 170.0;
+    const bubble = 36.0;
+    var start = -math.pi / 2;
+    final bubbles = <Widget>[];
+    for (final e in entries) {
+      final sweep = total == 0 ? 0.0 : 2 * math.pi * e.value / total;
+      // Irisan kecil tidak diberi ikon agar tidak bertumpuk.
+      if (sweep > 0.4) {
+        final mid = start + sweep / 2;
+        const distance = ring / 2 + bubble / 2 + 4;
+        bubbles.add(Positioned(
+          left: box / 2 + distance * math.cos(mid) - bubble / 2,
+          top: box / 2 + distance * math.sin(mid) - bubble / 2,
+          child: _EmojiBubble(_emojiFor(e.key), size: bubble),
+        ));
+      }
+      start += sweep;
+    }
+    return SizedBox(
+      width: box,
+      height: box,
+      child: Stack(children: [
+        Positioned.fill(
+          child: Center(
+            child: CustomPaint(
+              size: const Size(ring, ring),
+              painter: _DonutPainter([for (final e in entries) e.value],
+                  _ceriaChartColors, const Color(0xFFF3E6EB)),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: Center(
+            child: SizedBox(
+              width: 100,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(total == 0 ? 'Belum ada data' : 'Total',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12)),
+                if (total > 0)
+                  FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(_money(total),
+                          style: AppTheme.display(15))),
+              ]),
+            ),
+          ),
+        ),
+        ...bubbles,
+      ]),
+    );
+  }
+
+  Widget _trend(List<FinanceTransaction> list) {
+    final now = DateTime.now();
+    final months = [
+      for (var i = 5; i >= 0; i--) DateTime(now.year, now.month - i)
+    ];
+    int sum(String type, DateTime month) => list
+        .where((t) =>
+            t.type == type &&
+            t.occurredAt.year == month.year &&
+            t.occurredAt.month == month.month)
+        .fold<int>(0, (total, t) => total + t.amount);
+    final rows = [
+      for (final m in months) (m, sum('income', m), sum('expense', m))
+    ];
+    final top = rows.fold<int>(1, (a, r) => math.max(a, math.max(r.$2, r.$3)));
+    Widget bar(int value, Color color) => Row(children: [
+          Expanded(
+            child: LinearProgressIndicator(
+              value: value / top,
+              minHeight: 9,
+              color: color,
+              backgroundColor: Colors.transparent,
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 70,
+            child: Text(_shortMoney(value),
+                maxLines: 1,
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontSize: 11)),
+          ),
+        ]);
+    return _HomeCard(children: [
+      const Text('Hijau pemasukan, merah pengeluaran',
+          style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+      for (final (month, income, expense) in rows) ...[
+        const SizedBox(height: 10),
+        Text(DateFormat('MMMM', 'id_ID').format(month),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+        bar(income, AppTheme.income),
+        const SizedBox(height: 3),
+        bar(expense, AppTheme.expense),
+      ],
+    ]);
+  }
+}
+
+/// Nominal ringkas, misalnya "25rb" atau "1,5jt".
+String _shortMoney(int value) {
+  if (AppPreferences.hideBalance.value) return '•••';
+  final size = value.abs();
+  String short(double n) => (n >= 10 ? n.round().toString() : n.toStringAsFixed(1))
+      .replaceAll('.0', '')
+      .replaceAll('.', ',');
+  final sign = value < 0 ? '-' : '';
+  if (size >= 1000000000) return '$sign${short(size / 1000000000)}M';
+  if (size >= 1000000) return '$sign${short(size / 1000000)}jt';
+  if (size >= 1000) return '$sign${short(size / 1000)}rb';
+  return '$sign$size';
+}
+
+/// Kisi menu berikon di halaman Lainnya.
+class _CeriaTiles extends StatelessWidget {
+  const _CeriaTiles({required this.database, required this.onOpen});
+  final AppDatabase database;
+  final ValueChanged<int> onOpen;
+
+  void _push(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  @override
+  Widget build(BuildContext context) {
+    void plan(int menu) => _push(
+          context,
+          Scaffold(
+            appBar: AppBar(title: const Text('Rencana')),
+            body: _PlanningPage(database: database, initial: menu),
+          ),
+        );
+    final items = <(String, String, VoidCallback)>[
+      ('🐷', 'Target', () => plan(3)),
+      ('🧾', 'Tagihan', () => plan(0)),
+      ('🎯', 'Anggaran', () => plan(2)),
+      ('🤝', 'Utang', () => plan(1)),
+      ('🔁', 'Berulang', () => plan(4)),
+      ('🏷️', 'Kategori',
+          () => _push(context, _CategoriesPage(database: database))),
+      ('📅', 'Kalender', () => onOpen(3)),
+      ('📊', 'Laporan', () => _openReports(context, database)),
+      ('🔍', 'Cari', () => onOpen(1)),
+      ('🔮', 'Prediksi',
+          () => _push(context, _AnalysisPage(database: database))),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: LayoutBuilder(
+          builder: (context, box) => Wrap(children: [
+            for (final (emoji, label, onTap) in items)
+              SizedBox(
+                width: box.maxWidth / 4,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(children: [
+                      _EmojiBubble(emoji, size: 46),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(label,
+                              style: const TextStyle(fontSize: 12))),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kalender Ceria: selisih masuk dan keluar tiap hari.
+class _CeriaMonth extends StatelessWidget {
+  const _CeriaMonth({required this.database, required this.month});
+  final AppDatabase database;
+  final DateTime month;
+
+  @override
+  Widget build(BuildContext context) => _ActiveTransactions(
+        database: database,
+        builder: (context, list) {
+          final count = DateTime(month.year, month.month + 1, 0).day;
+          final net = List<int>.filled(count + 1, 0);
+          final used = List<bool>.filled(count + 1, false);
+          for (final tx in list) {
+            final at = tx.occurredAt;
+            if (tx.type == 'transfer' ||
+                at.year != month.year ||
+                at.month != month.month) {
+              continue;
+            }
+            net[at.day] += tx.type == 'income' ? tx.amount : -tx.amount;
+            used[at.day] = true;
+          }
+          final primary = Theme.of(context).colorScheme.primary;
+          final now = DateTime.now();
+          final blanks = DateTime(month.year, month.month).weekday - 1;
+          Widget cell(int day) {
+            final today = now.year == month.year &&
+                now.month == month.month &&
+                now.day == day;
+            final color = net[day] < 0 ? AppTheme.expense : AppTheme.income;
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                color: today ? primary.withValues(alpha: 0.14) : null,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('$day',
+                        textScaler: TextScaler.noScaling,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight:
+                                today ? FontWeight.w800 : FontWeight.w500)),
+                    SizedBox(
+                      height: 14,
+                      child: !used[day]
+                          ? null
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(_shortMoney(net[day]),
+                                  style:
+                                      TextStyle(fontSize: 10, color: color)),
+                            ),
+                    ),
+                  ]),
+            );
+          }
+
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(children: [
+                Row(children: [
+                  for (final d in const [
+                    'Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Mg'
+                  ])
+                    Expanded(
+                        child: Center(
+                            child: Text(d,
+                                style: const TextStyle(
+                                    fontSize: 11, color: AppTheme.muted)))),
+                ]),
+                const SizedBox(height: 6),
+                GridView.count(
+                  crossAxisCount: 7,
+                  childAspectRatio: 0.85,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (var i = 0; i < blanks; i++) const SizedBox(),
+                    for (var day = 1; day <= count; day++) cell(day),
+                  ],
+                ),
+              ]),
+            ),
+          );
+        },
+      );
+}

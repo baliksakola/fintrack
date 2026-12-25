@@ -383,5 +383,54 @@ void main() {
     await _disposeDashboard(tester, db);
   });
 
-}
+  testWidgets('Ceria: menu bawah dan kalkulator pada layar kecil', (tester) async {
+    await initializeDateFormatting('id_ID');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(() {
+      AppTheme.style = 0;
+      AppPreferences.themeStyle.value = 0;
+    });
+    AppTheme.style = 3;
+    AppPreferences.themeStyle.value = 3;
 
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.addAccount('Dompet saku', 'Tunai', 1400);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(AppTheme.styles[3].accent),
+          home: const DashboardScreen(),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    await settle();
+    for (final tab in ['Dompet', 'Analisis', 'Lainnya', 'Buku']) {
+      await tester.tap(find.text(tab).last);
+      await settle();
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+
+    await tester.tap(find.byTooltip('Catat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Catatan baru'), findsOneWidget);
+    for (final key in ['2', '000', '+', '3', '000']) {
+      await tester.tap(find.widgetWithText(TextButton, key));
+      await tester.pump();
+    }
+    expect(find.text('5.000'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Batal'));
+    await tester.pumpAndSettle();
+
+    await _disposeDashboard(tester, db);
+  });
+}

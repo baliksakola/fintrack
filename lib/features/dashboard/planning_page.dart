@@ -1,15 +1,16 @@
 part of 'dashboard_screen.dart';
 
 class _PlanningPage extends StatefulWidget {
-  const _PlanningPage({required this.database});
+  const _PlanningPage({required this.database, this.initial = 0});
   final AppDatabase database;
+  final int initial;
 
   @override
   State<_PlanningPage> createState() => _PlanningPageState();
 }
 
 class _PlanningPageState extends State<_PlanningPage> {
-  int _menu = 0;
+  late int _menu = widget.initial;
 
   static const _menus = ['Tagihan', 'Utang', 'Anggaran', 'Target', 'Berulang'];
 

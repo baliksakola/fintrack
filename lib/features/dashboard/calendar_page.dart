@@ -19,7 +19,10 @@ class _CalendarPageState extends State<_CalendarPage>{
         Expanded(child:Text(DateFormat('MMMM yyyy','id_ID').format(_month),textAlign:TextAlign.center,style:AppTheme.display(24))),
         IconButton(tooltip:'Bulan berikutnya',onPressed:()=>setState(()=>_month=DateTime(_month.year,_month.month+1)),icon:const Icon(Icons.chevron_right)),
       ]),
-      _HeatMonth(database: widget.database, month: _month),
+      if (AppTheme.style == _ceriaStyle)
+        _CeriaMonth(database: widget.database, month: _month)
+      else
+        _HeatMonth(database: widget.database, month: _month),
       StreamBuilder<int>(
         stream: widget.database.watchTotalBalance(),
         builder: (context, balanceSnapshot) =>
