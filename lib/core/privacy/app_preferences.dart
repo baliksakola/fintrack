@@ -21,7 +21,7 @@ abstract final class AppPreferences {
   static final themeColor = ValueNotifier<int>(0);
 
   /// Indeks tema tampilan; lihat AppTheme.styles.
-  /// Bawaan: Ceria (indeks 3).
+  /// Bawaan: Pipo (indeks 3).
   static const defaultStyle = 3;
   static final themeStyle = ValueNotifier<int>(defaultStyle);
 

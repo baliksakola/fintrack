@@ -383,7 +383,7 @@ void main() {
     await _disposeDashboard(tester, db);
   });
 
-  testWidgets('Ceria: menu bawah dan kalkulator pada layar kecil', (tester) async {
+  testWidgets('Pipo: menu bawah dan kalkulator pada layar kecil', (tester) async {
     await initializeDateFormatting('id_ID');
     // Penyimpanan aman tidak tersedia di lingkungan tes.
     const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
@@ -419,10 +419,16 @@ void main() {
     }
 
     await settle();
-    for (final tab in ['Dompet', 'Analisis', 'Lainnya', 'Buku']) {
+    for (final tab in ['Dompet', 'Laporan', 'Lainnya', 'Sarang']) {
       await tester.tap(find.text(tab).last);
       await settle();
       expect(tester.takeException(), isNull, reason: tab);
+      if (tab == 'Laporan') {
+        await tester.tap(find.text('Bersih'));
+        await settle();
+        expect(find.text('Masuk dan keluar'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
     }
 
     await tester.tap(find.byTooltip('Catat'));

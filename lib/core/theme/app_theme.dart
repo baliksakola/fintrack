@@ -29,8 +29,8 @@ abstract final class AppTheme {
         Colors.white, radius: 12, outlined: true),
     AppStyle('Kartu ringkas', 'Anggaran dan tabungan terlihat sekaligus.', Color(0xFF4B3FBF),
         Color(0xFFF0F1F6), radius: 18, outlined: false),
-    AppStyle('Ceria', 'Pastel dengan ikon warna-warni.', Color(0xFFD9537F),
-        Color(0xFFFFF8FA), radius: 22, outlined: false),
+    AppStyle('Pipo', 'Ditemani Pipo, sugar glider penabung.', Color(0xFF5B63B7),
+        Color(0xFFF3F6FB), radius: 22, outlined: false),
   ];
 
   /// Indeks tema yang sedang dipakai.

@@ -37,6 +37,7 @@ part 'category_chart.dart';
 part 'goals_section.dart';
 part 'more_page.dart';
 part 'overview_page.dart';
+part 'pipo.dart';
 part 'planning_page.dart';
 part 'reports_page.dart';
 part 'transaction_dialogs.dart';
@@ -134,7 +135,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         onTap: AppPreferences.toggleHideBalance);
     return _CeriaShell(
       greeting: _greeting(DateTime.now().hour),
-      title: _selectedIndex == 3 ? 'Kalender' : _titles[_selectedIndex],
+      title: switch (_selectedIndex) {
+        0 => 'Sarang Pipo',
+        3 => 'Kalender',
+        6 => 'Laporan',
+        _ => _titles[_selectedIndex],
+      },
       selected: _selectedIndex,
       onSelect: _go,
       onCatat: () => _openCatat(context, db),

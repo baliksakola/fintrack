@@ -50,6 +50,7 @@ class _CatatPageState extends State<_CatatPage> {
       .id;
   String? _toId;
   bool _saving = false;
+  DateTime? _date;
 
   int get _amount => evaluateExpression(_digits);
   bool get _ceria => AppTheme.style == _ceriaStyle;
@@ -93,19 +94,22 @@ class _CatatPageState extends State<_CatatPage> {
             fromAccountId: _fromId,
             toAccountId: target!,
             amount: _amount,
-            title: note.isEmpty ? 'Transfer antar rekening' : note);
+            title: note.isEmpty ? 'Transfer antar rekening' : note,
+            date: _date);
       } else if (_type == 'income') {
         await db.addIncome(
             accountId: _fromId,
             amount: _amount,
             title: note.isEmpty ? _category : note,
-            category: _category);
+            category: _category,
+            date: _date);
       } else {
         await db.addExpense(
             accountId: _fromId,
             amount: _amount,
             title: note.isEmpty ? _category : note,
-            category: _category);
+            category: _category,
+            date: _date);
       }
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -260,6 +264,19 @@ class _CatatPageState extends State<_CatatPage> {
     );
   }
 
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+        context: context,
+        initialDate: _date ?? now,
+        firstDate: DateTime(now.year - 5),
+        lastDate: now);
+    if (picked == null || !mounted) return;
+    // Jam tetap mengikuti saat dicatat.
+    setState(() => _date = DateTime(
+        picked.year, picked.month, picked.day, now.hour, now.minute));
+  }
+
   static const _ceriaKeys = [
     '×', '7', '8', '9',
     '÷', '4', '5', '6',
@@ -342,6 +359,27 @@ class _CatatPageState extends State<_CatatPage> {
                         ),
                     ]),
                   ),
+                Row(children: [
+                  const _Pipo(size: 56),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _PipoSays(switch (_type) {
+                      'income' => 'Asyik, ada rezeki masuk! 🌰',
+                      'transfer' => 'Pindah kantong, ya?',
+                      _ => 'Jajan apa hari ini?',
+                    }),
+                  ),
+                ]),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ActionChip(
+                    avatar: const Icon(Icons.event_rounded, size: 18),
+                    label: Text(_date == null
+                        ? 'Hari ini'
+                        : DateFormat('d MMM yyyy', 'id_ID').format(_date!)),
+                    onPressed: _pickDate,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 _accountPicker(
                     _type == 'transfer' ? 'Dari rekening' : 'Rekening',
