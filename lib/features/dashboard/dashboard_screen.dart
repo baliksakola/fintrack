@@ -22,6 +22,7 @@ import '../../core/input/rupiah_input_formatter.dart';
 import '../../core/privacy/app_preferences.dart';
 import '../../core/privacy/install_age.dart';
 import '../../core/finance/category_summary.dart';
+import '../../core/finance/transaction_search.dart';
 import '../../core/security/app_lock_service.dart';
 import '../../core/theme/app_theme.dart';
 

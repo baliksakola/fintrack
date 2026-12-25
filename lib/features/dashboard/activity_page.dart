@@ -134,6 +134,21 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
     ]);
   }
 
+  /// Selisih masuk dan keluar dalam satu hari; transfer tidak dihitung.
+  Widget _dayTotal(List<FinanceTransaction> items) {
+    var net = 0;
+    for (final tx in items) {
+      if (tx.type == 'income') net += tx.amount;
+      if (tx.type == 'expense') net -= tx.amount;
+    }
+    if (net == 0) return const SizedBox.shrink();
+    return Text('${net > 0 ? '+' : '-'}${_rupiah.format(net.abs())}',
+        style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: net > 0 ? AppTheme.income : AppTheme.expense));
+  }
+
   Widget _summaryCard(List<FinanceTransaction> items) {
     var income = 0;
     var expense = 0;
@@ -189,6 +204,9 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
     return ListTile(
       onTap: () => _showActions(tx),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      leading: AppTheme.style == _ceriaStyle
+          ? _EmojiBubble(transfer ? '🔁' : _emojiFor(tx.category), size: 36)
+          : null,
       title: Text(tx.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -199,13 +217,19 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
           overflow: TextOverflow.ellipsis),
       trailing: Text(
         '${income ? '+' : transfer ? '' : '-'}${_rupiah.format(tx.amount)}',
-        style: AppTheme.display(18, color: color),
+        style: AppTheme.display(AppTheme.style == _ceriaStyle ? 14 : 18,
+            color: color),
       ),
     );
   }
 
   /// Satu titik pada garis waktu.
   Widget _timelineEntry(FinanceTransaction tx) {
+    // Tema Pipo memakai ikon kategori, tanpa garis waktu.
+    if (AppTheme.style == _ceriaStyle) {
+      return Card(
+          margin: const EdgeInsets.only(bottom: 6), child: _transactionRow(tx));
+    }
     final primary = Theme.of(context).colorScheme.primary;
     return Stack(children: [
       const Positioned(
@@ -328,7 +352,7 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
         TextField(
           controller: _searchController,
           decoration: InputDecoration(
-            hintText: 'Cari keterangan atau kategori',
+            hintText: 'Cari catatan, kategori, atau jumlah',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: IconButton(
               tooltip: 'Hapus pencarian',
@@ -380,9 +404,8 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
             };
             final items = (snapshot.data ?? []).where((tx) {
               final matchesType = type == null || tx.type == type;
-              final matchesSearch = query.isEmpty ||
-                  tx.title.toLowerCase().contains(query) ||
-                  (tx.category ?? '').toLowerCase().contains(query);
+              final matchesSearch = matchesTransaction(
+                  query, tx.title, tx.category, tx.amount);
               final range = _activeRange;
               final matchesDate = range == null ||
                   (!tx.occurredAt.isBefore(range.start) &&
@@ -417,14 +440,20 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
                 for (final day in dates) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-                    child: Text(
-                      day == today
-                          ? 'Hari ini'
-                          : day == yesterday
-                              ? 'Kemarin'
-                              : DateFormat('EEEE, dd MMM yyyy', 'id_ID').format(day),
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
+                    child: Row(children: [
+                      Expanded(
+                        child: Text(
+                          day == today
+                              ? 'Hari ini'
+                              : day == yesterday
+                                  ? 'Kemarin'
+                                  : DateFormat('EEEE, dd MMM yyyy', 'id_ID')
+                                      .format(day),
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                      _dayTotal(days[day]!),
+                    ]),
                   ),
                   for (final tx in days[day]!) _timelineEntry(tx),
                 ],

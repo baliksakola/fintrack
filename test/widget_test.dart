@@ -404,6 +404,12 @@ void main() {
 
     final db = AppDatabase(NativeDatabase.memory());
     await db.addAccount('Dompet saku', 'Tunai', 1400);
+    final account = (await db.watchAccounts().first).single;
+    await db.addExpense(
+        accountId: account.id,
+        amount: 400,
+        title: 'Jajan',
+        category: 'Makanan');
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
@@ -433,6 +439,16 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     }
+
+    // Riwayat dengan ikon kategori, dibuka dari menu Lainnya.
+    await tester.tap(find.text('Lainnya').last);
+    await settle();
+    await tester.tap(find.text('Cari'));
+    await settle();
+    expect(find.text('Hari ini'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Tutup'));
+    await settle();
 
     await tester.tap(find.byTooltip('Catat'));
     // Kueri database selesai di waktu nyata, bukan waktu tiruan.
