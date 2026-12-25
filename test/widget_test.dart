@@ -420,7 +420,12 @@ void main() {
     }
 
     await tester.tap(find.byTooltip('Catat'));
-    await tester.pumpAndSettle();
+    // Kueri database selesai di waktu nyata, bukan waktu tiruan.
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.text('Catatan baru'), findsOneWidget);
     for (final key in ['2', '000', '+', '3', '000']) {
       await tester.tap(find.widgetWithText(TextButton, key));
