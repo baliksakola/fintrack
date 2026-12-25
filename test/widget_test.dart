@@ -404,7 +404,7 @@ void main() {
 
     final db = AppDatabase(NativeDatabase.memory());
     await db.addAccount('Dompet saku', 'Tunai', 1400);
-    final account = (await db.watchAccounts().first).single;
+    final account = (await db.select(db.accounts).get()).single;
     await db.addExpense(
         accountId: account.id,
         amount: 400,
