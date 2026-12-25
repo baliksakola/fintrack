@@ -385,6 +385,12 @@ void main() {
 
   testWidgets('Ceria: menu bawah dan kalkulator pada layar kecil', (tester) async {
     await initializeDateFormatting('id_ID');
+    // Penyimpanan aman tidak tersedia di lingkungan tes.
+    const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, (_) async => null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, null));
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
