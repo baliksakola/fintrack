@@ -19,10 +19,7 @@ class _CalendarPageState extends State<_CalendarPage>{
         Expanded(child:Text(DateFormat('MMMM yyyy','id_ID').format(_month),textAlign:TextAlign.center,style:AppTheme.display(24))),
         IconButton(tooltip:'Bulan berikutnya',onPressed:()=>setState(()=>_month=DateTime(_month.year,_month.month+1)),icon:const Icon(Icons.chevron_right)),
       ]),
-      if (AppTheme.style == _ceriaStyle)
-        _CeriaMonth(database: widget.database, month: _month)
-      else
-        _HeatMonth(database: widget.database, month: _month),
+      _CeriaMonth(database: widget.database, month: _month),
       StreamBuilder<int>(
         stream: widget.database.watchTotalBalance(),
         builder: (context, balanceSnapshot) =>
@@ -94,77 +91,6 @@ class _CalendarPageState extends State<_CalendarPage>{
       ),
     ]);
   }
-}
-
-/// Kalender pengeluaran harian: makin pekat warnanya, makin besar pengeluaran.
-class _HeatMonth extends StatelessWidget {
-  const _HeatMonth({required this.database, required this.month});
-  final AppDatabase database;
-  final DateTime month;
-
-  @override
-  Widget build(BuildContext context) => StreamBuilder<List<FinanceTransaction>>(
-    stream: database.watchTransactions(),
-    builder: (context, snapshot) {
-      final count = DateTime(month.year, month.month + 1, 0).day;
-      final totals = List<int>.filled(count + 1, 0);
-      for (final tx in snapshot.data ?? <FinanceTransaction>[]) {
-        final at = tx.occurredAt;
-        if (tx.type == 'expense' && at.year == month.year && at.month == month.month) {
-          totals[at.day] += tx.amount;
-        }
-      }
-      final top = math.max(1, totals.reduce(math.max));
-      final primary = Theme.of(context).colorScheme.primary;
-      final now = DateTime.now();
-      final blanks = DateTime(month.year, month.month).weekday - 1;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Column(children: [
-          Row(children: [
-            for (final d in const ['Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Mg'])
-              Expanded(child: Center(
-                  child: Text(d, style: const TextStyle(fontSize: 11, color: AppTheme.muted)))),
-          ]),
-          const SizedBox(height: 6),
-          GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            mainAxisSpacing: 4,
-            crossAxisSpacing: 4,
-            children: [
-              for (var i = 0; i < blanks; i++) const SizedBox.shrink(),
-              for (var day = 1; day <= count; day++)
-                Semantics(
-                  label: '$day, pengeluaran ${_money(totals[day])}',
-                  excludeSemantics: true,
-                  child: Container(
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: totals[day] == 0
-                          ? null
-                          : primary.withValues(alpha: 0.16 + 0.84 * totals[day] / top),
-                      border: now.year == month.year && now.month == month.month && now.day == day
-                          ? Border.all(color: AppTheme.ink, width: 1.5)
-                          : null,
-                    ),
-                    child: Text('$day', style: TextStyle(
-                        fontSize: 12,
-                        color: totals[day] / top > 0.4 ? Colors.white : AppTheme.ink)),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Text('Makin pekat, makin besar pengeluaran',
-              style: TextStyle(fontSize: 11, color: AppTheme.muted)),
-        ]),
-      );
-    },
-  );
 }
 
 class _CalendarEvent{

@@ -101,7 +101,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.initState();
     AppPreferences.hideBalance.addListener(_onPrivacyChanged);
     AppPreferences.showDecimals.addListener(_onPrivacyChanged);
-    AppPreferences.themeStyle.addListener(_onPrivacyChanged);
     AppPreferences.load();
   }
 
@@ -109,7 +108,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void dispose() {
     AppPreferences.hideBalance.removeListener(_onPrivacyChanged);
     AppPreferences.showDecimals.removeListener(_onPrivacyChanged);
-    AppPreferences.themeStyle.removeListener(_onPrivacyChanged);
     super.dispose();
   }
 
@@ -117,7 +115,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   void _go(int index) => setState(() => _selectedIndex = index);
 
-  static const _titles = ['FinTrack Paday', 'Aktivitas', 'Rencana', 'Kalender Keuangan', 'Lainnya', 'Dompet', 'Analisis'];
+  static const _titles = ['Sarang Pipo', 'Aktivitas', 'Rencana', 'Kalender', 'Lainnya', 'Dompet', 'Laporan'];
 
   static String _greeting(int hour) {
     if (hour >= 4 && hour < 11) return 'Selamat pagi';
@@ -137,12 +135,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         onTap: AppPreferences.toggleHideBalance);
     return _CeriaShell(
       greeting: _greeting(DateTime.now().hour),
-      title: switch (_selectedIndex) {
-        0 => 'Sarang Pipo',
-        3 => 'Kalender',
-        6 => 'Laporan',
-        _ => _titles[_selectedIndex],
-      },
+      title: _titles[_selectedIndex],
       selected: _selectedIndex,
       onSelect: _go,
       onCatat: () => _openCatat(context, db),
@@ -171,17 +164,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final db = ref.watch(databaseProvider);
-    final ceria = AppTheme.style == _ceriaStyle;
     final pages = [
-      ceria
-          ? _CeriaBook(database: db, onOpen: _go)
-          : _OverviewPage(database: db, onOpen: _go),
+      _CeriaBook(database: db, onOpen: _go),
       _ActivityPage(database: db),
       _PlanningPage(database: db),
       _CalendarPage(database: db),
       _MorePage(database: db, onOpen: _go),
-      ceria ? _CeriaWallet(database: db) : const SizedBox.shrink(),
-      ceria ? _CeriaAnalysis(database: db) : const SizedBox.shrink(),
+      _CeriaWallet(database: db),
+      _CeriaAnalysis(database: db),
     ];
     final body = _PageFade(
       index: _selectedIndex,
@@ -190,12 +180,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         child: IndexedStack(index: _selectedIndex, children: pages),
       ),
     );
-
-    final primary = Theme.of(context).colorScheme.primary;
-    // Tema Profesional memberi kepala halaman berwarna pada beranda.
-    final banner = AppTheme.style == 0 && _selectedIndex == 0;
-    final headerText = banner ? Colors.white : AppTheme.ink;
-    final headerAccent = banner ? Colors.white : primary;
 
     return PopScope(
       canPop: false,
@@ -220,65 +204,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             duration: Duration(seconds: 2),
           ));
       },
-      child: ceria ? _ceriaShell(context, db, body) : Scaffold(
-      body: ColoredBox(
-        color: banner ? primary : Theme.of(context).scaffoldBackgroundColor,
-        child: SafeArea(
-        bottom: false,
-        // Material, bukan ColoredBox, agar efek sentuh ListTile tetap terlihat.
-        child: Material(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        child: Column(
-          children: [
-            Container(
-              color: banner ? primary : null,
-              padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
-              child: Row(children: [
-                Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_greeting(DateTime.now().hour),
-                        style: TextStyle(fontSize: 12,
-                            color: headerText.withValues(alpha: 0.75))),
-                    FittedBox(fit: BoxFit.scaleDown, child: Text(
-                        _titles[_selectedIndex], maxLines: 1,
-                        style: AppTheme.display(20, color: headerText))),
-                  ],
-                )),
-                if (_selectedIndex == 0) ...[
-                  _HeaderActionButton(
-                    color: headerAccent,
-                    icon: AppPreferences.hideBalance.value
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    tooltip: AppPreferences.hideBalance.value
-                        ? 'Tampilkan saldo'
-                        : 'Sembunyikan saldo',
-                    onTap: AppPreferences.toggleHideBalance),
-                  const SizedBox(width: 8),
-                  _HeaderActionButton(color: headerAccent,
-                    icon: Icons.add_card_outlined, tooltip: 'Tambah rekening',
-                    onTap: () => _showAccountDialog(context, db)),
-                ] else if (_selectedIndex == 3)
-                  _HeaderActionButton(color: headerAccent,
-                    icon: Icons.close_rounded, tooltip: 'Tutup',
-                    onTap: () => _go(0))
-                else
-                  const SizedBox(height: 48),
-              ]),
-            ),
-            Expanded(child: body),
-          ],
-        ),
-      ),
-      ),
-      ),
-      bottomNavigationBar: _BottomBar(
-        selected: _selectedIndex,
-        onSelect: _go,
-        onCatat: () => _openCatat(context, db),
-      ),
-      ),
+      child: _ceriaShell(context, db, body),
     );
   }
 }

@@ -1,8 +1,6 @@
 part of 'dashboard_screen.dart';
 
-/// Tema Pipo (indeks 3): maskot sugar glider dan menu bawah sendiri.
-const _ceriaStyle = 3;
-
+/// Halaman-halaman utama bertema Pipo.
 const _emojis = {
   'Gaji': '💰',
   'Bonus': '🎁',

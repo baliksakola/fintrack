@@ -204,9 +204,7 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
     return ListTile(
       onTap: () => _showActions(tx),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      leading: AppTheme.style == _ceriaStyle
-          ? _EmojiBubble(transfer ? '🔁' : _emojiFor(tx.category), size: 36)
-          : null,
+      leading: _EmojiBubble(transfer ? '🔁' : _emojiFor(tx.category), size: 36),
       title: Text(tx.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -217,38 +215,9 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
           overflow: TextOverflow.ellipsis),
       trailing: Text(
         '${income ? '+' : transfer ? '' : '-'}${_rupiah.format(tx.amount)}',
-        style: AppTheme.display(AppTheme.style == _ceriaStyle ? 14 : 18,
-            color: color),
+        style: AppTheme.display(14, color: color),
       ),
     );
-  }
-
-  /// Satu titik pada garis waktu.
-  Widget _timelineEntry(FinanceTransaction tx) {
-    // Tema Pipo memakai ikon kategori, tanpa garis waktu.
-    if (AppTheme.style == _ceriaStyle) {
-      return Card(
-          margin: const EdgeInsets.only(bottom: 6), child: _transactionRow(tx));
-    }
-    final primary = Theme.of(context).colorScheme.primary;
-    return Stack(children: [
-      const Positioned(
-          left: 7, top: 0, bottom: 0, child: VerticalDivider(width: 1, thickness: 1)),
-      Positioned(
-        left: 2,
-        top: 22,
-        child: Container(
-          width: 11,
-          height: 11,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: primary, width: 2),
-          ),
-        ),
-      ),
-      Padding(padding: const EdgeInsets.only(left: 16), child: _transactionRow(tx)),
-    ]);
   }
 
   // Kamera/galeri mengunci aplikasi, jadi penyimpanan foto tidak boleh
@@ -455,7 +424,10 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
                       _dayTotal(days[day]!),
                     ]),
                   ),
-                  for (final tx in days[day]!) _timelineEntry(tx),
+                  for (final tx in days[day]!)
+                    Card(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        child: _transactionRow(tx)),
                 ],
               ],
             );

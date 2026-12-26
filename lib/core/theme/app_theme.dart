@@ -1,18 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Satu pilihan tema tampilan: susunan beranda, warna bawaan, dan bentuk kartu.
-class AppStyle {
-  const AppStyle(this.name, this.description, this.accent, this.background,
-      {required this.radius, required this.outlined});
-  final String name;
-  final String description;
-  final Color accent;
-  final Color background;
-  final double radius;
-  final bool outlined;
-}
-
-/// Tema FinTrack: bersih dan profesional, dengan beberapa pilihan tampilan.
+/// Tema FinTrack: ungu lembut bersama Pipo, si sugar glider.
 abstract final class AppTheme {
   static const ink = Color(0xFF14213D);
   static const muted = Color(0xFF66708A);
@@ -22,20 +10,10 @@ abstract final class AppTheme {
   static const income = Color(0xFF0F7A43);
   static const expense = Color(0xFFB4232F);
 
-  static const styles = <AppStyle>[
-    AppStyle('Profesional', 'Seperti aplikasi bank, semua menu di beranda.', blue,
-        Color(0xFFF7F9FC), radius: 18, outlined: false),
-    AppStyle('Putih bersih', 'Sederhana, fokus ke saldo dan rekening.', Color(0xFF12804F),
-        Colors.white, radius: 12, outlined: true),
-    AppStyle('Kartu ringkas', 'Anggaran dan tabungan terlihat sekaligus.', Color(0xFF4B3FBF),
-        Color(0xFFF0F1F6), radius: 18, outlined: false),
-    AppStyle('Pipo', 'Ditemani Pipo, sugar glider penabung.', Color(0xFF5B63B7),
-        Color(0xFFF3F6FB), radius: 22, outlined: false),
-  ];
-
-  /// Indeks tema yang sedang dipakai.
-  static int style = 0;
-  static AppStyle get current => styles[style.clamp(0, styles.length - 1)];
+  /// Warna bawaan dan latar halaman tema Pipo.
+  static const accent = Color(0xFF5B63B7);
+  static const background = Color(0xFFF3F6FB);
+  static const radius = 22.0;
 
   /// Huruf tebal untuk judul dan nominal besar.
   static TextStyle display(double size, {Color color = ink}) => TextStyle(
@@ -45,18 +23,18 @@ abstract final class AppTheme {
   static LinearGradient get cardGradient =>
       LinearGradient(colors: [seed, Color.lerp(seed, Colors.black, 0.4)!]);
 
-  /// Pilihan warna aksen; indeks pertama mengikuti warna bawaan tema.
-  static List<(String, Color)> get palette => [
-        ('Bawaan tema', current.accent),
-        ('Biru laut', const Color(0xFF1F4E79)),
-        ('Merah anggur', const Color(0xFF8A2846)),
-        ('Ungu', const Color(0xFF5B3A8C)),
-        ('Hijau tosca', const Color(0xFF0F766E)),
-        ('Tembaga', const Color(0xFF9A4F24)),
+  /// Pilihan warna aksen; indeks pertama adalah warna bawaan.
+  static const palette = <(String, Color)>[
+        ('Bawaan', accent),
+        ('Biru laut', Color(0xFF1F4E79)),
+        ('Merah anggur', Color(0xFF8A2846)),
+        ('Ungu', Color(0xFF5B3A8C)),
+        ('Hijau tosca', Color(0xFF0F766E)),
+        ('Tembaga', Color(0xFF9A4F24)),
       ];
 
   /// Warna tema yang sedang dipakai.
-  static Color seed = blue;
+  static Color seed = accent;
 
   static ThemeData light(Color seed) => _build(seed);
   static ThemeData dark(Color seed) => _build(seed);
@@ -64,7 +42,6 @@ abstract final class AppTheme {
   static ThemeData _build(Color seed) {
     const brightness = Brightness.light;
     const surface = Colors.white;
-    final background = current.background;
     const outline = line;
     final primary = seed;
     final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness)
@@ -103,15 +80,12 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
-        elevation: current.outlined ? 0 : 1,
+        elevation: 1,
         shadowColor: ink.withValues(alpha: 0.35),
         color: surface,
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(current.radius),
-          side: current.outlined ? const BorderSide(color: outline) : BorderSide.none,
-        ),
+        shape: rounded(radius),
       ),
       dialogTheme: DialogThemeData(
         elevation: 0,

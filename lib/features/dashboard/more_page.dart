@@ -72,10 +72,8 @@ class _MorePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
-      if (AppTheme.style == _ceriaStyle) ...[
-        _CeriaTiles(database: database, onOpen: onOpen),
-        const SizedBox(height: 8),
-      ],
+      _CeriaTiles(database: database, onOpen: onOpen),
+      const SizedBox(height: 8),
       Text('Keamanan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
       )),
@@ -229,28 +227,6 @@ Future<void> _confirmDeleteAll(BuildContext context, AppDatabase database) async
 class _AppearanceCard extends StatelessWidget {
   const _AppearanceCard();
 
-  Future<void> _pickStyle(BuildContext context) async {
-    final chosen = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) => SimpleDialog(
-        title: const Text('Tema tampilan'),
-        children: [
-          for (var i = 0; i < AppTheme.styles.length; i++)
-            ListTile(
-              leading: CircleAvatar(radius: 14, backgroundColor: AppTheme.styles[i].accent),
-              title: Text(AppTheme.styles[i].name),
-              subtitle: Text(AppTheme.styles[i].description),
-              trailing: AppPreferences.themeStyle.value == i
-                  ? const Icon(Icons.check_rounded)
-                  : null,
-              onTap: () => Navigator.pop(dialogContext, i),
-            ),
-        ],
-      ),
-    );
-    if (chosen != null) await AppPreferences.setThemeStyle(chosen);
-  }
-
   Future<void> _pickColor(BuildContext context) async {
     final chosen = await showDialog<int>(
       context: context,
@@ -296,17 +272,6 @@ class _AppearanceCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
     child: Column(children: [
-      ValueListenableBuilder<int>(
-        valueListenable: AppPreferences.themeStyle,
-        builder: (context, index, _) => ListTile(
-          leading: const _MenuIcon(Icons.dashboard_customize_outlined),
-          title: const Text('Tema tampilan'),
-          subtitle: Text(AppTheme.styles[index.clamp(0, AppTheme.styles.length - 1)].name),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _pickStyle(context),
-        ),
-      ),
-      const Divider(height: 1, indent: 56),
       ValueListenableBuilder<bool>(
         valueListenable: AppPreferences.showDecimals,
         builder: (context, value, _) => SwitchListTile(
