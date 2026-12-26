@@ -23,8 +23,7 @@ class _ActiveTransactions extends StatelessWidget {
 }
 
 class _HomeCard extends StatelessWidget {
-  const _HomeCard({super.key, this.title, required this.children});
-  final String? title;
+  const _HomeCard({super.key, required this.children});
   final List<Widget> children;
 
   @override
@@ -35,8 +34,6 @@ class _HomeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (title != null)
-            Text(title!, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           ...children,
         ],
       ),
