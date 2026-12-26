@@ -1,54 +1,62 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tema FinTrack: gaya kartu bank, biru nila.
+/// Tema FinTrack: ungu lembut bersama Pipo, si sugar glider.
 abstract final class AppTheme {
-  static const navy = Color(0xFF312E81);
-  /// Latar sorotan bergaya kartu bank, dipakai di semua halaman.
-  static LinearGradient get cardGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [seed, const Color(0xFF111827)],
-  );
-  static const blue = Color(0xFF4F46E5);
+  static const ink = Color(0xFF14213D);
+  static const muted = Color(0xFF66708A);
+  static const line = Color(0x1F14213D);
+  static const amber = Color(0xFFD97706);
+  static const blue = Color(0xFF1455C0);
+  static const income = Color(0xFF0F7A43);
+  static const expense = Color(0xFFB4232F);
 
-  /// Pilihan warna tema; indeks pertama adalah warna bawaan.
+  /// Warna bawaan dan latar halaman tema Pipo.
+  static const accent = Color(0xFF5B63B7);
+  static const background = Color(0xFFF3F6FB);
+  static const radius = 22.0;
+
+  /// Huruf tebal untuk judul dan nominal besar.
+  static TextStyle display(double size, {Color color = ink}) => TextStyle(
+      fontSize: size, fontWeight: FontWeight.w800, color: color, height: 1.2);
+
+  /// Latar sorotan (kartu penting). Teksnya putih.
+  static LinearGradient get cardGradient =>
+      LinearGradient(colors: [seed, Color.lerp(seed, Colors.black, 0.4)!]);
+
+  /// Pilihan warna aksen; indeks pertama adalah warna bawaan.
   static const palette = <(String, Color)>[
-    ('Nila', Color(0xFF4F46E5)),
-    ('Merah muda', Color(0xFFDB2777)),
-    ('Biru', Color(0xFF1D4ED8)),
-    ('Hijau tosca', Color(0xFF0F766E)),
-    ('Hijau', Color(0xFF15803D)),
-    ('Oranye', Color(0xFFC2410C)),
-  ];
+        ('Bawaan', accent),
+        ('Biru laut', Color(0xFF1F4E79)),
+        ('Merah anggur', Color(0xFF8A2846)),
+        ('Ungu', Color(0xFF5B3A8C)),
+        ('Hijau tosca', Color(0xFF0F766E)),
+        ('Tembaga', Color(0xFF9A4F24)),
+      ];
 
   /// Warna tema yang sedang dipakai.
-  static Color seed = blue;
-  static const income = Color(0xFF0B6B45);
-  static const expense = Color(0xFFA82C33);
+  static Color seed = accent;
 
-  static ThemeData light(Color seed) => _build(Brightness.light, seed);
-  static ThemeData dark(Color seed) => _build(Brightness.dark, seed);
+  static ThemeData light(Color seed) => _build(seed);
+  static ThemeData dark(Color seed) => _build(seed);
 
-  static ThemeData _build(Brightness brightness, Color seed) {
-    final isDark = brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF1A2133) : Colors.white;
-    final background = isDark ? const Color(0xFF0F1422) : const Color(0xFFEEF2F7);
-    final outline = isDark ? const Color(0xFF2C3650) : const Color(0xFFE2E8F0);
-    final hsl = HSLColor.fromColor(seed);
-    final primary = isDark ? hsl.withLightness(0.8).toColor() : seed;
-    final onPrimaryDark = hsl.withLightness(0.2).toColor();
+  static ThemeData _build(Color seed) {
+    const brightness = Brightness.light;
+    const surface = Colors.white;
+    const outline = line;
+    final primary = seed;
     final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness)
         .copyWith(
       primary: primary,
-      onPrimary: isDark ? onPrimaryDark : Colors.white,
+      onPrimary: Colors.white,
       surface: surface,
+      onSurface: ink,
       outlineVariant: outline,
     );
     RoundedRectangleBorder rounded(double radius) =>
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
     OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: color, width: width),
         );
 
@@ -72,32 +80,31 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: 1,
+        shadowColor: ink.withValues(alpha: 0.35),
         color: surface,
         surfaceTintColor: Colors.transparent,
-        margin: const EdgeInsets.only(bottom: 8),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          // Mode terang cukup latar putih; mode gelap perlu garis tepi.
-          side: isDark ? BorderSide(color: outline) : BorderSide.none,
-        ),
+        margin: const EdgeInsets.only(bottom: 10),
+        shape: rounded(radius),
       ),
       dialogTheme: DialogThemeData(
         elevation: 0,
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        shape: rounded(20),
+        shape: rounded(28),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
-          shape: rounded(12),
+          elevation: 0,
+          shape: const StadiumBorder(),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(44, 44),
-          shape: rounded(12),
+          shape: const StadiumBorder(),
+          side: const BorderSide(color: outline),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -115,31 +122,14 @@ abstract final class AppTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        height: 70,
-        elevation: 0,
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: primary.withValues(alpha: 0.14),
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? primary
-                : scheme.onSurfaceVariant,
-          ),
-        ),
-        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
-          (states) => TextStyle(
-            fontSize: 11,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w500,
-            color: states.contains(WidgetState.selected)
-                ? primary
-                : scheme.onSurfaceVariant,
-          ),
-        ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
+        shape: const StadiumBorder(),
+      ),
+      chipTheme: const ChipThemeData(
+        shape: StadiumBorder(),
+        side: BorderSide(color: outline),
       ),
     );
   }

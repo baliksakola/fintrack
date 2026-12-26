@@ -14,29 +14,12 @@ class _CalendarPageState extends State<_CalendarPage>{
     final start=DateTime(_month.year,_month.month);
     final end=DateTime(_month.year,_month.month+1);
     return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,28),children:[
-      Card(
-        margin: const EdgeInsets.only(bottom: 10),
-        clipBehavior: Clip.antiAlias,
-        child: Ink(decoration: BoxDecoration(gradient: AppTheme.cardGradient), child: Row(children:[
-          IconButton(
-            color: Colors.white,
-            tooltip: 'Bulan sebelumnya',
-            onPressed:()=>setState(()=>_month=DateTime(_month.year,_month.month-1)),
-            icon:const Icon(Icons.chevron_left),
-          ),
-          Expanded(child:Text(
-            DateFormat('MMMM yyyy','id_ID').format(_month),
-            textAlign:TextAlign.center,
-            style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700,color:Colors.white),
-          )),
-          IconButton(
-            color: Colors.white,
-            tooltip: 'Bulan berikutnya',
-            onPressed:()=>setState(()=>_month=DateTime(_month.year,_month.month+1)),
-            icon:const Icon(Icons.chevron_right),
-          ),
-        ])),
-      ),
+      Row(children:[
+        IconButton(tooltip:'Bulan sebelumnya',onPressed:()=>setState(()=>_month=DateTime(_month.year,_month.month-1)),icon:const Icon(Icons.chevron_left)),
+        Expanded(child:Text(DateFormat('MMMM yyyy','id_ID').format(_month),textAlign:TextAlign.center,style:AppTheme.display(24))),
+        IconButton(tooltip:'Bulan berikutnya',onPressed:()=>setState(()=>_month=DateTime(_month.year,_month.month+1)),icon:const Icon(Icons.chevron_right)),
+      ]),
+      _CeriaMonth(database: widget.database, month: _month),
       StreamBuilder<int>(
         stream: widget.database.watchTotalBalance(),
         builder: (context, balanceSnapshot) =>

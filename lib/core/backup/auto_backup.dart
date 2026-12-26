@@ -18,8 +18,15 @@ String autoBackupName(DateTime time) {
       '${two(time.hour)}${two(time.minute)}${two(time.second)}$_extension';
 }
 
+/// true jika belum ada backup otomatis pada hari kalender [now].
+bool autoBackupDue(DateTime? last, DateTime now) =>
+    last == null ||
+    last.year != now.year ||
+    last.month != now.month ||
+    last.day != now.day;
+
 /// Nama backup otomatis lama yang boleh dihapus. File lain tidak disentuh.
-List<String> backupsToDelete(Iterable<String> names, {int keep = 5}) {
+List<String> backupsToDelete(Iterable<String> names, {int keep = 7}) {
   final own = names
       .where((n) => n.startsWith(_prefix) && n.endsWith(_extension))
       .toList()
@@ -27,7 +34,7 @@ List<String> backupsToDelete(Iterable<String> names, {int keep = 5}) {
   return own.skip(keep).toList();
 }
 
-/// Backup terenkripsi ke folder pilihan pengguna, saat aplikasi dibuka.
+/// Backup terenkripsi ke folder pilihan pengguna, sekali sehari saat aplikasi dibuka.
 abstract final class AutoBackup {
   static const _storage = FlutterSecureStorage();
   static const _folderKey = 'auto_backup_folder';
@@ -81,8 +88,7 @@ abstract final class AutoBackup {
       if (folder == null || password == null) return;
       final now = DateTime.now();
       final last = DateTime.tryParse(await _storage.read(key: _lastKey) ?? '');
-      if (last != null &&
-          now.difference(last) < AppPreferences.backupInterval) {
+      if (!autoBackupDue(last, now)) {
         await loadStatus();
         return;
       }

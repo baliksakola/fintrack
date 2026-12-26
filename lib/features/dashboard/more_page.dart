@@ -64,13 +64,16 @@ class _AppSecuritySectionState extends State<AppSecuritySection> {
 }
 
 class _MorePage extends StatelessWidget {
-  const _MorePage({required this.database});
+  const _MorePage({required this.database, required this.onOpen});
   final AppDatabase database;
+  final ValueChanged<int> onOpen;
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
+      _CeriaTiles(database: database, onOpen: onOpen),
+      const SizedBox(height: 8),
       Text('Keamanan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
       )),
@@ -108,6 +111,14 @@ class _MorePage extends StatelessWidget {
             subtitle: const Text('Lihat dan ekspor laporan PDF atau Excel.'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _openReports(context, database),
+          ),
+          const Divider(height: 1, indent: 56),
+          ListTile(
+            leading: const _MenuIcon(Icons.calendar_month_rounded),
+            title: const Text('Kalender keuangan'),
+            subtitle: const Text('Pengeluaran harian dan jatuh tempo.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => onOpen(3),
           ),
           const Divider(height: 1, indent: 56),
           ListTile(
@@ -503,7 +514,7 @@ class _BackupSectionState extends State<BackupSection> {
           builder: (context, status, _) => SwitchListTile(
             secondary: const _MenuIcon(Icons.cloud_sync_rounded),
             title: const Text('Backup otomatis'),
-            subtitle: Text(status ?? 'Tiap 7 hari ke folder pilihan Anda.'),
+            subtitle: Text(status ?? 'Tiap hari saat aplikasi dibuka, ke folder pilihan Anda.'),
             value: status != null,
             onChanged: _busy ? null : (_) => _toggleAutoBackup(),
           ),

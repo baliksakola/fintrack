@@ -109,28 +109,6 @@ class _PageFadeState extends State<_PageFade> with SingleTickerProviderStateMixi
       );
 }
 
-/// Nominal yang berhitung naik/turun saat nilainya berubah. Tidak beranimasi
-/// saat pertama tampil, saat saldo disembunyikan, atau saat animasi dimatikan.
-class _AnimatedMoney extends StatelessWidget {
-  const _AnimatedMoney(this.value, {this.style, this.animate = true});
-  final int value;
-  final TextStyle? style;
-  final bool animate;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!animate || AppPreferences.hideBalance.value) {
-      return Text(_money(value), style: style);
-    }
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: value.toDouble()),
-      duration: _motion(context, 600),
-      curve: Curves.easeOutCubic,
-      builder: (context, v, _) => Text(_money(v.round()), style: style),
-    );
-  }
-}
-
 /// Batang kemajuan yang tumbuh dari kosong dan bergerak halus saat berubah.
 class _AnimatedBar extends StatelessWidget {
   const _AnimatedBar({
