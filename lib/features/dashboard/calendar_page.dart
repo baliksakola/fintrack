@@ -13,6 +13,7 @@ class _CalendarPageState extends State<_CalendarPage>{
   Widget build(BuildContext context){
     final start=DateTime(_month.year,_month.month);
     final end=DateTime(_month.year,_month.month+1);
+    final palette = Theme.of(context).colorScheme;
     return ListView(padding:const EdgeInsets.fromLTRB(16,12,16,28),children:[
       Card(
         margin: const EdgeInsets.only(bottom: 10),
@@ -61,28 +62,28 @@ class _CalendarPageState extends State<_CalendarPage>{
                   Text('Ringkasan kemampuan bayar',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),
                   const SizedBox(height:12),
                   _OverviewLine(label:'Saldo rekening aktif saat ini',value:_rupiah.format(balance),strong:true),
-                  _OverviewLine(label:'Total kewajiban bulan ini',value:_rupiah.format(outgoing),color:Colors.red),
-                  _OverviewLine(label:'Piutang jatuh tempo bulan ini',value:_rupiah.format(incoming),color:Colors.green),
+                  _OverviewLine(label:'Total kewajiban bulan ini',value:_rupiah.format(outgoing),color:palette.error),
+                  _OverviewLine(label:'Piutang jatuh tempo bulan ini',value:_rupiah.format(incoming),color:AppTheme.income),
                   const Divider(height:20),
-                  Container(width:double.infinity,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:(shortfall>0?Colors.red:Colors.green).withValues(alpha:0.09),borderRadius:BorderRadius.circular(14)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                    Text(shortfall>0?'Kekurangan dana':'Saldo mencukupi',style:TextStyle(fontWeight:FontWeight.w700,color:shortfall>0?Colors.red.shade700:Colors.green.shade700)),
+                  Container(width:double.infinity,padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:(shortfall>0?palette.error:AppTheme.income).withValues(alpha:0.08),borderRadius:BorderRadius.circular(15),border:Border.all(color:(shortfall>0?palette.error:AppTheme.income).withValues(alpha:0.18))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Text(shortfall>0?'Kekurangan dana':'Saldo mencukupi',style:TextStyle(fontWeight:FontWeight.w700,color:shortfall>0?palette.error:AppTheme.income)),
                     const SizedBox(height:4),
-                    Text(_rupiah.format(shortfall>0?shortfall:surplus),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w800,color:shortfall>0?Colors.red.shade700:Colors.green.shade700)),
+                    Text(_rupiah.format(shortfall>0?shortfall:surplus),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w800,color:shortfall>0?palette.error:AppTheme.income)),
                     Text(shortfall>0?'Perlu disiapkan untuk menutup kewajiban bulan ini.':'Perkiraan sisa saldo setelah kewajiban bulan ini.',style:Theme.of(context).textTheme.bodySmall),
                   ])),
                   const SizedBox(height:6),
                   Text('Piutang ditampilkan terpisah dan belum dianggap sebagai uang tersedia.',style:Theme.of(context).textTheme.bodySmall),
                 ]))),
                 const SizedBox(height:14),
-                Row(children:[Expanded(child:_OverviewMetric(title:'Kewajiban',value:outgoing,color:Colors.red)),const SizedBox(width:8),Expanded(child:_OverviewMetric(title:'Piutang',value:incoming,color:Colors.green))]),
-                const SizedBox(height:12),Text('Agenda keuangan',style:Theme.of(context).textTheme.titleMedium),
+                Row(children:[Expanded(child:_OverviewMetric(title:'Kewajiban',value:outgoing,color:palette.error)),const SizedBox(width:8),Expanded(child:_OverviewMetric(title:'Piutang',value:incoming,color:AppTheme.income))]),
+                const SizedBox(height:12),Text('Agenda keuangan',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800,letterSpacing:-0.3)),
           if(events.isEmpty)const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Tidak ada tagihan atau jatuh tempo bulan ini.')))
           else ...events.map((e) {
             final accent = e.income
-                ? const Color(0xFF15966F)
+                ? AppTheme.income
                 : e.type == 'Tagihan'
-                    ? const Color(0xFFE05B62)
-                    : const Color(0xFFE08A36);
+                    ? palette.error
+                    : const Color(0xFFB7791F);
             return Card(
               clipBehavior: Clip.antiAlias,
               child: ListTile(

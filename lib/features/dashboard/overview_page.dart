@@ -6,31 +6,73 @@ class _OverviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+    padding: const EdgeInsets.fromLTRB(18, 8, 18, 108),
     children: [
-      const Text('Total saldo', style: TextStyle(fontSize: 13)),
-      StreamBuilder<int>(
-        stream: database.watchTotalBalance(),
-        builder: (context, total) => SizedBox(
-          width: double.infinity,
-          child: FittedBox(
-            alignment: Alignment.centerLeft,
-            fit: BoxFit.scaleDown,
-            child: _AnimatedMoney(total.data ?? 0, animate: total.hasData, style: const TextStyle(
-              fontSize: 33, fontWeight: FontWeight.w800, letterSpacing: -0.7)),
-          ),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+        decoration: BoxDecoration(
+          color: AppTheme.red,
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Text('FINTRACK / PADAY',
+                style: TextStyle(color: Colors.white, fontSize: 11,
+                  fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+              const Spacer(),
+              const Icon(Icons.north_east, color: Colors.white, size: 20),
+            ]),
+            const SizedBox(height: 28),
+            const Text('TOTAL SALDO',
+              style: TextStyle(color: Colors.white70, fontSize: 11,
+                fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+            const SizedBox(height: 5),
+            StreamBuilder<int>(
+              stream: database.watchTotalBalance(),
+              builder: (context, total) => SizedBox(
+                width: double.infinity,
+                child: FittedBox(
+                  alignment: Alignment.centerLeft,
+                  fit: BoxFit.scaleDown,
+                  child: _AnimatedMoney(total.data ?? 0, animate: total.hasData,
+                    style: const TextStyle(color: Colors.white, fontSize: 34,
+                      fontWeight: FontWeight.w900, letterSpacing: -1.2)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(height: 1, color: Colors.white38),
+            const SizedBox(height: 10),
+            const Row(children: [
+              Icon(Icons.account_balance_wallet_outlined,
+                color: Colors.white, size: 15),
+              SizedBox(width: 7),
+              Text('Seluruh rekening aktif',
+                style: TextStyle(color: Colors.white, fontSize: 11,
+                  fontWeight: FontWeight.w600)),
+            ]),
+          ],
         ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 24),
       Row(children: [
-        Expanded(child: Text('Rekening', style: Theme.of(context).textTheme.titleMedium)),
+        Expanded(child: Text('REKENING SAYA',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w900, letterSpacing: 1.1))),
         TextButton(
           onPressed: () => _showAllAccounts(context, database),
-          child: const Text('Lihat semua'),
+          child: const Text('LIHAT SEMUA'),
         ),
       ]),
       _AccountCards(database: database),
       _ArchivedAccounts(database: database),
+      const SizedBox(height: 18),
+      Text('AKSI CEPAT',
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w900, letterSpacing: 1.1)),
       const SizedBox(height: 14),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: _QuickAction(icon: Icons.south_west_rounded, label: 'Masuk', onTap: () => _showTransactionDialog(context, database, 'income'))),
@@ -38,7 +80,11 @@ class _OverviewPage extends StatelessWidget {
         Expanded(child: _QuickAction(icon: Icons.swap_horiz_rounded, label: 'Transfer', onTap: () => _showTransferDialog(context, database))),
         Expanded(child: _QuickAction(icon: Icons.bar_chart_rounded, label: 'Laporan', onTap: () => _openReports(context, database))),
       ]),
-      const SizedBox(height: 14),
+      const SizedBox(height: 22),
+      Text('RINGKASAN KEUANGAN',
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+      const SizedBox(height: 8),
       _MonthSummary(database: database),
       _BackupReminder(database: database),
       const _SideloadReminder(),
@@ -920,17 +966,17 @@ class _QuickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(5),
       onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               color: primary,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(5),
             ),
             child: Icon(icon, size: 22, color: Theme.of(context).colorScheme.onPrimary),
           ),

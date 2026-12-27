@@ -72,7 +72,9 @@ class _MorePage extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
       Text('Keamanan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.2,
+        color: Theme.of(context).colorScheme.onSurface,
       )),
       const SizedBox(height: 8),
       const AppSecuritySection(),
@@ -80,13 +82,17 @@ class _MorePage extends StatelessWidget {
       const _DailyReminderCard(),
       const SizedBox(height: 16),
       Text('Tampilan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.2,
+        color: Theme.of(context).colorScheme.onSurface,
       )),
       const SizedBox(height: 8),
       const _AppearanceCard(),
       const SizedBox(height: 16),
       Text('Data dan laporan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.2,
+        color: Theme.of(context).colorScheme.onSurface,
       )),
       const SizedBox(height: 8),
       Card(
