@@ -1,38 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Identitas visual FinTrack: modern, tenang, dan berorientasi pada keterbacaan.
+/// Identitas visual FinTrack: Swiss Editorial — tegas, kontras, dan fungsional.
 abstract final class AppTheme {
-  static const emerald = Color(0xFF087F5B);
-  static const navy = Color(0xFF123B32);
-  static const blue = emerald;
+  static const red = Color(0xFFF00018);
+  static const navy = Color(0xFF111111);
+  static const blue = red;
   static const cardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF087F5B), Color(0xFF064E3B)],
+    colors: [Color(0xFFF00018), Color(0xFFD90016)],
   );
 
-  /// Pilihan aksen tema; hijau menjadi identitas bawaan FinTrack.
+  /// Pilihan aksen tema dengan merah Swiss sebagai identitas bawaan.
   static const palette = <(String, Color)>[
-    ('Emerald', Color(0xFF087F5B)),
-    ('Teal', Color(0xFF0F766E)),
-    ('Biru', Color(0xFF2563EB)),
-    ('Ungu', Color(0xFF6D5CE8)),
-    ('Rose', Color(0xFFE05270)),
+    ('Swiss Red', Color(0xFFF00018)),
+    ('Charcoal', Color(0xFF222222)),
+    ('Biru', Color(0xFF2457C5)),
+    ('Ungu', Color(0xFF6842A6)),
+    ('Coral', Color(0xFFE45B4F)),
     ('Amber', Color(0xFFB7791F)),
   ];
 
-  static Color seed = emerald;
-  static const income = Color(0xFF087F5B);
-  static const expense = Color(0xFFDC5252);
+  static Color seed = red;
+  static const income = Color(0xFF171717);
+  static const expense = Color(0xFFF00018);
 
   static ThemeData light(Color seed) => _build(Brightness.light, seed);
   static ThemeData dark(Color seed) => _build(Brightness.dark, seed);
 
   static ThemeData _build(Brightness brightness, Color seed) {
     final isDark = brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF18231F) : Colors.white;
-    final background = isDark ? const Color(0xFF101915) : const Color(0xFFF5F8F6);
-    final outline = isDark ? const Color(0xFF2B3A33) : const Color(0xFFE5ECE7);
+    final surface = isDark ? const Color(0xFF191919) : Colors.white;
+    final background = isDark ? const Color(0xFF0B0B0B) : const Color(0xFFF7F7F5);
+    final outline = isDark ? const Color(0xFF393939) : const Color(0xFFDDDDDA);
     final hsl = HSLColor.fromColor(seed);
     final primary = isDark ? hsl.withLightness(0.76).toColor() : seed;
     final onPrimaryDark = hsl.withLightness(0.18).toColor();
@@ -47,7 +47,7 @@ abstract final class AppTheme {
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
     OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(5),
           borderSide: BorderSide(color: color, width: width),
         );
 
@@ -82,7 +82,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: 10),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(17),
+          borderRadius: BorderRadius.circular(7),
           side: BorderSide(color: outline, width: 0.8),
         ),
       ),
@@ -90,19 +90,19 @@ abstract final class AppTheme {
         elevation: 0,
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        shape: rounded(20),
+        shape: rounded(8),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
-          shape: rounded(13),
+          shape: rounded(6),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
@@ -115,7 +115,7 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(44, 44),
-          shape: rounded(11),
+          shape: rounded(6),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
@@ -132,7 +132,7 @@ abstract final class AppTheme {
         elevation: 0,
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: primary.withValues(alpha: 0.12),
+        indicatorColor: primary.withValues(alpha: 0.10),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
           (states) => IconThemeData(
