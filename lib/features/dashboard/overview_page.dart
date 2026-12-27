@@ -966,17 +966,17 @@ class _QuickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(5),
       onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               color: primary,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(5),
             ),
             child: Icon(icon, size: 22, color: Theme.of(context).colorScheme.onPrimary),
           ),
