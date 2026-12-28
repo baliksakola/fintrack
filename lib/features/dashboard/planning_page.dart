@@ -1,28 +1,22 @@
 part of 'dashboard_screen.dart';
 
 class _PlanningPage extends StatefulWidget {
-  const _PlanningPage({required this.database});
+  const _PlanningPage({required this.database, this.initial = 0});
   final AppDatabase database;
+  final int initial;
 
   @override
   State<_PlanningPage> createState() => _PlanningPageState();
 }
 
 class _PlanningPageState extends State<_PlanningPage> {
-  int _menu = 0;
+  late int _menu = widget.initial;
 
-  static const _menus = [
-    (Icons.receipt_long_rounded, 'Tagihan'),
-    (Icons.handshake_rounded, 'Utang'),
-    (Icons.pie_chart_rounded, 'Anggaran'),
-    (Icons.savings_rounded, 'Target'),
-    (Icons.autorenew_rounded, 'Berulang'),
-  ];
+  static const _menus = ['Tagihan', 'Utang', 'Anggaran', 'Target', 'Berulang'];
 
   @override
   Widget build(BuildContext context) {
     final db = widget.database;
-    final colors = Theme.of(context).colorScheme;
     final section = switch (_menu) {
       0 => BillsSection(database: db),
       1 => DebtSection(database: db),
@@ -33,49 +27,18 @@ class _PlanningPageState extends State<_PlanningPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
       children: [
+        _BudgetRings(database: db),
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < _menus.length; i++)
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => setState(() => _menu = i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: i == _menu
-                                ? colors.primary
-                                : colors.primary.withValues(alpha: 0.10),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(_menus[i].$1,
-                              size: 22,
-                              color: i == _menu ? colors.onPrimary : colors.primary),
-                        ),
-                        const SizedBox(height: 5),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(_menus[i].$2,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: i == _menu
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              )),
-                        ),
-                      ]),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          child: Wrap(spacing: 8, runSpacing: 4, children: [
+            for (var i = 0; i < _menus.length; i++)
+              ChoiceChip(
+                showCheckmark: false,
+                label: Text(_menus[i]),
+                selected: i == _menu,
+                onSelected: (_) => setState(() => _menu = i),
+              ),
+          ]),
         ),
         AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context)

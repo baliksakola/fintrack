@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fintrack/core/database/app_database.dart';
+import 'package:fintrack/core/theme/app_theme.dart';
 import 'package:fintrack/features/dashboard/dashboard_screen.dart';
 
 /// Lepas widget lebih dulu agar langganan stream Drift selesai sebelum
@@ -36,15 +37,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('FinTrack Paday'), findsOneWidget);
+    expect(find.text('Sarang Pipo'), findsOneWidget);
     expect(find.text('Total saldo'), findsOneWidget);
-    expect(find.text('Rekening'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Transfer'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Transfer'), findsOneWidget);
+    expect(find.byTooltip('Catat'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _disposeDashboard(tester, db);
@@ -72,15 +67,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('FinTrack Paday'), findsOneWidget);
+    expect(find.text('Sarang Pipo'), findsOneWidget);
     expect(find.text('Total saldo'), findsOneWidget);
-    expect(find.text('Rekening'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Transfer'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Transfer'), findsOneWidget);
+    expect(find.byTooltip('Catat'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await _disposeDashboard(tester, db);
@@ -131,7 +120,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(await db.watchTotalBalance().first, 1400);
-    expect(find.text('Rp 1.400'), findsNWidgets(2));
+    expect(find.text('Rp 1.400'), findsOneWidget);
     final balanceCard = find.byKey(const Key('balance-card'));
     expect(find.descendant(of: balanceCard, matching: find.text('Rp 500')), findsOneWidget);
     expect(find.descendant(of: balanceCard, matching: find.text('Rp 100')), findsOneWidget);
@@ -155,37 +144,22 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Beranda'), findsOneWidget);
-    expect(find.text('Home'), findsNothing);
+    expect(find.text('Sarang Pipo'), findsOneWidget);
     expect(find.text('Total saldo'), findsOneWidget);
-    expect(find.text('Rekening'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Transfer'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Transfer'), findsOneWidget);
-    expect(find.text('Aktivitas'), findsOneWidget);
-    expect(find.text('Rencana'), findsOneWidget);
-    expect(find.text('Kalender'), findsOneWidget);
+    expect(find.byTooltip('Catat'), findsOneWidget);
     expect(find.text('Prediksi kondisi keuangan'), findsNothing);
-    expect(find.text('Lainnya'), findsOneWidget);
-
-    await tester.tap(find.text('Aktivitas').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Aktivitas'), findsNWidgets(2));
-
-    await tester.tap(find.text('Rencana').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Rencana'), findsNWidgets(2));
-
-    await tester.tap(find.text('Kalender').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Kalender Keuangan'), findsOneWidget);
+    for (final tab in ['Sarang', 'Laporan', 'Dompet', 'Lainnya']) {
+      expect(find.text(tab), findsWidgets, reason: tab);
+    }
 
     await tester.tap(find.text('Lainnya').last);
     await tester.pumpAndSettle();
-    expect(find.text('Lainnya'), findsNWidgets(2));
+    await tester.tap(find.text('Kalender'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Tutup'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tutup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sarang Pipo'), findsOneWidget);
 
     await _disposeDashboard(tester, db);
   });
@@ -209,7 +183,9 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Aktivitas').last);
+    await tester.tap(find.text('Lainnya').last);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('Cari'));
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('Hari ini'), findsOneWidget);
@@ -250,15 +226,7 @@ void main() {
     );
     await tester.pump();
 
-    for (final opener in [
-      find.byTooltip('Tambah rekening'),
-      find.text('Keluar').first,
-      find.text('Transfer').first,
-    ]) {
-      await tester.ensureVisible(opener);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(opener);
-      // Form menu cepat menunggu daftar rekening dari database dulu.
+    Future<void> settleDatabase() async {
       for (var i = 0; i < 10; i++) {
         // Beri waktu nyata untuk kueri database, lalu proses frame.
         await tester.runAsync(
@@ -266,11 +234,33 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.byType(AlertDialog), findsOneWidget, reason: '$opener');
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Batal'));
-      await tester.pump(const Duration(milliseconds: 600));
     }
+
+    await tester.tap(find.text('Dompet').last);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byTooltip('Tambah rekening'));
+    await settleDatabase();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Batal'));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.tap(find.text('Sarang').last);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byTooltip('Catat'));
+    await settleDatabase();
+    expect(find.text('Catatan baru'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Pindah'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Dari rekening'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '5'));
+    await tester.tap(find.widgetWithText(TextButton, '000'));
+    await tester.pump();
+    expect(find.text('5.000'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Batal'));
+    await tester.pump(const Duration(milliseconds: 600));
 
     await _disposeDashboard(tester, db);
   });
@@ -337,8 +327,10 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Rp 500'), findsOneWidget);
 
-    await tester.tap(find.text('Rencana').last);
+    await tester.tap(find.text('Lainnya').last);
     await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('Tagihan'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Per pinjaman'));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Pinjaman A'), findsOneWidget);
@@ -347,5 +339,85 @@ void main() {
 
     await _disposeDashboard(tester, db);
   });
-}
 
+  testWidgets('Pipo: menu bawah dan kalkulator pada layar kecil', (tester) async {
+    await initializeDateFormatting('id_ID');
+    // Penyimpanan aman tidak tersedia di lingkungan tes.
+    const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, (_) async => null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(storage, null));
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.addAccount('Dompet saku', 'Tunai', 1400);
+    final account = (await db.select(db.accounts).get()).single;
+    await db.addExpense(
+        accountId: account.id,
+        amount: 400,
+        title: 'Jajan',
+        category: 'Makanan');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(AppTheme.accent),
+          home: const DashboardScreen(),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    await settle();
+    for (final tab in ['Dompet', 'Laporan', 'Lainnya', 'Sarang']) {
+      await tester.tap(find.text(tab).last);
+      await settle();
+      expect(tester.takeException(), isNull, reason: tab);
+      if (tab == 'Dompet') {
+        expect(find.text('Perkembangan saldo'), findsOneWidget);
+      }
+      if (tab == 'Laporan') {
+        await tester.tap(find.text('Bersih'));
+        await settle();
+        expect(find.text('Masuk dan keluar'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    }
+
+    // Riwayat dengan ikon kategori, dibuka dari menu Lainnya.
+    await tester.tap(find.text('Lainnya').last);
+    await settle();
+    await tester.tap(find.text('Cari'));
+    await settle();
+    expect(find.text('Hari ini'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Tutup'));
+    await settle();
+
+    await tester.tap(find.byTooltip('Catat'));
+    // Kueri database selesai di waktu nyata, bukan waktu tiruan.
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Catatan baru'), findsOneWidget);
+    for (final key in ['2', '000', '+', '3', '000']) {
+      await tester.tap(find.widgetWithText(TextButton, key));
+      await tester.pump();
+    }
+    expect(find.text('5.000'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Batal'));
+    await tester.pumpAndSettle();
+
+    await _disposeDashboard(tester, db);
+  });
+}

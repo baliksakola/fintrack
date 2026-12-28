@@ -22,6 +22,9 @@ Future<void> main() async {
 
   // Non-essential startup work runs after the first screen can be displayed.
   unawaited(_initializeBackgroundServices(db));
+
+  // Aplikasi bisa tetap di memori berhari-hari, jadi periksa lagi saat dibuka.
+  AppLifecycleListener(onResume: () => unawaited(AutoBackup.runIfDue(db)));
 }
 
 Future<void> _initializeBackgroundServices(AppDatabase db) async {

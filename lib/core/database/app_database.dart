@@ -498,6 +498,24 @@ class AppDatabase extends _$AppDatabase {
     readsFrom: {accounts, ledgerEntries},
   ).watch().map((rows) => rows.first.read<int>('total'));
 
+  /// Perubahan saldo rekening aktif beserta tanggal transaksinya.
+  Stream<List<(DateTime, int)>> watchBalanceChanges() {
+    final query = select(ledgerEntries).join([
+      innerJoin(accounts, accounts.id.equalsExp(ledgerEntries.accountId)),
+      leftOuterJoin(financeTransactions,
+          financeTransactions.id.equalsExp(ledgerEntries.transactionId)),
+    ])
+      ..where(accounts.archived.equals(false));
+    return query.watch().map((rows) => [
+          for (final row in rows)
+            (
+              row.readTableOrNull(financeTransactions)?.occurredAt ??
+                  row.readTable(ledgerEntries).createdAt,
+              row.readTable(ledgerEntries).amountDelta,
+            ),
+        ]);
+  }
+
   /// Rekening aktif beserta saldonya: terbesar dulu, saldo nol paling akhir.
   Stream<List<(Account, int)>> watchAccountsByBalance() => customSelect(
     'SELECT a.id, a.opening_balance + COALESCE((SELECT SUM(le.amount_delta) '
@@ -528,13 +546,13 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> addIncome({
     required String accountId, required int amount,
-    required String title, String? category,
-  }) => _addTransaction('income', accountId, amount, title, category);
+    required String title, String? category, DateTime? date,
+  }) => _addTransaction('income', accountId, amount, title, category, date);
 
   Future<void> addExpense({
     required String accountId, required int amount,
-    required String title, String? category,
-  }) => _addTransaction('expense', accountId, amount, title, category);
+    required String title, String? category, DateTime? date,
+  }) => _addTransaction('expense', accountId, amount, title, category, date);
 
 
 
@@ -839,6 +857,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> _addTransaction(
     String type, String accountId, int amount, String title, String? category,
+    DateTime? date,
   ) async {
     if (amount <= 0 || title.trim().isEmpty) {
       throw ArgumentError('Nominal dan deskripsi wajib valid.');
@@ -854,7 +873,7 @@ class AppDatabase extends _$AppDatabase {
       await into(financeTransactions).insert(FinanceTransactionsCompanion.insert(
         id: id, type: type, accountId: accountId, amount: amount,
         title: title.trim(), category: Value(category),
-        occurredAt: now, createdAt: now,
+        occurredAt: date ?? now, createdAt: now,
       ));
       await into(ledgerEntries).insert(LedgerEntriesCompanion.insert(
         id: _uuid.v4(), transactionId: id, accountId: accountId,
@@ -869,6 +888,7 @@ class AppDatabase extends _$AppDatabase {
     required int amount,
     required String title,
     String? category,
+    DateTime? date,
   }) async {
     if (amount <= 0 || title.trim().isEmpty || fromAccountId == toAccountId) {
       throw ArgumentError('Data transfer tidak valid.');
@@ -884,7 +904,7 @@ class AppDatabase extends _$AppDatabase {
       await into(financeTransactions).insert(FinanceTransactionsCompanion.insert(
         id: id, type: 'transfer', accountId: fromAccountId, amount: amount,
         title: title.trim(), category: Value(category),
-        occurredAt: now, createdAt: now,
+        occurredAt: date ?? now, createdAt: now,
       ));
       await into(transfers).insert(TransfersCompanion.insert(
         id: _uuid.v4(), transactionId: id, fromAccountId: fromAccountId,
@@ -901,12 +921,20 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  Future<Transfer?> transferFor(String transactionId) =>
+      (select(transfers)..where((t) => t.transactionId.equals(transactionId)))
+          .getSingleOrNull();
+
+  /// [toAccountId] hanya dipakai transfer; null berarti tujuan tetap.
+  /// [occurredAt] null berarti tanggal tetap.
   Future<void> updateTransaction({
     required String transactionId,
     required String accountId,
     required int amount,
     required String title,
     String? category,
+    String? toAccountId,
+    DateTime? occurredAt,
   }) async {
     if (amount <= 0 || title.trim().isEmpty) {
       throw ArgumentError('Nominal dan deskripsi wajib valid.');
@@ -918,10 +946,6 @@ class AppDatabase extends _$AppDatabase {
       final current = await (select(financeTransactions)
         ..where((t) => t.id.equals(transactionId))).getSingleOrNull();
       if (current == null) throw StateError('Transaksi tidak ditemukan.');
-      if (current.type == 'transfer') {
-        throw StateError('Transaksi transfer belum dapat diedit.');
-      }
-
       final linkedDebtPayment = await (select(debtPayments)
         ..where((payment) => payment.transactionId.equals(transactionId)))
         .getSingleOrNull();
@@ -973,6 +997,26 @@ class AppDatabase extends _$AppDatabase {
         a.id.equals(accountId) & a.archived.equals(false))).getSingleOrNull();
       if (account == null) throw StateError('Rekening tidak ditemukan.');
 
+      String? target;
+      if (current.type == 'transfer') {
+        target = toAccountId ?? (await transferFor(transactionId))?.toAccountId;
+        final to = target == null
+            ? null
+            : await (select(accounts)..where((a) =>
+                a.id.equals(target!) & a.archived.equals(false)))
+                .getSingleOrNull();
+        if (to == null) throw StateError('Rekening tujuan tidak ditemukan.');
+        if (target == accountId) {
+          throw ArgumentError('Rekening asal dan tujuan harus berbeda.');
+        }
+        await (update(transfers)
+              ..where((t) => t.transactionId.equals(transactionId)))
+            .write(TransfersCompanion(
+          fromAccountId: Value(accountId),
+          toAccountId: Value(target!),
+        ));
+      }
+
       final delta = current.type == 'income' ? amount : -amount;
       await (delete(ledgerEntries)
         ..where((entry) => entry.transactionId.equals(transactionId))).go();
@@ -983,6 +1027,7 @@ class AppDatabase extends _$AppDatabase {
             amount: Value(amount),
             title: Value(title.trim()),
             category: Value(category),
+            occurredAt: Value(occurredAt ?? current.occurredAt),
           ),
         );
       await into(ledgerEntries).insert(LedgerEntriesCompanion.insert(
@@ -992,6 +1037,15 @@ class AppDatabase extends _$AppDatabase {
         amountDelta: delta,
         createdAt: DateTime.now(),
       ));
+      if (target != null) {
+        await into(ledgerEntries).insert(LedgerEntriesCompanion.insert(
+          id: _uuid.v4(),
+          transactionId: transactionId,
+          accountId: target,
+          amountDelta: amount,
+          createdAt: DateTime.now(),
+        ));
+      }
     });
   }
 

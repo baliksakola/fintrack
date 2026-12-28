@@ -892,6 +892,48 @@ void main() {
     expect(updated.endDate, DateTime(2027, 3, 10));
   });
 
+  test('editing a transfer moves balances and changes the date', () async {
+    await db.addAccount('Bank', 'Bank', 100000);
+    await db.addAccount('Tunai', 'Tunai', 0);
+    await db.addAccount('Wallet', 'E-Wallet', 0);
+    final accounts = await db.watchAccounts().first;
+    String id(String name) => accounts.singleWhere((a) => a.name == name).id;
+    await db.createTransfer(
+      fromAccountId: id('Bank'),
+      toAccountId: id('Tunai'),
+      amount: 40000,
+      title: 'Tarik tunai',
+    );
+    final tx = (await db.watchTransactions().first).single;
+
+    await db.updateTransaction(
+      transactionId: tx.id,
+      accountId: id('Bank'),
+      toAccountId: id('Wallet'),
+      amount: 25000,
+      title: 'Isi dompet',
+      occurredAt: DateTime(2026, 12, 1, 9),
+    );
+
+    expect(await db.balanceFor(id('Bank')), 75000);
+    expect(await db.balanceFor(id('Tunai')), 0);
+    expect(await db.balanceFor(id('Wallet')), 25000);
+    final updated = (await db.watchTransactions().first).single;
+    expect(updated.occurredAt, DateTime(2026, 12, 1, 9));
+    expect((await db.transferFor(tx.id))!.toAccountId, id('Wallet'));
+    await expectLater(
+      db.updateTransaction(
+        transactionId: tx.id,
+        accountId: id('Bank'),
+        toAccountId: id('Bank'),
+        amount: 1,
+        title: 'Salah',
+      ),
+      throwsArgumentError,
+    );
+    expect(await db.balanceFor(id('Bank')), 75000);
+  });
+
   test('invalid amount is rejected', () async {
     await db.addAccount('Tunai', 'Tunai', 0);
     final account = (await db.watchAccounts().first).single;
