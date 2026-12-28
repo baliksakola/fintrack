@@ -415,6 +415,11 @@ void main() {
     }
     expect(find.text('5.000'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.tap(find.text('+ Pisah'));
+    await tester.pump();
+    expect(find.text('1 bagian · total 5.000'), findsOneWidget);
+    expect(find.byType(InputChip), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Batal'));
     await tester.pumpAndSettle();
 
