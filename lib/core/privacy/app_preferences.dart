@@ -19,6 +19,11 @@ abstract final class AppPreferences {
   /// Indeks warna tema; lihat AppTheme.palette.
   static final themeColor = ValueNotifier<int>(0);
 
+  static const _modeKey = 'theme_mode';
+
+  /// 0 mengikuti HP, 1 terang, 2 gelap.
+  static final themeMode = ValueNotifier<int>(0);
+
   /// true jika belum pernah backup atau sudah lebih dari [backupInterval].
   static final backupDue = ValueNotifier<bool>(false);
 
@@ -28,6 +33,9 @@ abstract final class AppPreferences {
       showDecimals.value = await _storage.read(key: _decimalKey) == 'true';
       themeColor.value =
           int.tryParse(await _storage.read(key: _themeKey) ?? '') ?? 0;
+      themeMode.value =
+          (int.tryParse(await _storage.read(key: _modeKey) ?? '') ?? 0)
+              .clamp(0, 2);
       final last = DateTime.tryParse(await _storage.read(key: _backupKey) ?? '');
       backupDue.value =
           last == null || DateTime.now().difference(last) >= backupInterval;
@@ -58,6 +66,15 @@ abstract final class AppPreferences {
     themeColor.value = index;
     try {
       await _storage.write(key: _themeKey, value: '$index');
+    } catch (e) {
+      debugPrint('Preferensi tidak dapat disimpan: $e');
+    }
+  }
+
+  static Future<void> setThemeMode(int value) async {
+    themeMode.value = value;
+    try {
+      await _storage.write(key: _modeKey, value: '$value');
     } catch (e) {
       debugPrint('Preferensi tidak dapat disimpan: $e');
     }

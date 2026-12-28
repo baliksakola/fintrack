@@ -8,12 +8,14 @@ import 'core/database/app_database.dart';
 import 'core/security/app_lock_gate.dart';
 import 'core/notifications/bill_notification_service.dart';
 import 'core/privacy/app_preferences.dart';
+import 'core/shortcuts/quick_entry.dart';
 import 'core/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
   await AppPreferences.load();
+  unawaited(QuickEntry.initialize());
   final db = await AppDatabase.open();
   runApp(ProviderScope(
     overrides: [databaseProvider.overrideWithValue(db)],
@@ -70,23 +72,67 @@ Future<void> _initializeBackgroundServices(AppDatabase db) async {
   await AutoBackup.runIfDue(db);
 }
 
-class FinTrackApp extends StatelessWidget {
+class FinTrackApp extends StatefulWidget {
   const FinTrackApp({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-    valueListenable: AppPreferences.themeColor,
-    builder: (context, index, _) {
-      final palette = AppTheme.palette;
-      AppTheme.seed = palette[index.clamp(0, palette.length - 1)].$2;
-      return MaterialApp(
-        title: 'FinTrack Paday',
-        debugShowCheckedModeBanner: false,
-        themeMode: ThemeMode.system,
-        theme: AppTheme.light(AppTheme.seed),
-        darkTheme: AppTheme.dark(AppTheme.seed),
-        home: const AppLockGate(),
-      );
-    },
-  );
+  State<FinTrackApp> createState() => _FinTrackAppState();
+}
+
+class _FinTrackAppState extends State<FinTrackApp> with WidgetsBindingObserver {
+  final _changes = Listenable.merge(
+      [AppPreferences.themeColor, AppPreferences.themeMode]);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _changes.addListener(_apply);
+  }
+
+  @override
+  void dispose() {
+    _changes.removeListener(_apply);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => _apply();
+
+  void _apply() {
+    setState(() {});
+    // Warna AppTheme dibaca langsung, jadi semua widget dibangun ulang.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      void rebuild(Element element) {
+        element.markNeedsBuild();
+        element.visitChildren(rebuild);
+      }
+
+      context.visitChildElements(rebuild);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppTheme.palette;
+    AppTheme.seed =
+        palette[AppPreferences.themeColor.value.clamp(0, palette.length - 1)].$2;
+    final mode = AppPreferences.themeMode.value;
+    final dark = mode == 2 ||
+        (mode == 0 &&
+            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+                Brightness.dark);
+    AppTheme.isDark = dark;
+    return MaterialApp(
+      title: 'FinTrack Paday',
+      debugShowCheckedModeBanner: false,
+      themeMode: ThemeMode.light,
+      theme: dark
+          ? AppTheme.dark(AppTheme.seed)
+          : AppTheme.light(AppTheme.seed),
+      home: const AppLockGate(),
+    );
+  }
 }

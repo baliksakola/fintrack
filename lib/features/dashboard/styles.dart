@@ -48,7 +48,7 @@ class _BudgetRings extends StatelessWidget {
                   width: 90,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     FittedBox(child: Text(_money(remaining), style: AppTheme.display(24))),
-                    const Text('sisa anggaran',
+                    Text('sisa anggaran',
                         style: TextStyle(fontSize: 11, color: AppTheme.muted)),
                   ]),
                 ),

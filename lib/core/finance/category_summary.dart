@@ -1,5 +1,12 @@
 import '../database/app_database.dart';
 
+/// Pemisah induk dan anak pada nama subkategori, mis. "Makanan › Kopi".
+const subcategorySeparator = ' › ';
+
+/// Kategori induk; kategori tanpa induk dikembalikan apa adanya.
+String parentCategory(String name) =>
+    name.split(subcategorySeparator).first;
+
 /// Total pengeluaran per kategori pada bulan [month] (transfer tidak dihitung).
 Map<String, int> expenseByCategory(
     Iterable<FinanceTransaction> items, DateTime month) {
@@ -10,7 +17,7 @@ Map<String, int> expenseByCategory(
     if (tx.type != 'expense') continue;
     if (tx.occurredAt.isBefore(start) || !tx.occurredAt.isBefore(end)) continue;
     final name = tx.category?.trim().isNotEmpty == true
-        ? tx.category!.trim()
+        ? parentCategory(tx.category!.trim())
         : 'Tanpa kategori';
     totals[name] = (totals[name] ?? 0) + tx.amount;
   }

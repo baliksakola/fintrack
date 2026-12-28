@@ -17,7 +17,8 @@ const _emojis = {
   'Lainnya': '✨',
 };
 
-String _emojiFor(String? category) => _emojis[category] ?? '🏷️';
+String _emojiFor(String? category) =>
+    _emojis[category == null ? null : parentCategory(category)] ?? '🏷️';
 
 /// Ikon garis untuk tiap penanda, agar tampilan tenang dan seragam.
 const _lineIcons = <String, IconData>{
@@ -119,7 +120,7 @@ class _CeriaShell extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
     return Scaffold(
       body: ColoredBox(
-        color: primary,
+        color: AppTheme.header,
         child: SafeArea(
           bottom: false,
           child: Column(children: [
@@ -162,7 +163,7 @@ class _CeriaShell extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: Material(
-        color: Colors.white,
+        color: AppTheme.surface,
         elevation: 8,
         child: SafeArea(
           top: false,
@@ -318,7 +319,7 @@ class _CeriaMonthCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(label,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12, color: AppTheme.muted)),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -335,7 +336,7 @@ class _CeriaMonthCard extends StatelessWidget {
                     style: AppTheme.display(15)),
               ),
               if (income > expense)
-                const Flexible(
+                Flexible(
                   child: Text('Rajin menabung',
                       textAlign: TextAlign.end,
                       style: TextStyle(
@@ -345,7 +346,7 @@ class _CeriaMonthCard extends StatelessWidget {
                 ),
             ]),
             const SizedBox(height: 8),
-            const Text('Sisa bulan ini',
+            Text('Sisa bulan ini',
                 style: TextStyle(fontSize: 12, color: AppTheme.muted)),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -396,8 +397,8 @@ class _CategoryChips extends StatelessWidget {
               avatar: Icon(_lineIcons[_emojiFor(category)],
                   size: 16, color: Theme.of(context).colorScheme.primary),
               label: Text(label),
-              backgroundColor: Colors.white,
-              side: const BorderSide(color: AppTheme.line),
+              backgroundColor: AppTheme.surface,
+              side: BorderSide(color: AppTheme.line),
               shape: const StadiumBorder(),
               onPressed: () =>
                   _openCatat(context, database, category: category),
@@ -441,13 +442,13 @@ class _ShortfallCard extends StatelessWidget {
             if (short == 0) return const SizedBox.shrink();
             return _HomeCard(children: [
               Row(children: [
-                const Icon(Icons.warning_amber_rounded,
+                Icon(Icons.warning_amber_rounded,
                     color: AppTheme.expense),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                       'Uang kurang ${_money(short)} untuk tagihan 7 hari ke depan.',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: AppTheme.expense)),
                 ),
@@ -632,7 +633,7 @@ class _CeriaWallet extends StatelessWidget {
                   final assets = total.data ?? 0;
                   final owed = payable.data ?? 0;
                   return _HomeCard(children: [
-                    const Text('Aset bersih',
+                    Text('Aset bersih',
                         style:
                             TextStyle(fontSize: 13, color: AppTheme.muted)),
                     FittedBox(
@@ -677,7 +678,7 @@ class _CeriaWallet extends StatelessWidget {
                               _money(items
                                   .where((e) => e.$1.type == type)
                                   .fold<int>(0, (sum, e) => sum + e.$2)),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12, color: AppTheme.muted)),
                         ]),
                       ),
@@ -832,7 +833,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
             child: CustomPaint(
               size: const Size(ring, ring),
               painter: _DonutPainter([for (final e in entries) e.value],
-                  _ceriaChartColors, const Color(0xFFF3E6EB)),
+                  _ceriaChartColors, AppTheme.line),
             ),
           ),
         ),
@@ -886,7 +887,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(worried ? 'Kurang bulan ini' : 'Tersisa bulan ini',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+                  style: TextStyle(fontSize: 12, color: AppTheme.muted)),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(_money(net.abs()),
@@ -897,7 +898,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
                   worried
                       ? 'Pipo cemas, rem dulu belanjanya.'
                       : 'Pipo senang, lumbungmu aman.',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+                  style: TextStyle(fontSize: 12, color: AppTheme.muted)),
             ]),
           ),
           _Pipo(size: 84, worried: worried),
@@ -905,7 +906,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
       ]),
       _HomeCard(children: [
         Text('Masuk dan keluar', style: AppTheme.display(14)),
-        const Text('Hijau masuk, merah keluar',
+        Text('Hijau masuk, merah keluar',
             style: TextStyle(fontSize: 11, color: AppTheme.muted)),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -1100,7 +1101,7 @@ class _CeriaMonth extends StatelessWidget {
                     Expanded(
                         child: Center(
                             child: Text(d,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 11, color: AppTheme.muted)))),
                 ]),
                 const SizedBox(height: 6),
@@ -1166,7 +1167,7 @@ class _WalletTrend extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(_shortMoney(value),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 10, color: AppTheme.muted)),
                       ),
                     ]),
@@ -1250,7 +1251,7 @@ class _WalletShare extends StatelessWidget {
           child: CustomPaint(
             size: const Size(104, 104),
             painter: _DonutPainter([for (final e in entries) e.value],
-                _ceriaChartColors, const Color(0xFFE4E8F5)),
+                _ceriaChartColors, AppTheme.line),
           ),
         ),
         const SizedBox(width: 16),

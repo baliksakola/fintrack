@@ -30,6 +30,7 @@ dependencies:
   saf_util: ^3.3.0
   saf_stream: ^4.0.3
   image_picker: ^1.1.2
+  quick_actions: ^1.1.0
 
 dev_dependencies:
   flutter_test:

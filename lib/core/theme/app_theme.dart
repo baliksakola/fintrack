@@ -2,22 +2,40 @@ import 'package:material_ui/material_ui.dart';
 
 /// Tema FinTrack: merah muda pastel bersama Pipo, si sugar glider.
 abstract final class AppTheme {
-  static const ink = Color(0xFF14213D);
-  static const muted = Color(0xFF66708A);
-  static const line = Color(0x1F14213D);
+  /// Diatur oleh aplikasi sebelum membangun tema.
+  static bool isDark = false;
+
+  static Color get ink =>
+      isDark ? const Color(0xFFF4ECF0) : const Color(0xFF14213D);
+  static Color get muted =>
+      isDark ? const Color(0xFFB9AAB2) : const Color(0xFF66708A);
+  static Color get line =>
+      isDark ? const Color(0x29FFFFFF) : const Color(0x1F14213D);
+  static Color get surface => isDark ? const Color(0xFF2A1F27) : Colors.white;
+
   static const amber = Color(0xFFD97706);
   static const blue = Color(0xFF1455C0);
-  static const income = Color(0xFF0F7A43);
-  static const expense = Color(0xFFB4232F);
+  static Color get income =>
+      isDark ? const Color(0xFF6FD3A5) : const Color(0xFF0F7A43);
+  static Color get expense =>
+      isDark ? const Color(0xFFFF9DA2) : const Color(0xFFB4232F);
 
   /// Warna bawaan dan latar halaman tema Pipo.
   static const accent = Color(0xFFC2406F);
-  static const background = Color(0xFFFDEEF4);
+  static Color get background =>
+      isDark ? const Color(0xFF191217) : const Color(0xFFFDEEF4);
+
+  /// Latar kepala halaman; teksnya putih di kedua mode.
+  static Color get header =>
+      isDark ? Color.lerp(seed, Colors.black, 0.35)! : seed;
   static const radius = 22.0;
 
   /// Huruf tebal untuk judul dan nominal besar.
-  static TextStyle display(double size, {Color color = ink}) => TextStyle(
-      fontSize: size, fontWeight: FontWeight.w800, color: color, height: 1.2);
+  static TextStyle display(double size, {Color? color}) => TextStyle(
+      fontSize: size,
+      fontWeight: FontWeight.w800,
+      color: color ?? ink,
+      height: 1.2);
 
   /// Latar sorotan (kartu penting). Teksnya putih.
   static LinearGradient get cardGradient =>
@@ -36,18 +54,21 @@ abstract final class AppTheme {
   /// Warna tema yang sedang dipakai.
   static Color seed = accent;
 
-  static ThemeData light(Color seed) => _build(seed);
-  static ThemeData dark(Color seed) => _build(seed);
+  static ThemeData light(Color seed) => _build(seed, false);
+  static ThemeData dark(Color seed) => _build(seed, true);
 
-  static ThemeData _build(Color seed) {
-    const brightness = Brightness.light;
-    const surface = Colors.white;
-    const outline = line;
-    final primary = seed;
+  static ThemeData _build(Color seed, bool dark) {
+    final brightness = dark ? Brightness.dark : Brightness.light;
+    final previous = isDark;
+    isDark = dark;
+    final surface = AppTheme.surface;
+    final outline = line;
+    final primary = dark ? Color.lerp(seed, Colors.white, 0.4)! : seed;
+    final onPrimary = dark ? const Color(0xFF2B0F1C) : Colors.white;
     final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness)
         .copyWith(
       primary: primary,
-      onPrimary: Colors.white,
+      onPrimary: onPrimary,
       surface: surface,
       onSurface: ink,
       outlineVariant: outline,
@@ -60,7 +81,7 @@ abstract final class AppTheme {
           borderSide: BorderSide(color: color, width: width),
         );
 
-    return ThemeData(
+    final theme = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       fontFamily: 'PlusJakartaSans',
@@ -104,7 +125,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(44, 44),
           shape: const StadiumBorder(),
-          side: const BorderSide(color: outline),
+          side: BorderSide(color: outline),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -124,13 +145,15 @@ abstract final class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primary,
-        foregroundColor: Colors.white,
+        foregroundColor: onPrimary,
         shape: const StadiumBorder(),
       ),
-      chipTheme: const ChipThemeData(
+      chipTheme: ChipThemeData(
         shape: StadiumBorder(),
         side: BorderSide(color: outline),
       ),
     );
+    isDark = previous;
+    return theme;
   }
 }

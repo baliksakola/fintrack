@@ -272,6 +272,24 @@ class _AppearanceCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
     child: Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: ValueListenableBuilder<int>(
+          valueListenable: AppPreferences.themeMode,
+          builder: (context, mode, _) => Wrap(spacing: 8, children: [
+            for (final (value, label) in const [
+              (0, 'Ikuti HP'),
+              (1, 'Terang'),
+              (2, 'Gelap'),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: mode == value,
+                onSelected: (_) => AppPreferences.setThemeMode(value),
+              ),
+          ]),
+        ),
+      ),
       ValueListenableBuilder<bool>(
         valueListenable: AppPreferences.showDecimals,
         builder: (context, value, _) => SwitchListTile(
@@ -543,6 +561,12 @@ class _CategoriesPage extends StatelessWidget {
   Future<void> _add(BuildContext context) async {
     var name = '';
     var type = 'expense';
+    var parent = '';
+    final custom = {
+      'expense': await database.customCategoryNames('expense'),
+      'income': await database.customCategoryNames('income'),
+    };
+    if (!context.mounted) return;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -563,8 +587,31 @@ class _CategoriesPage extends StatelessWidget {
                 DropdownMenuItem(value: 'expense', child: Text('Pengeluaran')),
                 DropdownMenuItem(value: 'income', child: Text('Pemasukan')),
               ],
-              onChanged: (value) => setState(() => type = value ?? type),
+              onChanged: (value) => setState(() {
+                type = value ?? type;
+                parent = '';
+              }),
               decoration: const InputDecoration(labelText: 'Jenis'),
+            ),
+            DropdownButtonFormField<String>(
+              key: ValueKey(type),
+              isExpanded: true,
+              initialValue: parent,
+              items: [
+                const DropdownMenuItem(
+                    value: '', child: Text('Tidak ada (kategori utama)')),
+                for (final item in [
+                  ...(type == 'income'
+                      ? _incomeCategories
+                      : _expenseCategories),
+                  ...custom[type]!,
+                ])
+                  if (parentCategory(item) == item)
+                    DropdownMenuItem(value: item, child: Text(item)),
+              ],
+              onChanged: (value) => setState(() => parent = value ?? ''),
+              decoration:
+                  const InputDecoration(labelText: 'Subkategori dari'),
             ),
           ]),
           actions: [
@@ -575,7 +622,12 @@ class _CategoriesPage extends StatelessWidget {
             FilledButton(
               onPressed: () async {
                 try {
-                  await database.addCustomCategory(type, name,
+                  final child = name.replaceAll('›', '').trim();
+                  await database.addCustomCategory(
+                      type,
+                      parent.isEmpty || child.isEmpty
+                          ? child
+                          : '$parent$subcategorySeparator$child',
                       reserved: type == 'income'
                           ? _incomeCategories
                           : _expenseCategories);

@@ -260,7 +260,7 @@ class _FinanceReportsSectionState extends State<FinanceReportsSection> {
                 expense += tx.amount;
                 final category = (tx.category == null || tx.category!.isEmpty)
                     ? 'Tanpa kategori'
-                    : tx.category!;
+                    : parentCategory(tx.category!);
                 expenseByCategory[category] = (expenseByCategory[category] ?? 0) + tx.amount;
               }
             }
@@ -466,7 +466,7 @@ class _CategoryDonut extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(child: Text(entries[i].key, maxLines: 1, overflow: TextOverflow.ellipsis)),
             Text('${(entries[i].value * 100 / total).round()}%',
-                style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+                style: TextStyle(fontSize: 12, color: AppTheme.muted)),
             const SizedBox(width: 10),
             Text(_rupiah.format(entries[i].value), style: AppTheme.display(18)),
           ]),

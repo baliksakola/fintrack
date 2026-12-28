@@ -24,6 +24,7 @@ import '../../core/privacy/install_age.dart';
 import '../../core/finance/category_summary.dart';
 import '../../core/finance/transaction_search.dart';
 import '../../core/security/app_lock_service.dart';
+import '../../core/shortcuts/quick_entry.dart';
 import '../../core/theme/app_theme.dart';
 
 part 'activity_page.dart';
@@ -102,10 +103,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     AppPreferences.hideBalance.addListener(_onPrivacyChanged);
     AppPreferences.showDecimals.addListener(_onPrivacyChanged);
     AppPreferences.load();
+    QuickEntry.pending.addListener(_onShortcut);
+    _onShortcut();
+  }
+
+  /// Ditunda sebentar: jika aplikasi harus terkunci dulu, halaman ini sudah
+  /// dibuang dan pintasan dibuka oleh halaman baru setelah PIN benar.
+  void _onShortcut() {
+    if (QuickEntry.pending.value == null) return;
+    Future<void>.delayed(const Duration(milliseconds: 500), () {
+      final type = QuickEntry.pending.value;
+      if (!mounted || type == null) return;
+      QuickEntry.pending.value = null;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      _openCatat(context, ref.read(databaseProvider), type: type);
+    });
   }
 
   @override
   void dispose() {
+    QuickEntry.pending.removeListener(_onShortcut);
     AppPreferences.hideBalance.removeListener(_onPrivacyChanged);
     AppPreferences.showDecimals.removeListener(_onPrivacyChanged);
     super.dispose();
