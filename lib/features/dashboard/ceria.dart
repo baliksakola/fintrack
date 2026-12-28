@@ -19,6 +19,37 @@ const _emojis = {
 
 String _emojiFor(String? category) => _emojis[category] ?? '🏷️';
 
+/// Ikon garis untuk tiap penanda, agar tampilan tenang dan seragam.
+const _lineIcons = <String, IconData>{
+  '💰': Icons.south_west_rounded,
+  '💸': Icons.north_east_rounded,
+  '🔁': Icons.swap_horiz_rounded,
+  '📅': Icons.calendar_today_outlined,
+  '🎁': Icons.card_giftcard_outlined,
+  '🏪': Icons.storefront_outlined,
+  '📈': Icons.trending_up_rounded,
+  '🎀': Icons.redeem_outlined,
+  '🍜': Icons.restaurant_outlined,
+  '🛵': Icons.directions_car_outlined,
+  '🛍️': Icons.shopping_bag_outlined,
+  '🧾': Icons.receipt_long_outlined,
+  '💊': Icons.medical_services_outlined,
+  '📚': Icons.school_outlined,
+  '🎮': Icons.sports_esports_outlined,
+  '✨': Icons.more_horiz_rounded,
+  '🏷️': Icons.sell_outlined,
+  '🏦': Icons.account_balance_outlined,
+  '📱': Icons.phone_iphone_outlined,
+  '💵': Icons.payments_outlined,
+  '🐷': Icons.savings_outlined,
+  '👛': Icons.account_balance_wallet_outlined,
+  '🎯': Icons.track_changes_outlined,
+  '🤝': Icons.handshake_outlined,
+  '📊': Icons.bar_chart_rounded,
+  '🔍': Icons.search_rounded,
+  '🔮': Icons.insights_outlined,
+};
+
 const _accountEmojis = {
   'Bank': '🏦',
   'E-Wallet': '📱',
@@ -26,11 +57,6 @@ const _accountEmojis = {
   'Tabungan': '🐷',
   'Lainnya': '👛',
 };
-
-const _pastels = [
-  Color(0xFFFFE3EC), Color(0xFFFFF0D6), Color(0xFFE3F4E8), Color(0xFFE2EEFF),
-  Color(0xFFEFE6FF), Color(0xFFDFF5F5),
-];
 
 const _ceriaChartColors = [
   Color(0xFFF28AAE), Color(0xFFFFB866), Color(0xFF7CC9A0), Color(0xFF7FB0F0),
@@ -50,12 +76,13 @@ class _EmojiBubble extends StatelessWidget {
           height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: color ?? _pastels[emoji.hashCode % _pastels.length],
+            color: color ??
+                Theme.of(context).colorScheme.primary.withValues(alpha: 0.09),
             shape: BoxShape.circle,
           ),
-          child: Text(emoji,
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(fontSize: size * 0.48, height: 1.2)),
+          child: Icon(_lineIcons[emoji] ?? Icons.sell_outlined,
+              size: size * 0.5,
+              color: Theme.of(context).colorScheme.primary),
         ),
       );
 }
@@ -80,11 +107,11 @@ class _CeriaShell extends StatelessWidget {
   final Widget child;
 
   static const _tabs = [
-    (0, '🌳', 'Sarang'),
-    (6, '📊', 'Laporan'),
-    (-1, '', ''),
-    (5, '👛', 'Dompet'),
-    (4, '⚙️', 'Lainnya'),
+    (0, Icons.home_outlined, 'Sarang'),
+    (6, Icons.bar_chart_rounded, 'Laporan'),
+    (-1, Icons.add_rounded, ''),
+    (5, Icons.account_balance_wallet_outlined, 'Dompet'),
+    (4, Icons.more_horiz_rounded, 'Lainnya'),
   ];
 
   @override
@@ -140,7 +167,7 @@ class _CeriaShell extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: Row(children: [
-            for (final (index, emoji, label) in _tabs)
+            for (final (index, icon, label) in _tabs)
               if (index < 0)
                 Expanded(
                   // heightFactor mencegah menu bawah mengisi seluruh layar.
@@ -179,9 +206,11 @@ class _CeriaShell extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: ExcludeSemantics(
-                            child: Text(emoji,
-                                textScaler: TextScaler.noScaling,
-                                style: const TextStyle(fontSize: 20)),
+                            child: Icon(icon,
+                                size: 22,
+                                color: selected == index
+                                    ? primary
+                                    : AppTheme.muted),
                           ),
                         ),
                         Text(label,
@@ -222,7 +251,7 @@ class _CeriaBook extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Column(children: [
-                _EmojiBubble(emoji, size: 48),
+                _EmojiBubble(emoji, size: 36),
                 const SizedBox(height: 4),
                 Text(label, maxLines: 1, style: const TextStyle(fontSize: 12)),
               ]),
@@ -236,9 +265,9 @@ class _CeriaBook extends StatelessWidget {
         const SizedBox(height: 12),
         for (final child in [
         _CeriaMonthCard(database: database),
-        _CategoryTiles(database: database),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+        Card(
+          child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
             quick('💰', 'Masuk',
                 () => _openCatat(context, database, type: 'income')),
@@ -247,7 +276,9 @@ class _CeriaBook extends StatelessWidget {
                 () => _openCatat(context, database, type: 'transfer')),
             quick('📅', 'Kalender', () => onOpen(3)),
           ]),
+          ),
         ),
+        _CategoryChips(database: database),
         _CeriaBudget(database: database),
         _CeriaGoals(database: database),
         _CeriaRecent(database: database, onOpen: onOpen),
@@ -304,7 +335,7 @@ class _CeriaMonthCard extends StatelessWidget {
               ),
               if (income > expense)
                 const Flexible(
-                  child: Text('🌟 Rajin menabung',
+                  child: Text('Rajin menabung',
                       textAlign: TextAlign.end,
                       style: TextStyle(
                           fontSize: 12,
@@ -343,62 +374,35 @@ class _CeriaMonthCard extends StatelessWidget {
       );
 }
 
-/// Empat ubin warna-warni untuk mencatat pengeluaran per kategori.
-class _CategoryTiles extends StatelessWidget {
-  const _CategoryTiles({required this.database});
+/// Pintasan kecil untuk mencatat pengeluaran per kategori.
+class _CategoryChips extends StatelessWidget {
+  const _CategoryChips({required this.database});
   final AppDatabase database;
 
-  static const _tiles = [
-    ('Makanan', 'Makan', Color(0xFFFFD9A8)),
-    ('Transportasi', 'Jalan', Color(0xFFBFE3FF)),
-    ('Belanja', 'Belanja', Color(0xFFCDEEC0)),
-    ('Tagihan', 'Tagihan', Color(0xFFE3D4FF)),
+  static const _items = [
+    ('Makanan', 'Makan'),
+    ('Transportasi', 'Jalan'),
+    ('Belanja', 'Belanja'),
+    ('Tagihan', 'Tagihan'),
   ];
 
   @override
-  Widget build(BuildContext context) {
-    Widget tile((String, String, Color) item) {
-      final (category, label, color) = item;
-      return Expanded(
-        child: Material(
-          color: color,
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => _openCatat(context, database, category: category),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(children: [
-                ExcludeSemantics(
-                  child: Text(_emojiFor(category),
-                      style: const TextStyle(fontSize: 26)),
-                ),
-                const SizedBox(height: 4),
-                Text(label,
-                    maxLines: 1,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, color: AppTheme.ink)),
-              ]),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Wrap(spacing: 8, children: [
+          for (final (category, label) in _items)
+            ActionChip(
+              avatar: Icon(_lineIcons[_emojiFor(category)],
+                  size: 16, color: Theme.of(context).colorScheme.primary),
+              label: Text(label),
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: AppTheme.line),
+              shape: const StadiumBorder(),
+              onPressed: () =>
+                  _openCatat(context, database, category: category),
             ),
-          ),
-        ),
+        ]),
       );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(children: [
-        for (var row = 0; row < _tiles.length; row += 2) ...[
-          if (row > 0) const SizedBox(height: 10),
-          Row(children: [
-            tile(_tiles[row]),
-            const SizedBox(width: 10),
-            tile(_tiles[row + 1]),
-          ]),
-        ],
-      ]),
-    );
-  }
 }
 
 /// Sisa anggaran bulan ini; tersembunyi bila belum ada anggaran.
@@ -422,7 +426,7 @@ class _CeriaBudget extends StatelessWidget {
             return _HomeCard(children: [
               Row(children: [
                 Expanded(
-                    child: Text('🎯 Anggaran', style: AppTheme.display(15))),
+                    child: Text('Anggaran', style: AppTheme.display(15))),
                 Flexible(
                   child: Text(
                       used > limit
@@ -462,7 +466,7 @@ class _CeriaGoals extends StatelessWidget {
               .toList();
           if (goals.isEmpty) return const SizedBox.shrink();
           return _HomeCard(children: [
-            Text('🌰 Lumbung tabungan', style: AppTheme.display(15)),
+            Text('Lumbung tabungan', style: AppTheme.display(15)),
             for (final goal in goals) ...[
               const SizedBox(height: 10),
               Row(children: [
@@ -949,7 +953,7 @@ class _CeriaTiles extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Column(children: [
-                      _EmojiBubble(emoji, size: 46),
+                      _EmojiBubble(emoji, size: 40),
                       const SizedBox(height: 4),
                       FittedBox(
                           fit: BoxFit.scaleDown,
