@@ -1,6 +1,6 @@
 # FinTrack — Personal Finance Manager
 
-FinTrack adalah aplikasi Android pengelolaan keuangan pribadi dengan pendekatan **local-first**. Aplikasi dirancang untuk pencatatan keuangan satu pengguna tanpa akun dan tanpa backend.
+FinTrack adalah aplikasi Android dan iOS untuk pengelolaan keuangan pribadi dengan pendekatan **local-first**. Aplikasi dirancang untuk pencatatan keuangan satu pengguna tanpa akun dan tanpa backend.
 
 ## Teknologi
 
@@ -8,7 +8,7 @@ FinTrack adalah aplikasi Android pengelolaan keuangan pribadi dengan pendekatan 
 - SQLite melalui Drift.
 - Penyimpanan data utama di perangkat.
 - Bahasa Indonesia dan mata uang Rupiah (IDR).
-- Tema terang dan gelap.
+- Tema Pipo (terang, merah muda pastel) dengan pilihan warna aksen.
 - Versi aplikasi saat ini: `0.2.0+2`.
 
 ## Fitur
@@ -16,16 +16,18 @@ FinTrack adalah aplikasi Android pengelolaan keuangan pribadi dengan pendekatan 
 - Dashboard saldo dan ringkasan keuangan.
 - Pengelolaan rekening dan saldo awal.
 - Pencatatan pemasukan, pengeluaran, dan transfer.
-- Kategori transaksi, pencarian, filter, edit, dan hapus transaksi.
+- Kategori transaksi, pencarian, filter, edit (termasuk transfer dan tanggal), dan hapus transaksi.
 - Anggaran bulanan per kategori.
 - Tagihan, pengingat jatuh tempo, dan pencatatan pembayaran.
 - Utang dan piutang dengan pembayaran bertahap.
 - Tujuan keuangan dan kontribusi.
 - Transaksi berulang.
+- Peringatan bila saldo tidak cukup untuk tagihan 7 hari ke depan.
 - Kalender aktivitas keuangan.
 - Laporan berdasarkan periode dan rentang tanggal.
 - Ekspor laporan ke Excel (.xlsx) dan PDF.
 - Backup data terenkripsi AES-256-GCM dengan kata sandi dan pemulihan backup.
+- Backup otomatis harian saat aplikasi dibuka (Android: folder pilihan; iPhone: folder aplikasi di File).
 - Kunci aplikasi dengan PIN serta autentikasi biometrik jika didukung perangkat.
 
 ## Privasi dan penyimpanan data
@@ -63,6 +65,10 @@ Workflow GitHub Actions berada di `.github/workflows/android.yml`. Workflow saat
 7. Mengunggah artifact bernama `fintrack-apk`.
 
 Artifact dapat diunduh dari tab **Actions** pada workflow yang berhasil.
+
+## iOS CI
+
+Workflow `.github/workflows/ios.yml` membuat IPA tanpa tanda tangan (artifact `fintrack-ipa`). Cara memasangnya ada di [docs/PASANG_DI_IPHONE.md](docs/PASANG_DI_IPHONE.md). Tanda tangan APK dijelaskan di [docs/TANDA_TANGAN_APK.md](docs/TANDA_TANGAN_APK.md).
 
 ## Catatan distribusi
 
