@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tema FinTrack: ungu lembut bersama Pipo, si sugar glider.
+/// Tema FinTrack: merah muda pastel bersama Pipo, si sugar glider.
 abstract final class AppTheme {
   static const ink = Color(0xFF14213D);
   static const muted = Color(0xFF66708A);
@@ -11,8 +11,8 @@ abstract final class AppTheme {
   static const expense = Color(0xFFB4232F);
 
   /// Warna bawaan dan latar halaman tema Pipo.
-  static const accent = Color(0xFF5B63B7);
-  static const background = Color(0xFFF3F6FB);
+  static const accent = Color(0xFFC2406F);
+  static const background = Color(0xFFFDEEF4);
   static const radius = 22.0;
 
   /// Huruf tebal untuk judul dan nominal besar.

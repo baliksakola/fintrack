@@ -236,6 +236,7 @@ class _CeriaBook extends StatelessWidget {
         const SizedBox(height: 12),
         for (final child in [
         _CeriaMonthCard(database: database),
+        _CeriaTiles(database: database),
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(children: [
@@ -312,6 +313,19 @@ class _CeriaMonthCard extends StatelessWidget {
                 ),
             ]),
             const SizedBox(height: 8),
+            const Text('Sisa bulan ini',
+                style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                  '${income < expense ? '- ' : ''}${_money((income - expense).abs())}',
+                  style: AppTheme.display(30,
+                      color: income < expense
+                          ? AppTheme.expense
+                          : AppTheme.ink)),
+            ),
+            const SizedBox(height: 8),
             Row(children: [
               total('Masuk bulan ini', income, AppTheme.income),
               const SizedBox(width: 10),
@@ -327,6 +341,64 @@ class _CeriaMonthCard extends StatelessWidget {
           ]);
         },
       );
+}
+
+/// Empat ubin warna-warni untuk mencatat pengeluaran per kategori.
+class _CeriaTiles extends StatelessWidget {
+  const _CeriaTiles({required this.database});
+  final AppDatabase database;
+
+  static const _tiles = [
+    ('Makanan', 'Makan', Color(0xFFFFD9A8)),
+    ('Transportasi', 'Jalan', Color(0xFFBFE3FF)),
+    ('Belanja', 'Belanja', Color(0xFFCDEEC0)),
+    ('Tagihan', 'Tagihan', Color(0xFFE3D4FF)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile((String, String, Color) item) {
+      final (category, label, color) = item;
+      return Expanded(
+        child: Material(
+          color: color,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => _openCatat(context, database, category: category),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(children: [
+                ExcludeSemantics(
+                  child: Text(_emojiFor(category),
+                      style: const TextStyle(fontSize: 26)),
+                ),
+                const SizedBox(height: 4),
+                Text(label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, color: AppTheme.ink)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(children: [
+        for (var row = 0; row < _tiles.length; row += 2) ...[
+          if (row > 0) const SizedBox(height: 10),
+          Row(children: [
+            tile(_tiles[row]),
+            const SizedBox(width: 10),
+            tile(_tiles[row + 1]),
+          ]),
+        ],
+      ]),
+    );
+  }
 }
 
 /// Sisa anggaran bulan ini; tersembunyi bila belum ada anggaran.
