@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+import 'storage_migration.dart';
 import 'tables.dart';
 import '../attachments/receipt_store.dart';
 
@@ -24,7 +25,13 @@ class AppDatabase extends _$AppDatabase {
   static const _uuid = Uuid();
 
   static Future<AppDatabase> open() async {
-    final dir = await getApplicationDocumentsDirectory();
+    var dir = await getApplicationDocumentsDirectory();
+    // Di iPhone folder Documents terlihat di aplikasi File (untuk backup).
+    if (Platform.isIOS) {
+      final hidden = await getApplicationSupportDirectory();
+      await moveDataFolder(dir, hidden);
+      dir = hidden;
+    }
     final file = File(p.join(dir.path, 'fintrack.sqlite'));
     return AppDatabase(
       NativeDatabase.createInBackground(file),
