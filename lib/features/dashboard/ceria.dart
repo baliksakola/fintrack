@@ -265,6 +265,7 @@ class _CeriaBook extends StatelessWidget {
         const SizedBox(height: 12),
         for (final child in [
         _CeriaMonthCard(database: database),
+        _ShortfallCard(database: database),
         Card(
           child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -402,6 +403,64 @@ class _CategoryChips extends StatelessWidget {
                   _openCatat(context, database, category: category),
             ),
         ]),
+      );
+}
+
+/// Peringatan saat saldo tidak cukup untuk tagihan 7 hari ke depan.
+class _ShortfallCard extends StatelessWidget {
+  const _ShortfallCard({required this.database});
+  final AppDatabase database;
+
+  Future<void> _enable(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var message = 'Notifikasi belum diizinkan. Aktifkan di pengaturan HP.';
+    try {
+      final service = BillNotificationService.instance;
+      if (await service.requestPermission()) {
+        await service.syncShortfall(await database.watchBills().first,
+            await database.watchTotalBalance().first,
+            hideAmount: AppPreferences.hideBalance.value);
+        message = 'Peringatan uang kurang aktif.';
+      }
+    } catch (e) {
+      message = 'Notifikasi gagal diaktifkan: $e';
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Bill>>(
+        stream: database.watchBills(),
+        builder: (context, bills) => StreamBuilder<int>(
+          stream: database.watchTotalBalance(),
+          builder: (context, balance) {
+            final total = balance.data;
+            if (total == null) return const SizedBox.shrink();
+            final short = billShortfall(
+                bills.data ?? const <Bill>[], total, DateTime.now());
+            if (short == 0) return const SizedBox.shrink();
+            return _HomeCard(children: [
+              Row(children: [
+                const Icon(Icons.warning_amber_rounded,
+                    color: AppTheme.expense),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                      'Uang kurang ${_money(short)} untuk tagihan 7 hari ke depan.',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.expense)),
+                ),
+              ]),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                    onPressed: () => _enable(context),
+                    child: const Text('Ingatkan lewat notifikasi')),
+              ),
+            ]);
+          },
+        ),
       );
 }
 

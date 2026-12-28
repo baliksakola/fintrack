@@ -4,6 +4,7 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../database/app_database.dart';
+import '../finance/bill_summary.dart';
 
 class BillNotificationService {
   BillNotificationService._();
@@ -17,6 +18,7 @@ class BillNotificationService {
 
   // ID tagihan hasil hash tidak pernah 0, jadi 0 aman untuk pengingat harian.
   static const _dailyId = 0;
+  static const _shortfallId = -1;
   static const _dailyKey = 'daily_reminder_minutes';
   static const _storage = FlutterSecureStorage();
 
@@ -96,9 +98,11 @@ class BillNotificationService {
     await initialize();
     if (!await hasPermission()) return;
 
-    // Pengingat harian tidak ikut dibatalkan.
+    // Pengingat harian dan peringatan uang kurang tidak ikut dibatalkan.
     for (final pending in await _plugin.pendingNotificationRequests()) {
-      if (pending.id != _dailyId) await _plugin.cancel(pending.id);
+      if (pending.id != _dailyId && pending.id != _shortfallId) {
+        await _plugin.cancel(pending.id);
+      }
     }
     final now = tz.TZDateTime.now(tz.local);
 
@@ -130,6 +134,36 @@ class BillNotificationService {
         );
       }
     }
+  }
+
+  /// Menjadwalkan satu peringatan pukul 08.00 berikutnya bila saldo tidak
+  /// cukup untuk tagihan 7 hari ke depan; dibatalkan bila sudah cukup.
+  Future<void> syncShortfall(List<Bill> bills, int balance,
+      {bool hideAmount = false}) async {
+    await initialize();
+    await _plugin.cancel(_shortfallId);
+    final at = nextDailyTime(tz.TZDateTime.now(tz.local), 8 * 60);
+    final short = billShortfall(bills, balance, at);
+    if (short == 0 || !await hasPermission()) return;
+    await _plugin.zonedSchedule(
+      _shortfallId,
+      'Uang kurang untuk tagihan',
+      hideAmount
+          ? 'Saldo belum cukup untuk tagihan 7 hari ke depan.'
+          : 'Kurang Rp $short untuk tagihan 7 hari ke depan.',
+      at,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'fintrack_shortfall',
+          'Peringatan uang kurang',
+          channelDescription: 'Saldo tidak cukup untuk tagihan yang segera jatuh tempo.',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
   }
 
   Future<void> _schedule({

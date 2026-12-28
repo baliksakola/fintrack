@@ -24,7 +24,31 @@ Future<void> main() async {
   unawaited(_initializeBackgroundServices(db));
 
   // Aplikasi bisa tetap di memori berhari-hari, jadi periksa lagi saat dibuka.
-  AppLifecycleListener(onResume: () => unawaited(AutoBackup.runIfDue(db)));
+  AppLifecycleListener(onResume: () {
+    unawaited(AutoBackup.runIfDue(db));
+    _checkShortfall(db);
+  });
+
+  // Periksa lagi setiap tagihan atau saldo berubah.
+  db.watchBills().listen((_) => _checkShortfall(db));
+  db.watchTotalBalance().listen((_) => _checkShortfall(db));
+}
+
+Future<void> _shortfallQueue = Future.value();
+
+/// Dijalankan berurutan agar data lama tidak menimpa yang baru.
+void _checkShortfall(AppDatabase db) {
+  _shortfallQueue = _shortfallQueue.then((_) async {
+    try {
+      await BillNotificationService.instance.syncShortfall(
+        await db.watchBills().first,
+        await db.watchTotalBalance().first,
+        hideAmount: AppPreferences.hideBalance.value,
+      );
+    } catch (error) {
+      debugPrint('Peringatan uang kurang gagal dijadwalkan: $error');
+    }
+  });
 }
 
 Future<void> _initializeBackgroundServices(AppDatabase db) async {

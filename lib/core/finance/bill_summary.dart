@@ -9,6 +9,17 @@ int unpaidUntilEndOfMonth(Iterable<Bill> bills, DateTime now) {
       .fold<int>(0, (sum, bill) => sum + bill.amount);
 }
 
+/// Kekurangan uang untuk tagihan belum lunas yang jatuh tempo dalam [days]
+/// hari sejak [now], termasuk yang terlambat. 0 jika saldo cukup.
+int billShortfall(Iterable<Bill> bills, int balance, DateTime now,
+    {int days = 7}) {
+  final end = DateTime(now.year, now.month, now.day + days + 1);
+  final due = bills
+      .where((bill) => !bill.isPaid && bill.dueDate.isBefore(end))
+      .fold<int>(0, (sum, bill) => sum + bill.amount);
+  return due > 0 && due > balance ? due - balance : 0;
+}
+
 class LoanSummary {
   const LoanSummary({
     required this.title,
