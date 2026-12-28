@@ -236,7 +236,7 @@ class _CeriaBook extends StatelessWidget {
         const SizedBox(height: 12),
         for (final child in [
         _CeriaMonthCard(database: database),
-        _CeriaTiles(database: database),
+        _CategoryTiles(database: database),
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(children: [
@@ -344,8 +344,8 @@ class _CeriaMonthCard extends StatelessWidget {
 }
 
 /// Empat ubin warna-warni untuk mencatat pengeluaran per kategori.
-class _CeriaTiles extends StatelessWidget {
-  const _CeriaTiles({required this.database});
+class _CategoryTiles extends StatelessWidget {
+  const _CategoryTiles({required this.database});
   final AppDatabase database;
 
   static const _tiles = [
