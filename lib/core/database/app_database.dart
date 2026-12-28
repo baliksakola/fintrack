@@ -921,12 +921,20 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  Future<Transfer?> transferFor(String transactionId) =>
+      (select(transfers)..where((t) => t.transactionId.equals(transactionId)))
+          .getSingleOrNull();
+
+  /// [toAccountId] hanya dipakai transfer; null berarti tujuan tetap.
+  /// [occurredAt] null berarti tanggal tetap.
   Future<void> updateTransaction({
     required String transactionId,
     required String accountId,
     required int amount,
     required String title,
     String? category,
+    String? toAccountId,
+    DateTime? occurredAt,
   }) async {
     if (amount <= 0 || title.trim().isEmpty) {
       throw ArgumentError('Nominal dan deskripsi wajib valid.');
@@ -938,10 +946,6 @@ class AppDatabase extends _$AppDatabase {
       final current = await (select(financeTransactions)
         ..where((t) => t.id.equals(transactionId))).getSingleOrNull();
       if (current == null) throw StateError('Transaksi tidak ditemukan.');
-      if (current.type == 'transfer') {
-        throw StateError('Transaksi transfer belum dapat diedit.');
-      }
-
       final linkedDebtPayment = await (select(debtPayments)
         ..where((payment) => payment.transactionId.equals(transactionId)))
         .getSingleOrNull();
@@ -993,6 +997,26 @@ class AppDatabase extends _$AppDatabase {
         a.id.equals(accountId) & a.archived.equals(false))).getSingleOrNull();
       if (account == null) throw StateError('Rekening tidak ditemukan.');
 
+      String? target;
+      if (current.type == 'transfer') {
+        target = toAccountId ?? (await transferFor(transactionId))?.toAccountId;
+        final to = target == null
+            ? null
+            : await (select(accounts)..where((a) =>
+                a.id.equals(target!) & a.archived.equals(false)))
+                .getSingleOrNull();
+        if (to == null) throw StateError('Rekening tujuan tidak ditemukan.');
+        if (target == accountId) {
+          throw ArgumentError('Rekening asal dan tujuan harus berbeda.');
+        }
+        await (update(transfers)
+              ..where((t) => t.transactionId.equals(transactionId)))
+            .write(TransfersCompanion(
+          fromAccountId: Value(accountId),
+          toAccountId: Value(target),
+        ));
+      }
+
       final delta = current.type == 'income' ? amount : -amount;
       await (delete(ledgerEntries)
         ..where((entry) => entry.transactionId.equals(transactionId))).go();
@@ -1003,6 +1027,7 @@ class AppDatabase extends _$AppDatabase {
             amount: Value(amount),
             title: Value(title.trim()),
             category: Value(category),
+            occurredAt: Value(occurredAt ?? current.occurredAt),
           ),
         );
       await into(ledgerEntries).insert(LedgerEntriesCompanion.insert(
@@ -1012,6 +1037,15 @@ class AppDatabase extends _$AppDatabase {
         amountDelta: delta,
         createdAt: DateTime.now(),
       ));
+      if (target != null) {
+        await into(ledgerEntries).insert(LedgerEntriesCompanion.insert(
+          id: _uuid.v4(),
+          transactionId: transactionId,
+          accountId: target,
+          amountDelta: amount,
+          createdAt: DateTime.now(),
+        ));
+      }
     });
   }
 

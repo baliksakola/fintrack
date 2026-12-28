@@ -272,7 +272,6 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
               title: Text(tx.title, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(tx.occurredAt)} • ${_rupiah.format(tx.amount)}'),
             ),
-            if (tx.type != 'transfer')
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
                 title: const Text('Edit'),

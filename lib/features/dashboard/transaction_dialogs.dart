@@ -94,6 +94,18 @@ Future<void> _showEditTransactionDialog(
     );
     return;
   }
+  final isTransfer = transaction.type == 'transfer';
+  String toId = '';
+  if (isTransfer) {
+    toId = (await db.transferFor(transaction.id))?.toAccountId ?? '';
+    if (!context.mounted) return;
+    if (!accounts.any((account) => account.id == toId)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Rekening tujuan transfer ini sudah tidak aktif.')));
+      return;
+    }
+  }
+  var date = transaction.occurredAt;
   final title = TextEditingController(text: transaction.title);
   final amount = TextEditingController(text: formatThousands(transaction.amount));
   String accountId = transaction.accountId;
@@ -107,7 +119,8 @@ Future<void> _showEditTransactionDialog(
       !categories.contains(existingCategory)) {
     categories.add(existingCategory);
   }
-  String category = existingCategory != null &&
+  String category = !isTransfer &&
+          existingCategory != null &&
           existingCategory.isNotEmpty &&
           categories.contains(existingCategory)
       ? existingCategory
@@ -117,7 +130,11 @@ Future<void> _showEditTransactionDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: Text(transaction.type == 'income' ? 'Edit pemasukan' : 'Edit pengeluaran'),
+        title: Text(isTransfer
+            ? 'Edit transfer'
+            : transaction.type == 'income'
+                ? 'Edit pemasukan'
+                : 'Edit pengeluaran'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -140,14 +157,46 @@ Future<void> _showEditTransactionDialog(
                   child: Text(a.name),
                 )).toList(),
                 onChanged: (value) => setState(() => accountId = value ?? accountId),
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.account_balance_wallet_outlined), labelText: 'Rekening'),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.account_balance_wallet_outlined), labelText: isTransfer ? 'Dari rekening' : 'Rekening'),
               ),
               const SizedBox(height: 8),
+              if (isTransfer)
+                DropdownButtonFormField<String>(isExpanded: true,
+                  initialValue: toId,
+                  items: accounts.map((a) => DropdownMenuItem(
+                    value: a.id,
+                    child: Text(a.name),
+                  )).toList(),
+                  onChanged: (value) => setState(() => toId = value ?? toId),
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.swap_horiz_rounded), labelText: 'Ke rekening'),
+                )
+              else
               DropdownButtonFormField<String>(isExpanded: true, 
                 initialValue: category,
                 items: categories.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
                 onChanged: (value) => setState(() => category = value ?? category),
                 decoration: const InputDecoration(prefixIcon: Icon(Icons.category_outlined), labelText: 'Kategori'),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.calendar_today_outlined),
+                title: const Text('Tanggal'),
+                subtitle: Text(DateFormat('d MMMM yyyy', 'id_ID').format(date)),
+                onTap: () async {
+                  final now = DateTime.now();
+                  final first = DateTime(now.year - 5);
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: date,
+                    firstDate: date.isBefore(first) ? date : first,
+                    lastDate: date.isAfter(now) ? date : now,
+                  );
+                  if (picked == null || !context.mounted) return;
+                  // Jam transaksi tidak berubah.
+                  setState(() => date = DateTime(picked.year, picked.month,
+                      picked.day, date.hour, date.minute, date.second));
+                },
               ),
             ],
           ),
@@ -174,7 +223,9 @@ Future<void> _showEditTransactionDialog(
                   accountId: accountId,
                   amount: value,
                   title: title.text,
-                  category: category,
+                  category: isTransfer ? transaction.category : category,
+                  toAccountId: isTransfer ? toId : null,
+                  occurredAt: date,
                 );
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
               } catch (e) {
