@@ -35,6 +35,18 @@ void main() {
     expect(unpaidUntilEndOfMonth(bills, now), 11);
   });
 
+  test('shortfall covers overdue and the next seven days only', () {
+    final bills = [
+      _bill('telat', DateTime(2026, 11, 30), amount: 100),
+      _bill('dekat', DateTime(2026, 12, 11), amount: 200),
+      _bill('jauh', DateTime(2026, 12, 12), amount: 5000),
+      _bill('lunas', DateTime(2026, 12, 5), amount: 900, paid: true),
+    ];
+    expect(billShortfall(bills, 250, now), 50);
+    expect(billShortfall(bills, 300, now), 0);
+    expect(billShortfall(const <Bill>[], -10, now), 0);
+  });
+
   test('groups installments by name and keeps different names apart', () {
     final loans = summarizeLoans([
       _bill('Spinjam 1', DateTime(2026, 11), paid: true),
