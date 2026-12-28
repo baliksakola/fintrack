@@ -1013,7 +1013,7 @@ class AppDatabase extends _$AppDatabase {
               ..where((t) => t.transactionId.equals(transactionId)))
             .write(TransfersCompanion(
           fromAccountId: Value(accountId),
-          toAccountId: Value(target),
+          toAccountId: Value(target!),
         ));
       }
 
