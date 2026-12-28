@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:saf_stream/saf_stream.dart';
 import 'package:saf_util/saf_util.dart';
 
@@ -34,7 +37,8 @@ List<String> backupsToDelete(Iterable<String> names, {int keep = 7}) {
   return own.skip(keep).toList();
 }
 
-/// Backup terenkripsi ke folder pilihan pengguna, sekali sehari saat aplikasi dibuka.
+/// Backup terenkripsi sekali sehari saat aplikasi dibuka: ke folder pilihan
+/// pengguna, atau di iPhone ke folder aplikasi yang terlihat di aplikasi File.
 abstract final class AutoBackup {
   static const _storage = FlutterSecureStorage();
   static const _folderKey = 'auto_backup_folder';
@@ -60,12 +64,21 @@ abstract final class AutoBackup {
     }
   }
 
-  /// Membuka pemilih folder. Mengembalikan false jika dibatalkan.
+  static bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
+
+  static Future<Directory> _iosFolder() async => Directory(p.join(
+      (await getApplicationDocumentsDirectory()).path, 'Backup FinTrack'));
+
+  /// Membuka pemilih folder (kecuali di iPhone). Mengembalikan false jika dibatalkan.
   static Future<bool> enable(AppDatabase db, String password) async {
-    final folder = await SafUtil()
-        .pickDirectory(writePermission: true, persistablePermission: true);
-    if (folder == null) return false;
-    await _storage.write(key: _folderKey, value: folder.uri);
+    var target = 'ios';
+    if (!_isIOS) {
+      final folder = await SafUtil()
+          .pickDirectory(writePermission: true, persistablePermission: true);
+      if (folder == null) return false;
+      target = folder.uri;
+    }
+    await _storage.write(key: _folderKey, value: target);
     await _storage.write(key: _passwordKey, value: password);
     await _storage.delete(key: _lastKey);
     await runIfDue(db);
@@ -96,10 +109,20 @@ abstract final class AutoBackup {
         plaintext: await db.exportBackupJson(),
         password: password,
       );
-      await SafStream().writeFileBytes(folder, autoBackupName(now),
-          'application/octet-stream', Uint8List.fromList(utf8.encode(encrypted)));
+      if (_isIOS) {
+        final directory = await _iosFolder();
+        await directory.create(recursive: true);
+        await File(p.join(directory.path, autoBackupName(now)))
+            .writeAsString(encrypted, flush: true);
+      } else {
+        await SafStream().writeFileBytes(folder, autoBackupName(now),
+            'application/octet-stream',
+            Uint8List.fromList(utf8.encode(encrypted)));
+      }
       await _storage.write(key: _lastKey, value: now.toIso8601String());
-      await AppPreferences.markBackupDone();
+      // Salinan di iPhone ikut terhapus bersama aplikasi, jadi pengingat
+      // untuk menyimpan backup di luar aplikasi tetap berjalan.
+      if (!_isIOS) await AppPreferences.markBackupDone();
       await loadStatus();
       await _prune(folder);
     } catch (e) {
@@ -112,6 +135,15 @@ abstract final class AutoBackup {
 
   static Future<void> _prune(String folder) async {
     try {
+      if (_isIOS) {
+        final files = await (await _iosFolder()).list().toList();
+        final old =
+            backupsToDelete(files.map((f) => p.basename(f.path))).toSet();
+        for (final file in files.where((f) => old.contains(p.basename(f.path)))) {
+          await file.delete();
+        }
+        return;
+      }
       final files = await SafUtil().list(folder);
       final old = backupsToDelete(files.map((f) => f.name)).toSet();
       for (final file in files.where((f) => old.contains(f.name))) {

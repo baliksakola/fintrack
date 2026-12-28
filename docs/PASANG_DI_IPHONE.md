@@ -16,6 +16,7 @@
 - Dengan Apple ID gratis, aplikasi berlaku **7 hari**. Pasang ulang dengan cara yang sama
   dan Apple ID yang sama. **Jangan hapus aplikasinya**, karena data ikut terhapus.
 - Buat backup secara berkala lewat menu **Buat backup**.
-- Backup otomatis ke folder belum tersedia di iPhone.
+- **Backup otomatis** menyimpan ke **File > Di iPhone Saya > FinTrack Paday > Backup FinTrack**.
+  Folder ini ikut terhapus jika aplikasi dihapus, jadi salin sesekali ke iCloud Drive atau laptop.
 - Pindah data dari Android: **Buat backup** di Android, kirim file `.ftbackup` ke iPhone,
   lalu **Pulihkan backup** dengan kata sandi yang sama.

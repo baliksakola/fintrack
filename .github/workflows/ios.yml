@@ -37,6 +37,9 @@ jobs:
           data["NSFaceIDUsageDescription"] = "Face ID dipakai untuk membuka FinTrack."
           data["NSCameraUsageDescription"] = "Kamera dipakai untuk memotret struk."
           data["NSPhotoLibraryUsageDescription"] = "Galeri dipakai untuk melampirkan foto struk."
+          # Folder Backup FinTrack terlihat di aplikasi File.
+          data["UIFileSharingEnabled"] = True
+          data["LSSupportsOpeningDocumentsInPlace"] = True
           plist.write_bytes(plistlib.dumps(data))
 
           # Agar notifikasi tetap muncul saat aplikasi sedang dibuka.

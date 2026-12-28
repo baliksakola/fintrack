@@ -506,20 +506,19 @@ class _BackupSectionState extends State<BackupSection> {
         enabled: !_busy,
         onTap: _exportBackup,
       ),
-      // Pemilih folder yang dipakai backup otomatis hanya ada di Android.
-      if (defaultTargetPlatform != TargetPlatform.iOS) ...[
         const Divider(height: 1, indent: 56),
         ValueListenableBuilder<String?>(
           valueListenable: AutoBackup.status,
           builder: (context, status, _) => SwitchListTile(
             secondary: const _MenuIcon(Icons.cloud_sync_rounded),
             title: const Text('Backup otomatis'),
-            subtitle: Text(status ?? 'Tiap hari saat aplikasi dibuka, ke folder pilihan Anda.'),
+            subtitle: Text(status ?? (defaultTargetPlatform == TargetPlatform.iOS
+                ? 'Tiap hari saat aplikasi dibuka, ke folder FinTrack di aplikasi File.'
+                : 'Tiap hari saat aplikasi dibuka, ke folder pilihan Anda.')),
             value: status != null,
             onChanged: _busy ? null : (_) => _toggleAutoBackup(),
           ),
         ),
-      ],
       const Divider(height: 1, indent: 56),
       ListTile(
         leading: const _MenuIcon(Icons.restore_rounded),
