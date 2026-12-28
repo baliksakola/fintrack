@@ -55,6 +55,15 @@ class _CatatPageState extends State<_CatatPage> {
   String? _toId;
   bool _saving = false;
   DateTime? _date;
+  /// Bagian struk yang sudah dipisah (hanya untuk pengeluaran).
+  final _parts = <({String category, int amount})>[];
+
+  int get _total => _parts.fold(_amount, (sum, p) => sum + p.amount);
+
+  void _addPart() => setState(() {
+        _parts.add((category: _category, amount: _amount));
+        _digits = '';
+      });
 
   int get _amount => evaluateExpression(_digits);
 
@@ -76,6 +85,7 @@ class _CatatPageState extends State<_CatatPage> {
 
   void _setType(String type) => setState(() {
         _type = type;
+        _parts.clear();
         if (type == 'income') _category = widget.income.first;
         if (type == 'expense') _category = widget.expense.first;
       });
@@ -105,6 +115,15 @@ class _CatatPageState extends State<_CatatPage> {
             amount: _amount,
             title: note.isEmpty ? _category : note,
             category: _category,
+            date: _date);
+      } else if (_parts.isNotEmpty) {
+        await db.addSplitExpense(
+            accountId: _fromId,
+            parts: [
+              ..._parts,
+              if (_amount > 0) (category: _category, amount: _amount),
+            ],
+            title: note,
             date: _date);
       } else {
         await db.addExpense(
@@ -202,6 +221,16 @@ class _CatatPageState extends State<_CatatPage> {
                     ),
                 ]),
                 const SizedBox(height: 8),
+                if (_parts.isNotEmpty)
+                  Wrap(spacing: 6, children: [
+                    for (final (i, part) in _parts.indexed)
+                      InputChip(
+                        label: Text(
+                            '${part.category} · ${formatThousands(part.amount)}'),
+                        deleteButtonTooltipMessage: 'Hapus bagian',
+                        onDeleted: () => setState(() => _parts.removeAt(i)),
+                      ),
+                  ]),
                 if (_type != 'transfer')
                   LayoutBuilder(
                     builder: (context, box) => Wrap(children: [
@@ -286,8 +315,11 @@ class _CatatPageState extends State<_CatatPage> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               child: Column(children: [
-                if (calculating)
-                  Text(_expression,
+                if (calculating || _parts.isNotEmpty)
+                  Text(
+                      calculating
+                          ? _expression
+                          : '${_parts.length} bagian · total ${formatThousands(_total)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -334,13 +366,27 @@ class _CatatPageState extends State<_CatatPage> {
                     ]),
                   ),
                 const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _saving || _amount <= 0 ? null : _save,
-                    child: Text(_saving ? 'Menyimpan...' : 'Simpan'),
+                Row(children: [
+                  if (_type == 'expense') ...[
+                    Tooltip(
+                      message: 'Simpan bagian ini, lalu isi kategori lain',
+                      child: OutlinedButton(
+                        onPressed:
+                            _saving || _amount <= 0 ? null : _addPart,
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48)),
+                        child: const Text('+ Pisah'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _saving || _total <= 0 ? null : _save,
+                      child: Text(_saving ? 'Menyimpan...' : 'Simpan'),
+                    ),
                   ),
-                ),
+                ]),
               ]),
             ),
           ),

@@ -48,6 +48,33 @@ void main() {
     expect(goals.single.targetAmount, 12000000);
   });
 
+  test('split expense is saved as one set of categorised expenses', () async {
+    await db.addAccount('Dompet', 'Tunai', 100000);
+    final id = (await db.watchAccounts().first).single.id;
+
+    await db.addSplitExpense(accountId: id, parts: [
+      (category: 'Makanan', amount: 30000),
+      (category: 'Rumah', amount: 20000),
+    ]);
+
+    var rows = await db.watchTransactions().first;
+    expect(rows.map((t) => t.category).toSet(), {'Makanan', 'Rumah'});
+    expect(rows.map((t) => t.occurredAt).toSet(), hasLength(1));
+    expect(await db.balanceFor(id), 50000);
+
+    // Satu bagian tidak valid membatalkan semuanya.
+    await expectLater(
+      db.addSplitExpense(accountId: id, parts: [
+        (category: 'Makanan', amount: 10000),
+        (category: 'Rumah', amount: 0),
+      ]),
+      throwsArgumentError,
+    );
+    rows = await db.watchTransactions().first;
+    expect(rows, hasLength(2));
+    expect(await db.balanceFor(id), 50000);
+  });
+
   test('editing balance does not create income or expense', () async {
     await db.addAccount('ATM', 'Bank', 100000);
     final id = (await db.watchAccounts().first).single.id;

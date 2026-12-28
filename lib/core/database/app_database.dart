@@ -862,6 +862,26 @@ class AppDatabase extends _$AppDatabase {
     await (delete(financialGoals)..where((g) => g.id.equals(goalId))).go();
   }
 
+  /// Satu struk yang dipisah ke beberapa kategori. Tiap bagian menjadi
+  /// pengeluaran sendiri, sehingga anggaran dan laporan tetap tepat.
+  /// Semua tersimpan bersama, atau tidak sama sekali.
+  Future<void> addSplitExpense({
+    required String accountId,
+    required List<({String category, int amount})> parts,
+    String? title,
+    DateTime? date,
+  }) async {
+    if (parts.isEmpty) throw ArgumentError('Belum ada bagian untuk disimpan.');
+    final when = date ?? DateTime.now();
+    final note = title?.trim() ?? '';
+    await transaction(() async {
+      for (final part in parts) {
+        await _addTransaction('expense', accountId, part.amount,
+            note.isEmpty ? part.category : note, part.category, when);
+      }
+    });
+  }
+
   Future<void> _addTransaction(
     String type, String accountId, int amount, String title, String? category,
     DateTime? date,
