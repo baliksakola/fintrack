@@ -155,11 +155,11 @@ class _PipoSays extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.surface,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Text(message,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 12, height: 1.4, color: AppTheme.ink)),
       );
 }
@@ -184,19 +184,19 @@ class _PipoHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
     return _ActiveTransactions(
       database: database,
       builder: (context, list) {
         final (income, expense) = _monthTotals(list, DateTime.now());
         final (message, worried) = _pipoMood(income, expense);
+        final header = AppTheme.header;
         return Container(
           padding: const EdgeInsets.fromLTRB(12, 0, 16, 16),
           decoration: BoxDecoration(
             gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [primary, Color.lerp(primary, Colors.white, 0.3)!]),
+                colors: [header, Color.lerp(header, Colors.white, 0.2)!]),
             borderRadius:
                 const BorderRadius.vertical(bottom: Radius.circular(32)),
           ),

@@ -19,8 +19,12 @@ class _BudgetSectionState extends State<BudgetSection> {
       text: existing == null ? '' : formatThousands(existing.monthlyLimit),
     );
     String category = existing?.category ?? _expenseCategories.first;
-    final categories =
-        await _categoriesFor(widget.database, 'expense', existing?.category);
+    // Anggaran dihitung per kategori induk, termasuk subkategorinya.
+    final categories = [
+      for (final name in await _categoriesFor(
+          widget.database, 'expense', existing?.category))
+        if (parentCategory(name) == name) name,
+    ];
     if (!mounted) return;
     await showDialog<void>(
       context: context,
@@ -150,7 +154,7 @@ class _BudgetSectionState extends State<BudgetSection> {
                 for (final tx in expenses) {
                   final category = (tx.category == null || tx.category!.isEmpty)
                       ? 'Tanpa kategori'
-                      : tx.category!;
+                      : parentCategory(tx.category!);
                   spentByCategory[category] =
                       (spentByCategory[category] ?? 0) + tx.amount;
                 }

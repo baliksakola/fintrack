@@ -167,7 +167,7 @@ class _CatatPageState extends State<_CatatPage> {
         _type == 'income' ? widget.income : widget.expense;
     final target = _target;
     final primary = Theme.of(context).colorScheme.primary;
-    final soft = Color.lerp(Colors.white, primary, 0.12)!;
+    final soft = Color.lerp(AppTheme.surface, primary, 0.12)!;
     final short = MediaQuery.sizeOf(context).height < 720;
     final calculating = RegExp(r'[+−×÷]').hasMatch(_digits);
     return Scaffold(
@@ -290,7 +290,7 @@ class _CatatPageState extends State<_CatatPage> {
                   Text(_expression,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12, color: AppTheme.muted)),
                 SizedBox(
                   height: 34,
@@ -317,7 +317,7 @@ class _CatatPageState extends State<_CatatPage> {
                                 padding: EdgeInsets.zero,
                                 tapTargetSize:
                                     MaterialTapTargetSize.shrinkWrap,
-                                backgroundColor: Colors.white,
+                                backgroundColor: AppTheme.surface,
                                 foregroundColor: '×÷−+'.contains(key)
                                     ? primary
                                     : AppTheme.ink,

@@ -84,7 +84,7 @@ class _FinancialHealthCard extends StatelessWidget {
           final byCategory = <String, int>{};
           for (final tx in txSnapshot.data ?? <FinanceTransaction>[]) {
             if (tx.type == 'expense' && !tx.occurredAt.isBefore(start) && tx.occurredAt.isBefore(end)) {
-              final category = tx.category?.trim().isNotEmpty == true ? tx.category! : 'Tanpa kategori';
+              final category = tx.category?.trim().isNotEmpty == true ? parentCategory(tx.category!) : 'Tanpa kategori';
               byCategory[category] = (byCategory[category] ?? 0) + tx.amount;
             }
           }
@@ -149,7 +149,7 @@ class _SpendingInsightsCard extends StatelessWidget {
           if (tx.type == 'income') income += tx.amount;
           if (tx.type == 'expense') {
             expense += tx.amount;
-            final category = tx.category?.trim().isNotEmpty == true ? tx.category! : 'Tanpa kategori';
+            final category = tx.category?.trim().isNotEmpty == true ? parentCategory(tx.category!) : 'Tanpa kategori';
             totals[category] = (totals[category] ?? 0) + tx.amount;
           }
         }
@@ -198,7 +198,7 @@ class _DetailedMonthlyOverview extends StatelessWidget {
             income += tx.amount;
           } else if (tx.type == 'expense') {
             expense += tx.amount;
-            final category = tx.category?.trim().isNotEmpty == true ? tx.category! : 'Tanpa kategori';
+            final category = tx.category?.trim().isNotEmpty == true ? parentCategory(tx.category!) : 'Tanpa kategori';
             byCategory[category] = (byCategory[category] ?? 0) + tx.amount;
           }
         }
