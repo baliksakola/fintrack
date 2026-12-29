@@ -248,13 +248,12 @@ class _CeriaBookState extends State<_CeriaBook> {
         _PipoHero(database: database),
         const SizedBox(height: 12),
         for (final child in [
-        Row(children: [
+        Wrap(spacing: 8, runSpacing: 4, children: [
           ActionChip(
             avatar: const Icon(Icons.list_alt_rounded, size: 18),
             label: const Text('Detail'),
             onPressed: () => onOpen(1),
           ),
-          const SizedBox(width: 8),
           ActionChip(
             avatar: const Icon(Icons.calendar_month_outlined, size: 18),
             label: const Text('Kalender'),
@@ -326,14 +325,18 @@ class _CeriaMonthCard extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   onPressed: () => onShift(-1),
                   icon: const Icon(Icons.chevron_left_rounded)),
-              Text(DateFormat('MMMM yyyy', 'id_ID').format(month),
-                  style: AppTheme.display(15)),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(DateFormat('MMMM yyyy', 'id_ID').format(month),
+                      style: AppTheme.display(15)),
+                ),
+              ),
               IconButton(
                   tooltip: 'Bulan berikutnya',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => onShift(1),
                   icon: const Icon(Icons.chevron_right_rounded)),
-              const Spacer(),
               if (income > expense)
                 Flexible(
                   child: Text('Rajin menabung',
