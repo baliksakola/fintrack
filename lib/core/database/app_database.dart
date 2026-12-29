@@ -539,6 +539,23 @@ class AppDatabase extends _$AppDatabase {
     ];
   });
 
+  /// Mutasi sebuah rekening: transaksi beserta perubahan saldonya.
+  Stream<List<(FinanceTransaction, int)>> watchAccountLedger(
+      String accountId) {
+    final query = select(ledgerEntries).join([
+      innerJoin(financeTransactions,
+          financeTransactions.id.equalsExp(ledgerEntries.transactionId)),
+    ])
+      ..where(ledgerEntries.accountId.equals(accountId));
+    return query.watch().map((rows) => [
+          for (final row in rows)
+            (
+              row.readTable(financeTransactions),
+              row.readTable(ledgerEntries).amountDelta,
+            ),
+        ]);
+  }
+
   Stream<int> watchAccountBalance(String accountId) => customSelect(
     'SELECT COALESCE(a.opening_balance, 0) + '
     'COALESCE((SELECT SUM(le.amount_delta) FROM ledger_entries le '
