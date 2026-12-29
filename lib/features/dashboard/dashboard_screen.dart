@@ -132,7 +132,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   void _go(int index) => setState(() => _selectedIndex = index);
 
-  static const _titles = ['Sarang Pipo', 'Aktivitas', 'Rencana', 'Kalender', 'Lainnya', 'Dompet', 'Laporan'];
+  static const _titles = ['Buku kas', 'Aktivitas', 'Rencana', 'Kalender', 'Lainnya', 'Dompet', 'Analisis'];
 
   static String _greeting(int hour) {
     if (hour >= 4 && hour < 11) return 'Selamat pagi';
@@ -158,6 +158,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       onCatat: () => _openCatat(context, db),
       actions: [
         if (_selectedIndex == 0) hide,
+        if (_selectedIndex == 4)
+          _HeaderActionButton(
+              color: Colors.white,
+              icon: Icons.settings_outlined,
+              tooltip: 'Pengaturan',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: const Text('Pengaturan')),
+                      body: _SettingsPage(database: db),
+                    ),
+                  ))),
         if (_selectedIndex == 5) ...[
           hide,
           const SizedBox(width: 8),

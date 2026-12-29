@@ -37,7 +37,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Sarang Pipo'), findsOneWidget);
+    expect(find.text('Buku kas'), findsWidgets);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.byTooltip('Catat'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -67,7 +67,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Sarang Pipo'), findsOneWidget);
+    expect(find.text('Buku kas'), findsWidgets);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.byTooltip('Catat'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -144,11 +144,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Sarang Pipo'), findsOneWidget);
+    expect(find.text('Buku kas'), findsWidgets);
     expect(find.text('Total saldo'), findsOneWidget);
     expect(find.byTooltip('Catat'), findsOneWidget);
     expect(find.text('Prediksi kondisi keuangan'), findsNothing);
-    for (final tab in ['Sarang', 'Laporan', 'Dompet', 'Lainnya']) {
+    for (final tab in ['Buku kas', 'Analisis', 'Dompet', 'Lainnya']) {
       expect(find.text(tab), findsWidgets, reason: tab);
     }
 
@@ -159,7 +159,7 @@ void main() {
     expect(find.byTooltip('Tutup'), findsOneWidget);
     await tester.tap(find.byTooltip('Tutup'));
     await tester.pumpAndSettle();
-    expect(find.text('Sarang Pipo'), findsOneWidget);
+    expect(find.text('Buku kas'), findsWidgets);
 
     await _disposeDashboard(tester, db);
   });
@@ -245,7 +245,7 @@ void main() {
     await tester.tap(find.text('Batal'));
     await tester.pump(const Duration(milliseconds: 600));
 
-    await tester.tap(find.text('Sarang').last);
+    await tester.tap(find.text('Buku kas').last);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.byTooltip('Catat'));
     await settleDatabase();
@@ -376,7 +376,7 @@ void main() {
     }
 
     await settle();
-    for (final tab in ['Dompet', 'Laporan', 'Lainnya', 'Sarang']) {
+    for (final tab in ['Dompet', 'Analisis', 'Lainnya', 'Buku kas']) {
       await tester.tap(find.text(tab).last);
       await settle();
       expect(tester.takeException(), isNull, reason: tab);
@@ -384,14 +384,14 @@ void main() {
         expect(find.text('Perkembangan saldo'), findsOneWidget);
       }
       if (tab == 'Lainnya') {
-        await tester.tap(find.text('Pengaturan'));
+        await tester.tap(find.byTooltip('Pengaturan'));
         await settle();
         expect(find.text('Keamanan'), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'Pengaturan');
         await tester.pageBack();
         await settle();
       }
-      if (tab == 'Laporan') {
+      if (tab == 'Analisis') {
         await tester.tap(find.text('Bersih'));
         await settle();
         expect(find.text('Masuk dan keluar'), findsOneWidget);
