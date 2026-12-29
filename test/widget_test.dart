@@ -382,6 +382,27 @@ void main() {
       expect(tester.takeException(), isNull, reason: tab);
       if (tab == 'Dompet') {
         expect(find.text('Perkembangan saldo'), findsOneWidget);
+        final tile = find.widgetWithText(ListTile, 'Dompet saku');
+        await tester.ensureVisible(tile);
+        await settle();
+        await tester.tap(tile);
+        await settle();
+        expect(find.text('Detail akun'), findsOneWidget);
+        expect(find.text('Jajan'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'Detail akun');
+        await tester.tap(find.text('Analisis'));
+        await settle();
+        expect(find.text('Tanggal'), findsOneWidget);
+        await tester.tap(find.text('Tren'));
+        await settle();
+        expect(tester.takeException(), isNull, reason: 'Tren');
+        // Geser ke bulan sebelumnya: transaksi bulan ini tidak tampil.
+        await tester.fling(find.text('Tren'), const Offset(300, 0), 1200);
+        await settle();
+        expect(find.text('Belum ada transaksi di bulan ini.'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'Geser bulan');
+        await tester.tap(find.byTooltip('Tutup'));
+        await settle();
       }
       if (tab == 'Lainnya') {
         await tester.tap(find.byTooltip('Pengaturan'));

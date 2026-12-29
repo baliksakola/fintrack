@@ -6,7 +6,9 @@ const _chartColors = [
 ];
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.values, this.colors, this.trackColor);
+  _DonutPainter(this.values, this.colors, this.trackColor,
+      [this.progress = 1]);
+  final double progress;
   final List<int> values;
   final List<Color> colors;
   final Color trackColor;
@@ -25,7 +27,7 @@ class _DonutPainter extends CustomPainter {
     if (total <= 0) return;
     var start = -1.5707963;
     for (var i = 0; i < values.length; i++) {
-      final sweep = 6.283185307 * values[i] / total;
+      final sweep = 6.283185307 * progress * values[i] / total;
       paint.color = colors[i % colors.length];
       canvas.drawArc(arc, start, sweep, false, paint);
       start += sweep;
@@ -34,7 +36,9 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DonutPainter old) =>
-      !listEquals(old.values, values) || old.trackColor != trackColor;
+      !listEquals(old.values, values) ||
+      old.trackColor != trackColor ||
+      old.progress != progress;
 }
 
 /// Pengeluaran per kategori untuk satu bulan, dibanding bulan sebelumnya.
