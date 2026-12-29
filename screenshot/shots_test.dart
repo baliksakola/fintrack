@@ -98,15 +98,15 @@ void main() {
       }
 
       await shot('1-sarang');
-      for (final (n, tab) in [(2, 'Dompet'), (3, 'Laporan'), (4, 'Lainnya')]) {
+      for (final (n, tab) in [(2, 'Dompet'), (3, 'Analisis'), (4, 'Lainnya')]) {
         await tester.tap(find.text(tab).last);
         await shot('$n-${tab.toLowerCase()}');
       }
-      await tester.tap(find.text('Pengaturan'));
+      await tester.tap(find.byTooltip('Pengaturan'));
       await shot('6-pengaturan');
       await tester.pageBack();
       await settle();
-      await tester.tap(find.text('Sarang').last);
+      await tester.tap(find.text('Buku kas').last);
       await settle();
       await tester.tap(find.byTooltip('Catat'));
       await settle();
