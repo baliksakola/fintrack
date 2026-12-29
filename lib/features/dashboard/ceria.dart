@@ -133,9 +133,11 @@ class _CeriaShell extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(greeting,
-                          style: const TextStyle(
-                              fontSize: 12, color: Colors.white)),
+                      // Sapaan hanya di Buku kas; halaman lain cukup judul.
+                      if (selected == 0)
+                        Text(greeting,
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.white)),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(title,

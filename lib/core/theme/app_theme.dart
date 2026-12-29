@@ -120,7 +120,7 @@ abstract final class AppTheme {
         shadowColor: ink.withValues(alpha: 0.35),
         color: surface,
         surfaceTintColor: Colors.transparent,
-        margin: const EdgeInsets.only(bottom: 10),
+        margin: const EdgeInsets.only(bottom: 12),
         shape: rounded(radius),
       ),
       dialogTheme: DialogThemeData(
