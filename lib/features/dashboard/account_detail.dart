@@ -17,6 +17,7 @@ class _MonthSwipeState extends State<_MonthSwipe>
   late final AnimationController _c = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 300), value: 1);
   int _dir = 1;
+  double _dx = 0;
 
   @override
   void didUpdateWidget(_MonthSwipe old) {
@@ -36,10 +37,12 @@ class _MonthSwipeState extends State<_MonthSwipe>
   @override
   Widget build(BuildContext context) => GestureDetector(
         behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: (_) => _dx = 0,
+        onHorizontalDragUpdate: (d) => _dx += d.delta.dx,
         onHorizontalDragEnd: (d) {
           final v = d.primaryVelocity ?? 0;
-          if (v < -300) widget.onShift(1);
-          if (v > 300) widget.onShift(-1);
+          if (v < -300 || _dx < -80) widget.onShift(1);
+          if (v > 300 || _dx > 80) widget.onShift(-1);
         },
         child: AnimatedBuilder(
           animation: _c,
