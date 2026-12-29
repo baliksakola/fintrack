@@ -397,8 +397,7 @@ void main() {
         await settle();
         expect(tester.takeException(), isNull, reason: 'Tren');
         // Geser ke bulan sebelumnya: transaksi bulan ini tidak tampil.
-        await tester.fling(
-            find.text('Tanggal'), const Offset(300, 0), 1200);
+        await tester.fling(find.text('Tren'), const Offset(300, 0), 1200);
         await settle();
         expect(find.text('Belum ada transaksi di bulan ini.'), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'Geser bulan');
