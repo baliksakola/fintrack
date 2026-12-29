@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/database/app_database.dart';
+import '../../core/finance/account_ledger.dart';
 import '../../core/finance/balance_history.dart';
 import '../../core/finance/bill_summary.dart';
 import '../../core/input/calculator.dart';
@@ -27,6 +28,7 @@ import '../../core/security/app_lock_service.dart';
 import '../../core/shortcuts/quick_entry.dart';
 import '../../core/theme/app_theme.dart';
 
+part 'account_detail.dart';
 part 'activity_page.dart';
 part 'bills_section.dart';
 part 'catat_page.dart';
