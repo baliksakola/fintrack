@@ -588,10 +588,11 @@ class _CeriaRecent extends StatelessWidget {
                 ]),
               ),
               if (recent.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 8, 16, 20),
-                  child: Text('Belum ada catatan. Ketuk + untuk mulai.',
-                      textAlign: TextAlign.center),
+                _EmptyState(
+                  icon: Icons.edit_note_rounded,
+                  text: 'Belum ada catatan. Ketuk + untuk mulai.',
+                  action: 'Catat sekarang',
+                  onAction: () => _openCatat(context, database),
                 ),
               for (final tx in recent.take(6))
                 ListTile(
@@ -671,10 +672,11 @@ class _CeriaWallet extends StatelessWidget {
             builder: (context, snapshot) {
               final items = snapshot.data ?? const <(Account, int)>[];
               if (items.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('Belum ada rekening. Tambahkan yang pertama.',
-                      textAlign: TextAlign.center),
+                return _EmptyState(
+                  icon: Icons.account_balance_wallet_outlined,
+                  text: 'Belum ada rekening. Tambahkan yang pertama.',
+                  action: 'Tambah rekening',
+                  onAction: () => _showAccountDialog(context, database),
                 );
               }
               final types = <String>{for (final (a, _) in items) a.type};
@@ -1515,6 +1517,52 @@ class _Segments extends StatelessWidget {
             ),
           ),
       ]),
+    );
+  }
+}
+
+/// Keadaan kosong: ikon, penjelasan singkat, dan satu tombol aksi.
+class _EmptyState extends StatelessWidget {
+  const _EmptyState(
+      {required this.icon,
+      required this.text,
+      required this.action,
+      required this.onAction});
+  final IconData icon;
+  final String text;
+  final String action;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) => _FadeIn(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(children: [
+            _EmojiBubbleIcon(icon),
+            const SizedBox(height: 10),
+            Text(text,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppTheme.muted)),
+            const SizedBox(height: 8),
+            FilledButton.tonal(onPressed: onAction, child: Text(action)),
+          ]),
+        ),
+      );
+}
+
+class _EmojiBubbleIcon extends StatelessWidget {
+  const _EmojiBubbleIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+          color: primary.withValues(alpha: 0.1), shape: BoxShape.circle),
+      child: Icon(icon, color: primary, size: 28),
     );
   }
 }
