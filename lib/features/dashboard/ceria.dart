@@ -49,6 +49,7 @@ const _lineIcons = <String, IconData>{
   '📊': Icons.bar_chart_rounded,
   '🔍': Icons.search_rounded,
   '🔮': Icons.insights_outlined,
+  '⚙️': Icons.settings_outlined,
 };
 
 const _accountEmojis = {
@@ -273,9 +274,6 @@ class _CeriaBook extends StatelessWidget {
           child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
-            quick('💰', 'Masuk',
-                () => _openCatat(context, database, type: 'income')),
-            quick('💸', 'Keluar', () => _openCatat(context, database)),
             quick('🔁', 'Transfer',
                 () => _openCatat(context, database, type: 'transfer')),
             quick('📅', 'Kalender', () => onOpen(3)),
@@ -723,13 +721,13 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
   String _mode = 'expense';
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
 
-  Map<String, int> _byCategory(List<FinanceTransaction> list) {
-    if (_mode == 'expense') return expenseByCategory(list, _month);
+  Map<String, int> _byCategory(List<FinanceTransaction> list, DateTime month) {
+    if (_mode == 'expense') return expenseByCategory(list, month);
     final totals = <String, int>{};
     for (final tx in list) {
       if (tx.type != 'income' ||
-          tx.occurredAt.year != _month.year ||
-          tx.occurredAt.month != _month.month) {
+          tx.occurredAt.year != month.year ||
+          tx.occurredAt.month != month.month) {
         continue;
       }
       final name = tx.category ?? 'Tanpa kategori';
@@ -763,8 +761,39 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
         ),
       );
 
+  /// Total per kategori bulan sebelumnya. Untuk bulan berjalan hanya sampai
+  /// tanggal yang sama, agar perbandingannya adil.
+  Map<String, int> _previous(List<FinanceTransaction> list) {
+    final now = DateTime.now();
+    final current = _month.year == now.year && _month.month == now.month;
+    final month = DateTime(_month.year, _month.month - 1);
+    return _byCategory(
+        [
+          for (final tx in list)
+            if (!current || tx.occurredAt.day <= now.day) tx,
+        ],
+        month);
+  }
+
+  Widget _change(int now, int before) {
+    final text = changeLabel(now, before);
+    // Naik itu baik untuk pemasukan, kurang baik untuk pengeluaran.
+    final good = _mode == 'income' ? now > before : now < before;
+    return Text(text,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+            fontSize: 11,
+            color: now == before || before == 0
+                ? AppTheme.muted
+                : good
+                    ? AppTheme.income
+                    : AppTheme.expense));
+  }
+
   List<Widget> _breakdown(List<FinanceTransaction> list) {
-    final entries = _byCategory(list).entries.toList()
+    final previous = _previous(list);
+    final before = previous.values.fold<int>(0, (sum, v) => sum + v);
+    final entries = _byCategory(list, _month).entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final total = entries.fold<int>(0, (sum, e) => sum + e.value);
     void shift(int step) => setState(
@@ -785,6 +814,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
             icon: const Icon(Icons.chevron_right_rounded)),
       ]),
       Center(child: _donut(entries, total)),
+      if (total > 0) _change(total, before),
       const SizedBox(height: 12),
       if (entries.isNotEmpty)
         Card(
@@ -794,11 +824,17 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
                 leading: _EmojiBubble(_emojiFor(entries[i].key)),
                 title: Text(entries[i].key,
                     maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: LinearProgressIndicator(
-                  value: entries[i].value / total,
-                  minHeight: 6,
-                  color: _ceriaChartColors[i % _ceriaChartColors.length],
-                  borderRadius: BorderRadius.circular(6),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LinearProgressIndicator(
+                      value: entries[i].value / total,
+                      minHeight: 6,
+                      color: _ceriaChartColors[i % _ceriaChartColors.length],
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    _change(entries[i].value, previous[entries[i].key] ?? 0),
+                  ],
                 ),
                 trailing: Text(_money(entries[i].value),
                     style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -1002,6 +1038,17 @@ class _CeriaTiles extends StatelessWidget {
       ('🔍', 'Cari', () => onOpen(1)),
       ('🔮', 'Prediksi',
           () => _push(context, _AnalysisPage(database: database))),
+      (
+        '⚙️',
+        'Pengaturan',
+        () => _push(
+              context,
+              Scaffold(
+                appBar: AppBar(title: const Text('Pengaturan')),
+                body: _SettingsPage(database: database),
+              ),
+            )
+      ),
     ];
     return Card(
       child: Padding(
