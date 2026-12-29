@@ -20,7 +20,6 @@ class _CalendarPageState extends State<_CalendarPage>{
         Expanded(child:Text(DateFormat('MMMM yyyy','id_ID').format(_month),textAlign:TextAlign.center,style:AppTheme.display(24))),
         IconButton(tooltip:'Bulan berikutnya',onPressed:()=>_shift(1),icon:const Icon(Icons.chevron_right)),
       ]),
-      _MonthSwipe(month:_month,onShift:_shift,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       _CeriaMonth(database: widget.database, month: _month),
       StreamBuilder<int>(
         stream: widget.database.watchTotalBalance(),
@@ -91,7 +90,6 @@ class _CalendarPageState extends State<_CalendarPage>{
           );
         })),
       ),
-      ])),
     ]);
   }
 }
