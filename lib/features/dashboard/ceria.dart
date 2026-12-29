@@ -909,7 +909,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
     final total = entries.fold<int>(0, (sum, e) => sum + e.value);
     return [
       _monthBar(),
-      Center(child: _donut(entries, total)),      Center(child: _donut(entries, total)),
+      Center(child: _donut(entries, total)),
       if (total > 0) _change(total, before),
       const SizedBox(height: 12),
       if (entries.isNotEmpty)
