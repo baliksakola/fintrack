@@ -88,49 +88,13 @@ class _MorePage extends StatelessWidget {
       const SizedBox(height: 8),
       const _AppearanceCard(),
       const SizedBox(height: 16),
-      Text('Data dan laporan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
+      Text('Data', style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
       )),
       const SizedBox(height: 8),
       Card(
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
-          ListTile(
-            leading: const _MenuIcon(Icons.insights_rounded),
-            title: const Text('Analisis keuangan'),
-            subtitle: const Text('Arus kas, prediksi, dan kesehatan keuangan.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => _AnalysisPage(database: database),
-            )),
-          ),
-          const Divider(height: 1, indent: 56),
-          ListTile(
-            leading: const _MenuIcon(Icons.analytics_rounded),
-            title: const Text('Laporan keuangan'),
-            subtitle: const Text('Lihat dan ekspor laporan PDF atau Excel.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _openReports(context, database),
-          ),
-          const Divider(height: 1, indent: 56),
-          ListTile(
-            leading: const _MenuIcon(Icons.calendar_month_rounded),
-            title: const Text('Kalender keuangan'),
-            subtitle: const Text('Pengeluaran harian dan jatuh tempo.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => onOpen(3),
-          ),
-          const Divider(height: 1, indent: 56),
-          ListTile(
-            leading: const _MenuIcon(Icons.category_rounded),
-            title: const Text('Kategori saya'),
-            subtitle: const Text('Tambah atau hapus kategori buatan sendiri.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => _CategoriesPage(database: database),
-            )),
-          ),
-          const Divider(height: 1, indent: 56),
           ListTile(
             leading: const _MenuIcon(Icons.upload_file_rounded),
             title: const Text('Ekspor CSV'),

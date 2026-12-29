@@ -83,7 +83,9 @@ class _EmojiBubble extends StatelessWidget {
           ),
           child: Icon(_lineIcons[emoji] ?? Icons.sell_outlined,
               size: size * 0.5,
-              color: Theme.of(context).colorScheme.primary),
+              color: color == Theme.of(context).colorScheme.primary
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : Theme.of(context).colorScheme.primary),
         ),
       );
 }
@@ -346,30 +348,27 @@ class _CeriaMonthCard extends StatelessWidget {
                 ),
             ]),
             const SizedBox(height: 8),
-            Text('Sisa bulan ini',
+            Text('Total saldo',
                 style: TextStyle(fontSize: 12, color: AppTheme.muted)),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                  '${income < expense ? '- ' : ''}${_money((income - expense).abs())}',
-                  style: AppTheme.display(30,
-                      color: income < expense
-                          ? AppTheme.expense
-                          : AppTheme.ink)),
+            StreamBuilder<int>(
+              stream: database.watchTotalBalance(),
+              builder: (context, balance) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(_money(balance.data ?? 0),
+                    style: AppTheme.display(34)),
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(children: [
               total('Masuk bulan ini', income, AppTheme.income),
               const SizedBox(width: 10),
               total('Keluar bulan ini', expense, AppTheme.expense),
             ]),
             const Divider(height: 18),
-            StreamBuilder<int>(
-              stream: database.watchTotalBalance(),
-              builder: (context, balance) =>
-                  _HomeLine('Total saldo', _money(balance.data ?? 0)),
-            ),
+            _HomeLine('Sisa bulan ini',
+                '${income < expense ? '- ' : ''}${_money((income - expense).abs())}',
+                color: income < expense ? AppTheme.expense : null),
             _SafeToSpendLine(database: database),
           ]);
         },
@@ -391,9 +390,13 @@ class _CategoryChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Wrap(spacing: 8, children: [
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(children: [
           for (final (category, label) in _items)
-            ActionChip(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: ActionChip(
               avatar: Icon(_lineIcons[_emojiFor(category)],
                   size: 16, color: Theme.of(context).colorScheme.primary),
               label: Text(label),
@@ -402,8 +405,9 @@ class _CategoryChips extends StatelessWidget {
               shape: const StadiumBorder(),
               onPressed: () =>
                   _openCatat(context, database, category: category),
-            ),
-        ]),
+            )),
+          ]),
+        ),
       );
 }
 
@@ -994,7 +998,7 @@ class _CeriaTiles extends StatelessWidget {
       ('🏷️', 'Kategori',
           () => _push(context, _CategoriesPage(database: database))),
       ('📅', 'Kalender', () => onOpen(3)),
-      ('📊', 'Laporan', () => _openReports(context, database)),
+      ('📊', 'PDF/Excel', () => _openReports(context, database)),
       ('🔍', 'Cari', () => onOpen(1)),
       ('🔮', 'Prediksi',
           () => _push(context, _AnalysisPage(database: database))),

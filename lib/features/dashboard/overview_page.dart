@@ -42,7 +42,8 @@ class _HomeCard extends StatelessWidget {
 }
 
 class _HomeLine extends StatelessWidget {
-  const _HomeLine(this.label, this.value);
+  const _HomeLine(this.label, this.value, {this.color});
+  final Color? color;
   final String label;
   final String value;
 
@@ -52,7 +53,8 @@ class _HomeLine extends StatelessWidget {
     child: Row(children: [
       Expanded(child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis)),
       const SizedBox(width: 8),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+      Text(value,
+          style: TextStyle(fontWeight: FontWeight.w800, color: color)),
     ]),
   );
 }
