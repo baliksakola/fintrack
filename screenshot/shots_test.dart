@@ -56,6 +56,9 @@ void main() {
         (category: 'Belanja', amount: 120000),
       ]);
       final now = DateTime.now();
+      await db.addExpense(
+          accountId: id, amount: 70000, title: 'Lalu', category: 'Makanan',
+          date: DateTime(now.year, now.month - 1, 1));
       await db.addBill(
           title: 'Internet',
           category: 'Tagihan',
@@ -93,8 +96,10 @@ void main() {
         await tester.tap(find.text(tab).last);
         await shot('$n-${tab.toLowerCase()}');
       }
-      await tester.drag(find.byType(ListView).last, const Offset(0, -1200));
-      await shot('6-lainnya-bawah');
+      await tester.tap(find.text('Pengaturan'));
+      await shot('6-pengaturan');
+      await tester.pageBack();
+      await settle();
       await tester.tap(find.text('Sarang').last);
       await settle();
       await tester.tap(find.byTooltip('Catat'));
