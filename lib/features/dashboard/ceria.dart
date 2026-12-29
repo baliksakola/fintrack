@@ -270,14 +270,10 @@ class _CeriaBookState extends State<_CeriaBook> {
             onPressed: () => onOpen(3),
           ),
         ]),
-        _MonthSwipe(
+        _CeriaMonthCard(
+          database: database,
           month: _month,
           onShift: _shift,
-          child: _CeriaMonthCard(
-            database: database,
-            month: _month,
-            onShift: _shift,
-          ),
         ),
         _ShortfallCard(database: database),
         _CategoryChips(database: database),
