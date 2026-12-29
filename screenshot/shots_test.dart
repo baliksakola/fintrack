@@ -101,6 +101,17 @@ void main() {
       for (final (n, tab) in [(2, 'Dompet'), (3, 'Analisis'), (4, 'Lainnya')]) {
         await tester.tap(find.text(tab).last);
         await shot('$n-${tab.toLowerCase()}');
+        if (tab == 'Dompet') {
+          final tile = find.widgetWithText(ListTile, 'Dompet');
+          await tester.ensureVisible(tile);
+          await settle();
+          await tester.tap(tile);
+          await shot('7-detail-akun');
+          await tester.tap(find.text('Analisis'));
+          await shot('8-detail-analisis');
+          await tester.tap(find.byTooltip('Tutup'));
+          await settle();
+        }
       }
       await tester.tap(find.byTooltip('Pengaturan'));
       await shot('6-pengaturan');
