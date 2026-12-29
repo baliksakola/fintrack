@@ -83,7 +83,9 @@ class _EmojiBubble extends StatelessWidget {
           ),
           child: Icon(_lineIcons[emoji] ?? Icons.sell_outlined,
               size: size * 0.5,
-              color: Theme.of(context).colorScheme.primary),
+              color: color == Theme.of(context).colorScheme.primary
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : Theme.of(context).colorScheme.primary),
         ),
       );
 }
@@ -108,10 +110,9 @@ class _CeriaShell extends StatelessWidget {
   final Widget child;
 
   static const _tabs = [
-    (0, Icons.home_outlined, 'Sarang'),
-    (6, Icons.bar_chart_rounded, 'Laporan'),
-    (-1, Icons.add_rounded, ''),
+    (0, Icons.home_outlined, 'Buku kas'),
     (5, Icons.account_balance_wallet_outlined, 'Dompet'),
+    (6, Icons.bar_chart_rounded, 'Analisis'),
     (4, Icons.more_horiz_rounded, 'Lainnya'),
   ];
 
@@ -162,6 +163,11 @@ class _CeriaShell extends StatelessWidget {
           ]),
         ),
       ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Catat',
+        onPressed: onCatat,
+        child: const Icon(Icons.edit_outlined),
+      ),
       bottomNavigationBar: Material(
         color: AppTheme.surface,
         elevation: 8,
@@ -169,24 +175,6 @@ class _CeriaShell extends StatelessWidget {
           top: false,
           child: Row(children: [
             for (final (index, icon, label) in _tabs)
-              if (index < 0)
-                Expanded(
-                  // heightFactor mencegah menu bawah mengisi seluruh layar.
-                  child: Center(
-                    heightFactor: 1,
-                    child: IconButton.filled(
-                      tooltip: 'Catat',
-                      onPressed: onCatat,
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(52, 52),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18)),
-                      ),
-                      icon: const Icon(Icons.add_rounded, size: 30),
-                    ),
-                  ),
-                )
-              else
               Expanded(
                 child: Semantics(
                   selected: selected == index,
@@ -238,48 +226,47 @@ class _CeriaShell extends StatelessWidget {
 }
 
 /// Beranda Ceria: ringkasan bulan ini, anggaran, target, dan catatan terakhir.
-class _CeriaBook extends StatelessWidget {
+class _CeriaBook extends StatefulWidget {
   const _CeriaBook({required this.database, required this.onOpen});
   final AppDatabase database;
   final ValueChanged<int> onOpen;
 
   @override
+  State<_CeriaBook> createState() => _CeriaBookState();
+}
+
+class _CeriaBookState extends State<_CeriaBook> {
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+
+  @override
   Widget build(BuildContext context) {
-    Widget quick(String emoji, String label, VoidCallback onTap) => Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(children: [
-                _EmojiBubble(emoji, size: 36),
-                const SizedBox(height: 4),
-                Text(label, maxLines: 1, style: const TextStyle(fontSize: 12)),
-              ]),
-            ),
-          ),
-        );
+    final database = widget.database;
+    final onOpen = widget.onOpen;
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 96),
       children: [
         _PipoHero(database: database),
         const SizedBox(height: 12),
         for (final child in [
-        _CeriaMonthCard(database: database),
-        _ShortfallCard(database: database),
-        Card(
-          child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(children: [
-            quick('💰', 'Masuk',
-                () => _openCatat(context, database, type: 'income')),
-            quick('💸', 'Keluar', () => _openCatat(context, database)),
-            quick('🔁', 'Transfer',
-                () => _openCatat(context, database, type: 'transfer')),
-            quick('📅', 'Kalender', () => onOpen(3)),
-          ]),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          ActionChip(
+            avatar: const Icon(Icons.list_alt_rounded, size: 18),
+            label: const Text('Detail'),
+            onPressed: () => onOpen(1),
           ),
+          ActionChip(
+            avatar: const Icon(Icons.calendar_month_outlined, size: 18),
+            label: const Text('Kalender'),
+            onPressed: () => onOpen(3),
+          ),
+        ]),
+        _CeriaMonthCard(
+          database: database,
+          month: _month,
+          onShift: (step) => setState(
+              () => _month = DateTime(_month.year, _month.month + step)),
         ),
+        _ShortfallCard(database: database),
         _CategoryChips(database: database),
         _CeriaBudget(database: database),
         _CeriaGoals(database: database),
@@ -296,19 +283,21 @@ class _CeriaBook extends StatelessWidget {
 }
 
 class _CeriaMonthCard extends StatelessWidget {
-  const _CeriaMonthCard({required this.database});
+  const _CeriaMonthCard(
+      {required this.database, required this.month, required this.onShift});
   final AppDatabase database;
+  final DateTime month;
+  final ValueChanged<int> onShift;
 
   @override
   Widget build(BuildContext context) => _ActiveTransactions(
         database: database,
         builder: (context, list) {
-          final now = DateTime.now();
           var income = 0;
           var expense = 0;
           for (final tx in list) {
-            if (tx.occurredAt.year != now.year ||
-                tx.occurredAt.month != now.month) {
+            if (tx.occurredAt.year != month.year ||
+                tx.occurredAt.month != month.month) {
               continue;
             }
             if (tx.type == 'income') income += tx.amount;
@@ -331,10 +320,23 @@ class _CeriaMonthCard extends StatelessWidget {
               );
           return _HomeCard(key: const Key('balance-card'), children: [
             Row(children: [
-              Expanded(
-                child: Text(DateFormat('MMMM yyyy', 'id_ID').format(now),
-                    style: AppTheme.display(15)),
+              IconButton(
+                  tooltip: 'Bulan sebelumnya',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => onShift(-1),
+                  icon: const Icon(Icons.chevron_left_rounded)),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(DateFormat('MMMM yyyy', 'id_ID').format(month),
+                      style: AppTheme.display(15)),
+                ),
               ),
+              IconButton(
+                  tooltip: 'Bulan berikutnya',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => onShift(1),
+                  icon: const Icon(Icons.chevron_right_rounded)),
               if (income > expense)
                 Flexible(
                   child: Text('Rajin menabung',
@@ -346,30 +348,27 @@ class _CeriaMonthCard extends StatelessWidget {
                 ),
             ]),
             const SizedBox(height: 8),
-            Text('Sisa bulan ini',
+            Text('Total saldo',
                 style: TextStyle(fontSize: 12, color: AppTheme.muted)),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                  '${income < expense ? '- ' : ''}${_money((income - expense).abs())}',
-                  style: AppTheme.display(30,
-                      color: income < expense
-                          ? AppTheme.expense
-                          : AppTheme.ink)),
+            StreamBuilder<int>(
+              stream: database.watchTotalBalance(),
+              builder: (context, balance) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(_money(balance.data ?? 0),
+                    style: AppTheme.display(34)),
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(children: [
               total('Masuk bulan ini', income, AppTheme.income),
               const SizedBox(width: 10),
               total('Keluar bulan ini', expense, AppTheme.expense),
             ]),
             const Divider(height: 18),
-            StreamBuilder<int>(
-              stream: database.watchTotalBalance(),
-              builder: (context, balance) =>
-                  _HomeLine('Total saldo', _money(balance.data ?? 0)),
-            ),
+            _HomeLine('Sisa bulan ini',
+                '${income < expense ? '- ' : ''}${_money((income - expense).abs())}',
+                color: income < expense ? AppTheme.expense : null),
             _SafeToSpendLine(database: database),
           ]);
         },
@@ -391,9 +390,13 @@ class _CategoryChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Wrap(spacing: 8, children: [
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(children: [
           for (final (category, label) in _items)
-            ActionChip(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: ActionChip(
               avatar: Icon(_lineIcons[_emojiFor(category)],
                   size: 16, color: Theme.of(context).colorScheme.primary),
               label: Text(label),
@@ -402,8 +405,9 @@ class _CategoryChips extends StatelessWidget {
               shape: const StadiumBorder(),
               onPressed: () =>
                   _openCatat(context, database, category: category),
-            ),
-        ]),
+            )),
+          ]),
+        ),
       );
 }
 
@@ -621,7 +625,7 @@ class _CeriaWallet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
         children: [
           StreamBuilder<int>(
             stream: database.watchTotalBalance(),
@@ -717,84 +721,216 @@ class _CeriaAnalysis extends StatefulWidget {
 
 class _CeriaAnalysisState extends State<_CeriaAnalysis> {
   String _mode = 'expense';
+  String _group = 'category';
+  Map<String, String> _accountNames = {};
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
 
-  Map<String, int> _byCategory(List<FinanceTransaction> list) {
-    if (_mode == 'expense') return expenseByCategory(list, _month);
+  Map<String, int> _byCategory(List<FinanceTransaction> list, DateTime month) {
+    if (_group == 'category' && _mode == 'expense') {
+      return expenseByCategory(list, month);
+    }
+    final type = _mode == 'income' ? 'income' : 'expense';
     final totals = <String, int>{};
     for (final tx in list) {
-      if (tx.type != 'income' ||
-          tx.occurredAt.year != _month.year ||
-          tx.occurredAt.month != _month.month) {
+      if (tx.type != type ||
+          tx.occurredAt.year != month.year ||
+          tx.occurredAt.month != month.month) {
         continue;
       }
-      final name = tx.category ?? 'Tanpa kategori';
+      final name = _group == 'account'
+          ? (_accountNames[tx.accountId] ?? 'Rekening')
+          : (tx.category ?? 'Tanpa kategori');
       totals[name] = (totals[name] ?? 0) + tx.amount;
     }
     return totals;
   }
 
   @override
-  Widget build(BuildContext context) => _ActiveTransactions(
-        database: widget.database,
-        builder: (context, list) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-          children: [
-            Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
-              for (final (mode, label) in const [
-                ('expense', 'Keluar'),
-                ('income', 'Masuk'),
-                ('net', 'Bersih'),
-              ])
-                ChoiceChip(
-                  showCheckmark: false,
-                  label: Text(label),
-                  selected: _mode == mode,
-                  onSelected: (_) => setState(() => _mode = mode),
-                ),
-            ]),
-            const SizedBox(height: 8),
-            if (_mode == 'net') ..._net(list) else ..._breakdown(list),
-          ],
-        ),
+  Widget build(BuildContext context) => StreamBuilder<List<Account>>(
+        stream: widget.database.watchAccounts(),
+        builder: (context, accounts) {
+          _accountNames = {
+            for (final a in accounts.data ?? const <Account>[]) a.id: a.name
+          };
+          return _ActiveTransactions(
+            database: widget.database,
+            builder: (context, list) => ListView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
+              children: [
+                Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                  for (final (mode, label) in const [
+                    ('expense', 'Pengeluaran'),
+                    ('income', 'Penghasilan'),
+                    ('net', 'Bersih'),
+                    ('budget', 'Anggaran'),
+                  ])
+                    ChoiceChip(
+                      showCheckmark: false,
+                      label: Text(label),
+                      selected: _mode == mode,
+                      onSelected: (_) => setState(() => _mode = mode),
+                    ),
+                ]),
+                if (_mode == 'expense' || _mode == 'income')
+                  Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                    for (final (group, label) in const [
+                      ('category', 'Kategori'),
+                      ('account', 'Akun'),
+                    ])
+                      ChoiceChip(
+                        showCheckmark: false,
+                        label: Text(label),
+                        selected: _group == group,
+                        onSelected: (_) => setState(() => _group = group),
+                      ),
+                  ]),
+                const SizedBox(height: 8),
+                if (_mode == 'net')
+                  ..._net(list)
+                else if (_mode == 'budget')
+                  ..._budgets(list)
+                else
+                  ..._breakdown(list),
+              ],
+            ),
+          );
+        },
       );
 
+  Widget _monthBar() {
+    void shift(int step) =>
+        setState(() => _month = DateTime(_month.year, _month.month + step));
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      IconButton(
+          tooltip: 'Bulan sebelumnya',
+          onPressed: () => shift(-1),
+          icon: const Icon(Icons.chevron_left_rounded)),
+      Flexible(
+        child: Text(DateFormat('MMMM yyyy', 'id_ID').format(_month),
+            style: AppTheme.display(16)),
+      ),
+      IconButton(
+          tooltip: 'Bulan berikutnya',
+          onPressed: () => shift(1),
+          icon: const Icon(Icons.chevron_right_rounded)),
+    ]);
+  }
+
+  String _icon(String key) => _group == 'account' ? '🏦' : _emojiFor(key);
+
+  Widget _budgetTile(Budget b, int used) {
+    final over = used > b.monthlyLimit;
+    return ListTile(
+      leading: _EmojiBubble(_emojiFor(b.category)),
+      title: Text(b.category, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        LinearProgressIndicator(
+          value: b.monthlyLimit <= 0
+              ? 0
+              : (used / b.monthlyLimit).clamp(0, 1).toDouble(),
+          minHeight: 6,
+          color: over ? AppTheme.expense : null,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        Text('${_money(used)} dari ${_money(b.monthlyLimit)}',
+            style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+      ]),
+      trailing: Text(
+          over
+              ? 'Lewat ${_money(used - b.monthlyLimit)}'
+              : 'Sisa ${_money(b.monthlyLimit - used)}',
+          style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: over ? AppTheme.expense : null)),
+    );
+  }
+
+  List<Widget> _budgets(List<FinanceTransaction> list) {
+    final spent = expenseByCategory(list, _month);
+    return [
+      _monthBar(),
+      StreamBuilder<List<Budget>>(
+        stream: widget.database.watchBudgetsForMonth(_month),
+        builder: (context, snapshot) {
+          final items = snapshot.data ?? const <Budget>[];
+          if (items.isEmpty) {
+            return const Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                  'Belum ada anggaran bulan ini. Atur lewat Lainnya, Anggaran.',
+                  textAlign: TextAlign.center),
+            );
+          }
+          return Card(
+            child: Column(children: [
+              for (final b in items) _budgetTile(b, spent[b.category] ?? 0),
+            ]),
+          );
+        },
+      ),
+    ];
+  }
+
+  /// Total per kategori bulan sebelumnya. Untuk bulan berjalan hanya sampai
+  /// tanggal yang sama, agar perbandingannya adil.
+  Map<String, int> _previous(List<FinanceTransaction> list) {
+    final now = DateTime.now();
+    final current = _month.year == now.year && _month.month == now.month;
+    final month = DateTime(_month.year, _month.month - 1);
+    return _byCategory(
+        [
+          for (final tx in list)
+            if (!current || tx.occurredAt.day <= now.day) tx,
+        ],
+        month);
+  }
+
+  Widget _change(int now, int before) {
+    final text = changeLabel(now, before);
+    // Naik itu baik untuk pemasukan, kurang baik untuk pengeluaran.
+    final good = _mode == 'income' ? now > before : now < before;
+    return Text(text,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+            fontSize: 11,
+            color: now == before || before == 0
+                ? AppTheme.muted
+                : good
+                    ? AppTheme.income
+                    : AppTheme.expense));
+  }
+
   List<Widget> _breakdown(List<FinanceTransaction> list) {
-    final entries = _byCategory(list).entries.toList()
+    final previous = _previous(list);
+    final before = previous.values.fold<int>(0, (sum, v) => sum + v);
+    final entries = _byCategory(list, _month).entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final total = entries.fold<int>(0, (sum, e) => sum + e.value);
-    void shift(int step) => setState(
-        () => _month = DateTime(_month.year, _month.month + step));
     return [
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        IconButton(
-            tooltip: 'Bulan sebelumnya',
-            onPressed: () => shift(-1),
-            icon: const Icon(Icons.chevron_left_rounded)),
-        Flexible(
-          child: Text(DateFormat('MMMM yyyy', 'id_ID').format(_month),
-              style: AppTheme.display(16)),
-        ),
-        IconButton(
-            tooltip: 'Bulan berikutnya',
-            onPressed: () => shift(1),
-            icon: const Icon(Icons.chevron_right_rounded)),
-      ]),
+      _monthBar(),
       Center(child: _donut(entries, total)),
+      if (total > 0) _change(total, before),
       const SizedBox(height: 12),
       if (entries.isNotEmpty)
         Card(
           child: Column(children: [
             for (var i = 0; i < entries.length; i++)
               ListTile(
-                leading: _EmojiBubble(_emojiFor(entries[i].key)),
+                leading: _EmojiBubble(_icon(entries[i].key)),
                 title: Text(entries[i].key,
                     maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: LinearProgressIndicator(
-                  value: entries[i].value / total,
-                  minHeight: 6,
-                  color: _ceriaChartColors[i % _ceriaChartColors.length],
-                  borderRadius: BorderRadius.circular(6),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LinearProgressIndicator(
+                      value: entries[i].value / total,
+                      minHeight: 6,
+                      color: _ceriaChartColors[i % _ceriaChartColors.length],
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    _change(entries[i].value, previous[entries[i].key] ?? 0),
+                  ],
                 ),
                 trailing: Text(_money(entries[i].value),
                     style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -819,7 +955,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
         bubbles.add(Positioned(
           left: box / 2 + distance * math.cos(mid) - bubble / 2,
           top: box / 2 + distance * math.sin(mid) - bubble / 2,
-          child: _EmojiBubble(_emojiFor(e.key), size: bubble),
+          child: _EmojiBubble(_icon(e.key), size: bubble),
         ));
       }
       start += sweep;
@@ -994,7 +1130,7 @@ class _CeriaTiles extends StatelessWidget {
       ('🏷️', 'Kategori',
           () => _push(context, _CategoriesPage(database: database))),
       ('📅', 'Kalender', () => onOpen(3)),
-      ('📊', 'Laporan', () => _openReports(context, database)),
+      ('📊', 'PDF/Excel', () => _openReports(context, database)),
       ('🔍', 'Cari', () => onOpen(1)),
       ('🔮', 'Prediksi',
           () => _push(context, _AnalysisPage(database: database))),

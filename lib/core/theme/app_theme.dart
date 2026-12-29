@@ -11,7 +11,11 @@ abstract final class AppTheme {
       isDark ? const Color(0xFFB9AAB2) : const Color(0xFF66708A);
   static Color get line =>
       isDark ? const Color(0x29FFFFFF) : const Color(0x1F14213D);
-  static Color get surface => isDark ? const Color(0xFF2A1F27) : Colors.white;
+  static Color get surface => isDark
+      ? (seed == accent
+          ? const Color(0xFF2A1F27)
+          : Color.lerp(const Color(0xFF1E1E1E), seed, 0.14)!)
+      : Colors.white;
 
   static const amber = Color(0xFFD97706);
   static const blue = Color(0xFF1455C0);
@@ -22,8 +26,15 @@ abstract final class AppTheme {
 
   /// Warna bawaan dan latar halaman tema Pipo.
   static const accent = Color(0xFFC2406F);
-  static Color get background =>
-      isDark ? const Color(0xFF191217) : const Color(0xFFFDEEF4);
+  /// Latar mengikuti warna tema; warna bawaan tetap merah muda pastel.
+  static Color get background {
+    if (seed == accent) {
+      return isDark ? const Color(0xFF191217) : const Color(0xFFFDEEF4);
+    }
+    return isDark
+        ? Color.lerp(const Color(0xFF121212), seed, 0.1)!
+        : Color.lerp(Colors.white, seed, 0.09)!;
+  }
 
   /// Latar kepala halaman; teksnya putih di kedua mode.
   static Color get header =>
@@ -49,6 +60,9 @@ abstract final class AppTheme {
         ('Ungu', Color(0xFF5B3A8C)),
         ('Hijau tosca', Color(0xFF0F766E)),
         ('Tembaga', Color(0xFF9A4F24)),
+        ('Biru langit', Color(0xFF2F7FD1)),
+        ('Hijau daun', Color(0xFF2E8B57)),
+        ('Oranye', Color(0xFFD9742B)),
       ];
 
   /// Warna tema yang sedang dipakai.
@@ -58,6 +72,7 @@ abstract final class AppTheme {
   static ThemeData dark(Color seed) => _build(seed, true);
 
   static ThemeData _build(Color seed, bool dark) {
+    AppTheme.seed = seed;
     final brightness = dark ? Brightness.dark : Brightness.light;
     final previous = isDark;
     isDark = dark;
