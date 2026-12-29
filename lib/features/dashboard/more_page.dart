@@ -70,7 +70,7 @@ class _MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
     children: [
       _CeriaTiles(database: database, onOpen: onOpen),
     ],
