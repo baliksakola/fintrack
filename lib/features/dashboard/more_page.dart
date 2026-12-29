@@ -73,7 +73,19 @@ class _MorePage extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
       _CeriaTiles(database: database, onOpen: onOpen),
-      const SizedBox(height: 8),
+    ],
+  );
+}
+
+/// Keamanan, pengingat, tampilan, dan data dikumpulkan di satu halaman.
+class _SettingsPage extends StatelessWidget {
+  const _SettingsPage({required this.database});
+  final AppDatabase database;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+    children: [
       Text('Keamanan', style: Theme.of(context).textTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w700,
       )),

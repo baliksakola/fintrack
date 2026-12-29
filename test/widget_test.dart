@@ -383,6 +383,14 @@ void main() {
       if (tab == 'Dompet') {
         expect(find.text('Perkembangan saldo'), findsOneWidget);
       }
+      if (tab == 'Lainnya') {
+        await tester.tap(find.text('Pengaturan'));
+        await settle();
+        expect(find.text('Keamanan'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'Pengaturan');
+        await tester.pageBack();
+        await settle();
+      }
       if (tab == 'Laporan') {
         await tester.tap(find.text('Bersih'));
         await settle();

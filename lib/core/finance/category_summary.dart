@@ -38,3 +38,11 @@ List<String> rankByUsage(List<String> categories, Map<String, int> counts) {
 /// Masa pasang aplikasi iPhone yang dipasang dengan Apple ID gratis: 7 hari.
 int sideloadDaysLeft(DateTime installedAt, DateTime now) =>
     7 - now.difference(installedAt).inDays;
+
+/// Perubahan dibanding bulan lalu, misalnya "Naik 20% dari bulan lalu".
+String changeLabel(int now, int before) {
+  if (before <= 0) return 'Belum ada di bulan lalu';
+  final percent = ((now - before).abs() * 100 / before).round();
+  if (percent == 0) return 'Sama seperti bulan lalu';
+  return '${now > before ? 'Naik' : 'Turun'} $percent% dari bulan lalu';
+}
