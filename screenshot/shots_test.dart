@@ -21,8 +21,13 @@ Future<void> _font(String family, List<String> paths) async {
 }
 
 void main() {
-  for (final dark in [false, true]) {
-    testWidgets('screenshot ${dark ? 'gelap' : 'terang'}', (tester) async {
+  for (final (dark, seed, tag) in [
+    (false, const Color(0xFFC2406F), 'terang'),
+    (true, const Color(0xFFC2406F), 'gelap'),
+    (false, const Color(0xFF2F7FD1), 'biru'),
+    (true, const Color(0xFF2E8B57), 'hijau-gelap'),
+  ]) {
+    testWidgets('screenshot $tag', (tester) async {
       await initializeDateFormatting('id_ID');
       await tester.runAsync(() async {
         await _font('PlusJakartaSans', [
@@ -41,6 +46,7 @@ void main() {
       tester.view.devicePixelRatio = 2;
       debugDisableShadows = false;
       AppTheme.isDark = dark;
+      AppTheme.seed = seed;
 
       // Data contoh, bukan data pengguna.
       final db = AppDatabase(NativeDatabase.memory());
@@ -71,8 +77,8 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: dark
-              ? AppTheme.dark(AppTheme.accent)
-              : AppTheme.light(AppTheme.accent),
+              ? AppTheme.dark(seed)
+              : AppTheme.light(seed),
           home: const DashboardScreen(),
         ),
       ));
@@ -88,7 +94,7 @@ void main() {
       Future<void> shot(String name) async {
         await settle();
         await expectLater(find.byType(MaterialApp),
-            matchesGoldenFile('out/${dark ? 'gelap' : 'terang'}-$name.png'));
+            matchesGoldenFile('out/$tag-$name.png'));
       }
 
       await shot('1-sarang');
@@ -116,6 +122,7 @@ void main() {
       await db.closeDatabase();
       debugDisableShadows = true;
       AppTheme.isDark = false;
+      AppTheme.seed = AppTheme.accent;
     });
   }
 }
