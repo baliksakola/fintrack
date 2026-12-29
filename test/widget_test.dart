@@ -382,7 +382,10 @@ void main() {
       expect(tester.takeException(), isNull, reason: tab);
       if (tab == 'Dompet') {
         expect(find.text('Perkembangan saldo'), findsOneWidget);
-        await tester.tap(find.widgetWithText(ListTile, 'Dompet saku'));
+        final tile = find.widgetWithText(ListTile, 'Dompet saku');
+        await tester.ensureVisible(tile);
+        await settle();
+        await tester.tap(tile);
         await settle();
         expect(find.text('Detail akun'), findsOneWidget);
         expect(find.text('Jajan'), findsOneWidget);
