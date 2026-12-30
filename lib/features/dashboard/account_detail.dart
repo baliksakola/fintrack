@@ -78,7 +78,104 @@ class _FadeIn extends StatelessWidget {
       );
 }
 
-/// Detail satu rekening: ringkasan bulan, analisis saldo, dan mutasi.
+/// Periode yang dipilih pengguna: satu bulan, atau rentang tanggal.
+typedef _Period = ({String label, DateTimeRange? range, DateTime? month});
+
+DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Dialog loncat ke bulan dan tahun tertentu.
+Future<DateTime?> _pickMonth(BuildContext context, DateTime current) {
+  var year = current.year;
+  return showDialog<DateTime>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Row(children: [
+          IconButton(
+              tooltip: 'Tahun sebelumnya',
+              onPressed: () => setState(() => year--),
+              icon: const Icon(Icons.chevron_left_rounded)),
+          Expanded(
+              child: Text('$year',
+                  textAlign: TextAlign.center, style: AppTheme.display(18))),
+          IconButton(
+              tooltip: 'Tahun berikutnya',
+              onPressed: () => setState(() => year++),
+              icon: const Icon(Icons.chevron_right_rounded)),
+        ]),
+        content: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (var m = 1; m <= 12; m++)
+            ChoiceChip(
+              showCheckmark: false,
+              label: Text(DateFormat('MMM', 'id_ID').format(DateTime(year, m))),
+              selected: current.year == year && current.month == m,
+              onSelected: (_) =>
+                  Navigator.pop(dialogContext, DateTime(year, m)),
+            ),
+        ]),
+      ),
+    ),
+  );
+}
+
+/// Pilihan periode cepat: hari ini, minggu ini, 30 hari, bulan, rentang.
+Future<_Period?> _pickPeriod(BuildContext context, DateTime month) async {
+  final now = _dateOnly(DateTime.now());
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final (key, label, icon) in const [
+          ('today', 'Hari ini', Icons.today_outlined),
+          ('week', 'Minggu ini', Icons.view_week_outlined),
+          ('30', '30 hari terakhir', Icons.date_range_outlined),
+          ('month', 'Pilih bulan', Icons.calendar_view_month_outlined),
+          ('range', 'Rentang tanggal', Icons.edit_calendar_outlined),
+        ])
+          ListTile(
+            leading: Icon(icon),
+            title: Text(label),
+            onTap: () => Navigator.pop(sheetContext, key),
+          ),
+      ]),
+    ),
+  );
+  if (choice == null || !context.mounted) return null;
+  switch (choice) {
+    case 'today':
+      return (label: 'Hari ini', range: DateTimeRange(start: now, end: now), month: null);
+    case 'week':
+      final start = now.subtract(Duration(days: now.weekday - 1));
+      return (label: 'Minggu ini', range: DateTimeRange(start: start, end: now), month: null);
+    case '30':
+      return (
+        label: '30 hari terakhir',
+        range: DateTimeRange(start: now.subtract(const Duration(days: 29)), end: now),
+        month: null
+      );
+    case 'month':
+      final picked = await _pickMonth(context, month);
+      if (picked == null) return null;
+      return (label: DateFormat('MM/yyyy').format(picked), range: null, month: picked);
+    default:
+      final range = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(2015),
+        lastDate: DateTime(now.year + 1, 12, 31),
+        initialDateRange: DateTimeRange(start: DateTime(month.year, month.month), end: now),
+      );
+      if (range == null) return null;
+      final f = DateFormat('d/M');
+      return (
+        label: '${f.format(range.start)} - ${f.format(range.end)}',
+        range: DateTimeRange(start: _dateOnly(range.start), end: _dateOnly(range.end)),
+        month: null
+      );
+  }
+}
+
+/// Detail satu rekening: ringkasan periode, analisis saldo, dan mutasi.
 class _AccountDetailPage extends StatefulWidget {
   const _AccountDetailPage({required this.database, required this.account});
   final AppDatabase database;
@@ -90,14 +187,36 @@ class _AccountDetailPage extends StatefulWidget {
 
 class _AccountDetailPageState extends State<_AccountDetailPage> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTimeRange? _range;
+  String? _rangeLabel;
   bool _analysis = false;
   bool _trend = false;
-  final _collapsed = <int>{};
+  bool _searching = false;
+  String _query = '';
+  final _collapsed = <DateTime>{};
 
   void _shift(int step) => setState(() {
-        _month = DateTime(_month.year, _month.month + step);
+        final base = _range?.start ?? _month;
+        _month = DateTime(base.year, base.month + step);
+        _range = null;
         _collapsed.clear();
       });
+
+  Future<void> _choosePeriod() async {
+    final p = await _pickPeriod(context, _month);
+    if (p == null) return;
+    setState(() {
+      _collapsed.clear();
+      if (p.month != null) {
+        _month = p.month!;
+        _range = null;
+        _rangeLabel = null;
+      } else {
+        _range = p.range;
+        _rangeLabel = p.label;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +230,14 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
         title: const Text('Detail akun'),
         centerTitle: true,
         actions: [
+          IconButton(
+              tooltip: 'Cari transaksi',
+              icon: Icon(_searching ? Icons.search_off_rounded : Icons.search_rounded),
+              onPressed: () => setState(() {
+                    _searching = !_searching;
+                    _query = '';
+                    if (_searching) _analysis = false;
+                  })),
           IconButton(
               tooltip: 'Edit rekening',
               icon: const Icon(Icons.edit_outlined),
@@ -149,13 +276,16 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
     final moves = withRunningBalance<FinanceTransaction>(balance, [
       for (final (tx, delta) in ledger) (tx.occurredAt, delta, tx),
     ]);
-    final inMonth = [
+    final start = _range?.start ?? DateTime(_month.year, _month.month);
+    final end = _range?.end ?? DateTime(_month.year, _month.month + 1, 0);
+    final endExclusive = DateTime(end.year, end.month, end.day + 1);
+    final inPeriod = [
       for (final m in moves)
-        if (m.at.year == _month.year && m.at.month == _month.month) m
+        if (!m.at.isBefore(start) && m.at.isBefore(endExclusive)) m
     ];
     var income = 0;
     var expense = 0;
-    for (final m in inMonth) {
+    for (final m in inPeriod) {
       if (m.delta >= 0) {
         income += m.delta;
       } else {
@@ -163,13 +293,21 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
       }
     }
     final total = income + expense;
-    final byDay = <int, List<AccountMove<FinanceTransaction>>>{};
-    for (final m in inMonth) {
-      byDay.putIfAbsent(m.at.day, () => []).add(m);
+    final q = _query.trim().toLowerCase();
+    final shown = [
+      for (final m in inPeriod)
+        if (q.isEmpty ||
+            m.tx.title.toLowerCase().contains(q) ||
+            (m.tx.category ?? '').toLowerCase().contains(q))
+          m
+    ];
+    final byDay = <DateTime, List<AccountMove<FinanceTransaction>>>{};
+    for (final m in shown) {
+      byDay.putIfAbsent(_dateOnly(m.at), () => []).add(m);
     }
     final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
-    final daily = dailyBalances(
-        balance, [for (final m in moves) (m.at, m.delta)], _month);
+    final daily = dailyBalancesBetween(
+        balance, [for (final m in moves) (m.at, m.delta)], start, end);
     final primary = Theme.of(context).colorScheme.primary;
 
     Widget pill(String label, int value, Color color) => Padding(
@@ -243,10 +381,26 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
                   onPressed: () => _shift(-1),
                   icon: const Icon(Icons.chevron_left_rounded)),
               Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(DateFormat('MM/yyyy').format(_month),
-                      style: AppTheme.display(16)),
+                child: InkWell(
+                  key: const Key('pilih-periode'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: _choosePeriod,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                              _rangeLabel != null && _range != null
+                                  ? _rangeLabel!
+                                  : DateFormat('MM/yyyy').format(_month),
+                              style: AppTheme.display(16)),
+                        ),
+                      ),
+                      Icon(Icons.arrow_drop_down_rounded, color: primary),
+                    ]),
+                  ),
                 ),
               ),
               IconButton(
@@ -289,14 +443,18 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
             color: primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(24)),
         child: Row(children: [
-          segment('Analisis', _analysis, () => setState(() => _analysis = true)),
+          segment('Analisis', _analysis, () => setState(() {
+                _analysis = true;
+                _searching = false;
+                _query = '';
+              })),
           segment('Detail', !_analysis, () => setState(() => _analysis = false)),
         ]),
       ),
     );
 
     return _MonthSwipe(
-      month: _month,
+      month: _range?.start ?? _month,
       onShift: _shift,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
@@ -304,13 +462,23 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
           _FadeIn(child: header),
           const SizedBox(height: 14),
           toggle,
+          if (_searching) ...[
+            const SizedBox(height: 12),
+            TextField(
+              autofocus: true,
+              decoration: const InputDecoration(
+                  hintText: 'Cari nama atau kategori',
+                  prefixIcon: Icon(Icons.search_rounded)),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ],
           const SizedBox(height: 14),
           AnimatedSize(
             duration: const Duration(milliseconds: 260),
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: _analysis
-                ? _analysisView(context, daily, byDay, days)
+                ? _analysisView(context, daily, start, byDay, days)
                 : _detailView(context, byDay, days),
           ),
         ],
@@ -319,25 +487,27 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
   }
 
   Widget _detailView(BuildContext context,
-      Map<int, List<AccountMove<FinanceTransaction>>> byDay, List<int> days) {
+      Map<DateTime, List<AccountMove<FinanceTransaction>>> byDay,
+      List<DateTime> days) {
     if (days.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(28),
-        child: Text('Belum ada transaksi di bulan ini.',
+        child: Text(
+            _query.isEmpty
+                ? 'Belum ada transaksi di periode ini.'
+                : 'Tidak ada transaksi yang cocok.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppTheme.muted)),
       );
     }
     return Column(children: [
-      for (final day in days)
-        _dayCard(context, day, byDay[day]!),
+      for (final day in days) _dayCard(context, day, byDay[day]!),
     ]);
   }
 
-  Widget _dayCard(BuildContext context, int day,
+  Widget _dayCard(BuildContext context, DateTime date,
       List<AccountMove<FinanceTransaction>> items) {
-    final date = DateTime(_month.year, _month.month, day);
-    final open = !_collapsed.contains(day);
+    final open = !_collapsed.contains(date);
     var masuk = 0;
     var keluar = 0;
     for (final m in items) {
@@ -348,12 +518,12 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
       }
     }
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         InkWell(
           onTap: () => setState(
-              () => open ? _collapsed.add(day) : _collapsed.remove(day)),
+              () => open ? _collapsed.add(date) : _collapsed.remove(date)),
           child: Container(
             color: AppTheme.background,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -438,21 +608,28 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
     );
   }
 
-  Widget _analysisView(BuildContext context, List<int> daily,
-      Map<int, List<AccountMove<FinanceTransaction>>> byDay, List<int> days) {
+  Widget _analysisView(
+      BuildContext context,
+      List<int> daily,
+      DateTime start,
+      Map<DateTime, List<AccountMove<FinanceTransaction>>> byDay,
+      List<DateTime> days) {
     final primary = Theme.of(context).colorScheme.primary;
-    final last = daily.length;
-    final masuk = List<int>.filled(last, 0);
-    final keluar = List<int>.filled(last, 0);
+    final count = daily.length;
+    final masuk = List<int>.filled(count, 0);
+    final keluar = List<int>.filled(count, 0);
     for (final e in byDay.entries) {
+      final i = e.key.difference(start).inDays;
+      if (i < 0 || i >= count) continue;
       for (final m in e.value) {
         if (m.delta >= 0) {
-          masuk[e.key - 1] += m.delta;
+          masuk[i] += m.delta;
         } else {
-          keluar[e.key - 1] += -m.delta;
+          keluar[i] += -m.delta;
         }
       }
     }
+    final short = DateFormat('d/M');
     Widget choice(String label, bool selected, VoidCallback onTap) =>
         GestureDetector(
           onTap: onTap,
@@ -468,7 +645,15 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
                     color: selected ? primary : AppTheme.muted)),
           ),
         );
-    final month = _month.month;
+    DateTime at(int i) => DateTime(start.year, start.month, start.day + i);
+    final ticks = {
+      0,
+      (count - 1) ~/ 4,
+      (count - 1) ~/ 2,
+      (count - 1) * 3 ~/ 4,
+      count - 1,
+    }.toList()
+      ..sort();
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -483,7 +668,7 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
             height: 150,
             width: double.infinity,
             child: TweenAnimationBuilder<double>(
-              key: ValueKey('$_trend-$_month'),
+              key: ValueKey('$_trend-$start-$count'),
               tween: Tween(begin: 0, end: 1),
               duration: const Duration(milliseconds: 500),
               curve: Curves.easeOutCubic,
@@ -500,8 +685,8 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
           ),
           const SizedBox(height: 4),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            for (final d in [1, 8, 15, 22, last])
-              Text('$d/$month',
+            for (final i in ticks)
+              Text(short.format(at(i)),
                   style: TextStyle(fontSize: 10, color: AppTheme.muted)),
           ]),
           const Divider(height: 24),
@@ -527,26 +712,26 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Center(
-                  child: Text('Belum ada transaksi di bulan ini.',
+                  child: Text('Belum ada transaksi di periode ini.',
                       style: TextStyle(color: AppTheme.muted))),
             ),
           for (final day in days) ...[
             const Divider(height: 14),
             Row(children: [
-              Expanded(flex: 2, child: Text('$day/$month')),
+              Expanded(flex: 2, child: Text(short.format(day))),
               Expanded(
                 flex: 4,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (keluar[day - 1] > 0)
+                  if (keluar[day.difference(start).inDays] > 0)
                     FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(_money(keluar[day - 1]),
+                        child: Text(_money(keluar[day.difference(start).inDays]),
                             style: TextStyle(
                                 fontSize: 13, color: AppTheme.expense))),
-                  if (masuk[day - 1] > 0)
+                  if (masuk[day.difference(start).inDays] > 0)
                     FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(_money(masuk[day - 1]),
+                        child: Text(_money(masuk[day.difference(start).inDays]),
                             style: TextStyle(
                                 fontSize: 13, color: AppTheme.income))),
                 ]),
@@ -556,7 +741,7 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
-                  child: Text(_money(daily[day - 1]),
+                  child: Text(_money(daily[day.difference(start).inDays]),
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
               ),

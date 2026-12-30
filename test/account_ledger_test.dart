@@ -24,4 +24,13 @@ void main() {
     expect(b[2], 700);
     expect(b[30], 700);
   });
+
+  test('saldo harian untuk rentang lintas bulan', () {
+    final b = dailyBalancesBetween(
+        500,
+        [(DateTime(2026, 12, 31, 8), -100)],
+        DateTime(2026, 12, 30),
+        DateTime(2027, 1, 2));
+    expect(b, [600, 500, 500, 500]);
+  });
 }

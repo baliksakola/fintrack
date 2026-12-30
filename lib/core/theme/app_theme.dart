@@ -8,7 +8,7 @@ abstract final class AppTheme {
   static Color get ink =>
       isDark ? const Color(0xFFF4ECF0) : const Color(0xFF14213D);
   static Color get muted =>
-      isDark ? const Color(0xFFB9AAB2) : const Color(0xFF66708A);
+      isDark ? const Color(0xFFB9AAB2) : const Color(0xFF5A6480);
   static Color get line =>
       isDark ? const Color(0x29FFFFFF) : const Color(0x1F14213D);
   static Color get surface => isDark
@@ -37,15 +37,23 @@ abstract final class AppTheme {
   }
 
   /// Latar kepala halaman; teksnya putih di kedua mode.
-  static Color get header =>
-      isDark ? Color.lerp(seed, Colors.black, 0.35)! : seed;
-  static const radius = 22.0;
+  static Color get header {
+    if (isDark) return Color.lerp(seed, Colors.black, 0.35)!;
+    // Sedikit lebih kalem dari warna tema agar tidak terlalu mencolok.
+    final hsl = HSLColor.fromColor(seed);
+    return hsl
+        .withSaturation((hsl.saturation * 0.82).clamp(0.0, 1.0))
+        .withLightness((hsl.lightness * 0.93).clamp(0.0, 1.0))
+        .toColor();
+  }
+  static const radius = 20.0;
 
   /// Huruf tebal untuk judul dan nominal besar.
   static TextStyle display(double size, {Color? color}) => TextStyle(
       fontSize: size,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       color: color ?? ink,
+      fontFeatures: const [FontFeature.tabularFigures()],
       height: 1.2);
 
   /// Latar sorotan (kartu penting). Teksnya putih.
@@ -116,12 +124,14 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
-        elevation: 1,
-        shadowColor: ink.withValues(alpha: 0.35),
+        elevation: 0,
         color: surface,
         surfaceTintColor: Colors.transparent,
-        margin: const EdgeInsets.only(bottom: 10),
-        shape: rounded(radius),
+        margin: const EdgeInsets.only(bottom: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: BorderSide(color: line),
+        ),
       ),
       dialogTheme: DialogThemeData(
         elevation: 0,

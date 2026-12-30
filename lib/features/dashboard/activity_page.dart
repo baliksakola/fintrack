@@ -201,7 +201,7 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
             ? (dark ? const Color(0xFF6FD3A5) : AppTheme.income)
             : (dark ? const Color(0xFFFF9DA2) : AppTheme.expense);
     final time = DateFormat('HH:mm', 'id_ID').format(tx.occurredAt);
-    return ListTile(
+    final tile = ListTile(
       onTap: () => _showActions(tx),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
       leading: _EmojiBubble(transfer ? '🔁' : _emojiFor(tx.category), size: 36),
@@ -218,6 +218,63 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
         style: AppTheme.display(14, color: color),
       ),
     );
+    return Dismissible(
+      key: ValueKey('tx-${tx.id}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: AppTheme.expense,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+      ),
+      confirmDismiss: (_) async {
+        await _swipeDelete(tx);
+        return false;
+      },
+      child: tile,
+    );
+  }
+
+  /// Geser untuk hapus; pemasukan dan pengeluaran biasa bisa diurungkan.
+  Future<void> _swipeDelete(FinanceTransaction tx) async {
+    final db = widget.database;
+    final messenger = ScaffoldMessenger.of(context);
+    if (tx.type == 'transfer' || await db.isPayment(tx.id)) {
+      if (mounted) _confirmDeleteTransaction(context, db, tx);
+      return;
+    }
+    try {
+      await db.deleteTransaction(tx.id);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text('"${tx.title}" dihapus'),
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: 'Urungkan',
+          onPressed: () async {
+            if (tx.type == 'income') {
+              await db.addIncome(
+                  accountId: tx.accountId,
+                  amount: tx.amount,
+                  title: tx.title,
+                  category: tx.category,
+                  date: tx.occurredAt);
+            } else {
+              await db.addExpense(
+                  accountId: tx.accountId,
+                  amount: tx.amount,
+                  title: tx.title,
+                  category: tx.category,
+                  date: tx.occurredAt);
+            }
+          },
+        ),
+      ));
   }
 
   // Kamera/galeri mengunci aplikasi, jadi penyimpanan foto tidak boleh
@@ -405,29 +462,34 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _summaryCard(items),
-                for (final day in dates) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-                    child: Row(children: [
-                      Expanded(
-                        child: Text(
-                          day == today
-                              ? 'Hari ini'
-                              : day == yesterday
-                                  ? 'Kemarin'
-                                  : DateFormat('EEEE, dd MMM yyyy', 'id_ID')
-                                      .format(day),
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
+                for (final day in dates)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      Container(
+                        width: double.infinity,
+                        color: AppTheme.background,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        child: Row(children: [
+                          Expanded(
+                            child: Text(
+                              day == today
+                                  ? 'Hari ini'
+                                  : day == yesterday
+                                      ? 'Kemarin'
+                                      : DateFormat('EEEE, dd MMM yyyy', 'id_ID')
+                                          .format(day),
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                          ),
+                          _dayTotal(days[day]!),
+                        ]),
                       ),
-                      _dayTotal(days[day]!),
+                      for (final tx in days[day]!) _transactionRow(tx),
                     ]),
                   ),
-                  for (final tx in days[day]!)
-                    Card(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        child: _transactionRow(tx)),
-                ],
               ],
             );
           },
