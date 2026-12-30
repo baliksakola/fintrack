@@ -191,17 +191,14 @@ class _PipoHero extends StatelessWidget {
         final (message, worried) = _pipoMood(income, expense);
         final header = AppTheme.header;
         return Container(
-          padding: const EdgeInsets.fromLTRB(12, 0, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [header, Color.lerp(header, Colors.white, 0.2)!]),
+            color: header,
             borderRadius:
-                const BorderRadius.vertical(bottom: Radius.circular(32)),
+                const BorderRadius.vertical(bottom: Radius.circular(24)),
           ),
           child: Row(children: [
-            _Pipo(size: 116, worried: worried),
+            _Pipo(size: 72, worried: worried),
             const SizedBox(width: 8),
             Expanded(child: _PipoSays(message)),
           ]),
