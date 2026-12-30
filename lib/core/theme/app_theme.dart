@@ -1,3 +1,4 @@
+import 'dart:ui' show FontFeature;
 import 'package:material_ui/material_ui.dart';
 
 /// Tema FinTrack: merah muda pastel bersama Pipo, si sugar glider.
@@ -44,8 +45,9 @@ abstract final class AppTheme {
   /// Huruf tebal untuk judul dan nominal besar.
   static TextStyle display(double size, {Color? color}) => TextStyle(
       fontSize: size,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       color: color ?? ink,
+      fontFeatures: const [FontFeature.tabularFigures()],
       height: 1.2);
 
   /// Latar sorotan (kartu penting). Teksnya putih.
@@ -116,12 +118,14 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
-        elevation: 1,
-        shadowColor: ink.withValues(alpha: 0.35),
+        elevation: 0,
         color: surface,
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: 12),
-        shape: rounded(radius),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: BorderSide(color: line),
+        ),
       ),
       dialogTheme: DialogThemeData(
         elevation: 0,
