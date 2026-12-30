@@ -160,8 +160,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       selected: _selectedIndex,
       onSelect: _go,
       onCatat: () => _openCatat(context, db),
+      onTitleTap: _selectedIndex == 0 || _selectedIndex == 5 || _selectedIndex == 6
+          ? AppPreferences.toggleHideBalance
+          : null,
       actions: [
-        if (_selectedIndex == 0) hide,
+        if (_selectedIndex == 0 || _selectedIndex == 6) hide,
         if (_selectedIndex == 4)
           _HeaderActionButton(
               color: Colors.white,

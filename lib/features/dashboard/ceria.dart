@@ -101,12 +101,14 @@ class _CeriaShell extends StatelessWidget {
     required this.onCatat,
     required this.actions,
     required this.child,
+    this.onTitleTap,
   });
   final String title;
   final String greeting;
   final int selected;
   final ValueChanged<int> onSelect;
   final VoidCallback onCatat;
+  final VoidCallback? onTitleTap;
   final List<Widget> actions;
   final Widget child;
 
@@ -138,11 +140,14 @@ class _CeriaShell extends StatelessWidget {
                         Text(greeting,
                             style: const TextStyle(
                                 fontSize: 12, color: Colors.white)),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(title,
-                            maxLines: 1,
-                            style: AppTheme.display(21, color: Colors.white)),
+                      GestureDetector(
+                        onTap: onTitleTap,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(title,
+                              maxLines: 1,
+                              style: AppTheme.display(21, color: Colors.white)),
+                        ),
                       ),
                     ],
                   ),
@@ -568,6 +573,54 @@ class _CeriaRecent extends StatelessWidget {
   final AppDatabase database;
   final ValueChanged<int> onOpen;
 
+  /// Baris terbaru, dikelompokkan per hari dengan judul hari.
+  List<Widget> _recentRows(
+      BuildContext context, List<FinanceTransaction> items) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final out = <Widget>[];
+    DateTime? last;
+    for (final tx in items) {
+      final day = DateTime(
+          tx.occurredAt.year, tx.occurredAt.month, tx.occurredAt.day);
+      if (day != last) {
+        last = day;
+        out.add(Container(
+          width: double.infinity,
+          color: AppTheme.background,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Text(
+              day == today
+                  ? 'Hari ini'
+                  : day == DateTime(now.year, now.month, now.day - 1)
+                      ? 'Kemarin'
+                      : DateFormat('EEE, d MMM', 'id_ID').format(day),
+              style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+        ));
+      }
+      out.add(ListTile(
+        leading: _EmojiBubble(
+            tx.type == 'transfer' ? '🔁' : _emojiFor(tx.category)),
+        title: Text(tx.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: tx.category == null || tx.category!.isEmpty
+            ? null
+            : Text(tx.category!),
+        trailing: Text(
+          '${tx.type == 'income' ? '+' : tx.type == 'expense' ? '-' : ''}${_money(tx.amount)}',
+          style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: tx.type == 'income'
+                  ? AppTheme.income
+                  : tx.type == 'expense'
+                      ? AppTheme.expense
+                      : AppTheme.muted),
+        ),
+        onTap: () => onOpen(1),
+      ));
+    }
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) => _ActiveTransactions(
         database: database,
@@ -575,6 +628,7 @@ class _CeriaRecent extends StatelessWidget {
           final recent = [...list]
             ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
           return Card(
+            clipBehavior: Clip.antiAlias,
             child: Column(children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 6, 0),
@@ -594,26 +648,7 @@ class _CeriaRecent extends StatelessWidget {
                   action: 'Catat sekarang',
                   onAction: () => _openCatat(context, database),
                 ),
-              for (final tx in recent.take(6))
-                ListTile(
-                  leading: _EmojiBubble(
-                      tx.type == 'transfer' ? '🔁' : _emojiFor(tx.category)),
-                  title: Text(tx.title,
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(
-                      DateFormat('d MMM', 'id_ID').format(tx.occurredAt)),
-                  trailing: Text(
-                    '${tx.type == 'income' ? '+' : tx.type == 'expense' ? '-' : ''}${_money(tx.amount)}',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: tx.type == 'income'
-                            ? AppTheme.income
-                            : tx.type == 'expense'
-                                ? AppTheme.expense
-                                : AppTheme.muted),
-                  ),
-                  onTap: () => onOpen(1),
-                ),
+              ..._recentRows(context, recent.take(8).toList()),
             ]),
           );
         },
@@ -744,17 +779,25 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
   String _group = 'category';
   Map<String, String> _accountNames = {};
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTimeRange? _range;
+  String _rangeLabel = '';
 
-  Map<String, int> _byCategory(List<FinanceTransaction> list, DateTime month) {
-    if (_group == 'category' && _mode == 'expense') {
+  Map<String, int> _byCategory(List<FinanceTransaction> list, DateTime month,
+      {bool custom = true}) {
+    final range = custom ? _range : null;
+    if (range == null && _group == 'category' && _mode == 'expense') {
       return expenseByCategory(list, month);
     }
     final type = _mode == 'income' ? 'income' : 'expense';
     final totals = <String, int>{};
     for (final tx in list) {
-      if (tx.type != type ||
-          tx.occurredAt.year != month.year ||
-          tx.occurredAt.month != month.month) {
+      final inside = range == null
+          ? tx.occurredAt.year == month.year &&
+              tx.occurredAt.month == month.month
+          : !tx.occurredAt.isBefore(range.start) &&
+              tx.occurredAt.isBefore(DateTime(
+                  range.end.year, range.end.month, range.end.day + 1));
+      if (tx.type != type || !inside) {
         continue;
       }
       final name = _group == 'account'
@@ -821,10 +864,37 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
         },
       );
 
-  void _shift(int step) =>
-      setState(() => _month = DateTime(_month.year, _month.month + step));
+  void _shift(int step) => setState(() {
+        final base = _range?.start ?? _month;
+        _month = DateTime(base.year, base.month + step);
+        _range = null;
+      });
 
-  Widget _monthBar() {
+  Future<void> _choosePeriod() async {
+    final p = await _pickPeriod(context, _month);
+    if (p == null) return;
+    setState(() {
+      if (p.month != null) {
+        _month = p.month!;
+        _range = null;
+      } else {
+        _range = p.range;
+        _rangeLabel = p.label;
+      }
+    });
+  }
+
+  Future<void> _chooseMonth() async {
+    final picked = await _pickMonth(context, _month);
+    if (picked != null) {
+      setState(() {
+        _month = picked;
+        _range = null;
+      });
+    }
+  }
+
+  Widget _monthBar({bool period = false}) {
     void shift(int step) => _shift(step);
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       IconButton(
@@ -832,8 +902,25 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
           onPressed: () => shift(-1),
           icon: const Icon(Icons.chevron_left_rounded)),
       Flexible(
-        child: Text(DateFormat('MMMM yyyy', 'id_ID').format(_month),
-            style: AppTheme.display(16)),
+        child: InkWell(
+          key: const Key('pilih-periode'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: period ? _choosePeriod : _chooseMonth,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(
+                child: Text(
+                    period && _range != null
+                        ? _rangeLabel
+                        : DateFormat('MMMM yyyy', 'id_ID').format(_month),
+                    style: AppTheme.display(16)),
+              ),
+              Icon(Icons.arrow_drop_down_rounded,
+                  color: Theme.of(context).colorScheme.primary),
+            ]),
+          ),
+        ),
       ),
       IconButton(
           tooltip: 'Bulan berikutnya',
@@ -909,10 +996,12 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
           for (final tx in list)
             if (!current || tx.occurredAt.day <= now.day) tx,
         ],
-        month);
+        month,
+        custom: false);
   }
 
   Widget _change(int now, int before) {
+    if (_range != null) return const SizedBox.shrink();
     final text = changeLabel(now, before);
     // Naik itu baik untuk pemasukan, kurang baik untuk pengeluaran.
     final good = _mode == 'income' ? now > before : now < before;
@@ -934,7 +1023,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
       ..sort((a, b) => b.value.compareTo(a.value));
     final total = entries.fold<int>(0, (sum, e) => sum + e.value);
     return [
-      _monthBar(),
+      _monthBar(period: true),
       Center(child: _donut(entries, total)),
       if (total > 0) _change(total, before),
       const SizedBox(height: 12),

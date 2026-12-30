@@ -396,10 +396,15 @@ void main() {
         await tester.tap(find.text('Tren'));
         await settle();
         expect(tester.takeException(), isNull, reason: 'Tren');
+        await tester.tap(find.byKey(const Key('pilih-periode')));
+        await settle();
+        await tester.tap(find.text('30 hari terakhir'));
+        await settle();
+        expect(tester.takeException(), isNull, reason: 'Periode');
         // Geser ke bulan sebelumnya: transaksi bulan ini tidak tampil.
         await tester.fling(find.text('Tren'), const Offset(300, 0), 1200);
         await settle();
-        expect(find.text('Belum ada transaksi di bulan ini.'), findsOneWidget);
+        expect(find.text('Belum ada transaksi di periode ini.'), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'Geser bulan');
         await tester.tap(find.byTooltip('Tutup'));
         await settle();
