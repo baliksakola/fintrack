@@ -78,15 +78,14 @@ class _EmojiBubble extends StatelessWidget {
           height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: color ??
-                Theme.of(context).colorScheme.primary.withValues(alpha: 0.09),
+            color: color ?? AppTheme.ink.withValues(alpha: 0.06),
             shape: BoxShape.circle,
           ),
           child: Icon(_lineIcons[emoji] ?? Icons.sell_outlined,
               size: size * 0.5,
               color: color == Theme.of(context).colorScheme.primary
                   ? Theme.of(context).colorScheme.onPrimary
-                  : Theme.of(context).colorScheme.primary),
+                  : Theme.of(context).colorScheme.primary.withValues(alpha: 0.9)),
         ),
       );
 }

@@ -37,8 +37,15 @@ abstract final class AppTheme {
   }
 
   /// Latar kepala halaman; teksnya putih di kedua mode.
-  static Color get header =>
-      isDark ? Color.lerp(seed, Colors.black, 0.35)! : seed;
+  static Color get header {
+    if (isDark) return Color.lerp(seed, Colors.black, 0.35)!;
+    // Sedikit lebih kalem dari warna tema agar tidak terlalu mencolok.
+    final hsl = HSLColor.fromColor(seed);
+    return hsl
+        .withSaturation((hsl.saturation * 0.82).clamp(0.0, 1.0))
+        .withLightness((hsl.lightness * 0.93).clamp(0.0, 1.0))
+        .toColor();
+  }
   static const radius = 20.0;
 
   /// Huruf tebal untuk judul dan nominal besar.
