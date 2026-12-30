@@ -102,7 +102,6 @@ class _CatatPageState extends State<_CatatPage> {
     final note = _note.text.trim();
     try {
       final db = widget.database;
-      final before = {for (final t in await db.watchTransactions().first) t.id};
       if (_type == 'transfer') {
         await db.createTransfer(
             fromAccountId: _fromId,
@@ -134,27 +133,7 @@ class _CatatPageState extends State<_CatatPage> {
             category: _category,
             date: _date);
       }
-      final created = [
-        for (final t in await db.watchTransactions().first)
-          if (!before.contains(t.id)) t.id
-      ];
       if (mounted) Navigator.pop(context);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: const Text('Tersimpan'),
-          duration: const Duration(seconds: 5),
-          action: SnackBarAction(
-            label: 'Urungkan',
-            onPressed: () async {
-              for (final id in created) {
-                try {
-                  await db.deleteTransaction(id);
-                } catch (_) {}
-              }
-            },
-          ),
-        ));
     } catch (e) {
       if (mounted) setState(() => _saving = false);
       messenger.showSnackBar(SnackBar(content: Text('$e')));
