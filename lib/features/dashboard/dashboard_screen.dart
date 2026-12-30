@@ -79,7 +79,9 @@ class _RupiahFormat {
   String format(num value) => NumberFormat.currency(
         locale: 'id_ID',
         symbol: 'Rp ',
-        decimalDigits: AppPreferences.showDecimals.value ? 2 : 0,
+        // ",00" tidak ditampilkan; desimal hanya muncul jika memang ada.
+        decimalDigits:
+            AppPreferences.showDecimals.value && value % 1 != 0 ? 2 : 0,
       ).format(value);
 }
 
@@ -158,8 +160,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       selected: _selectedIndex,
       onSelect: _go,
       onCatat: () => _openCatat(context, db),
+      onTitleTap: _selectedIndex == 0 || _selectedIndex == 5 || _selectedIndex == 6
+          ? AppPreferences.toggleHideBalance
+          : null,
       actions: [
-        if (_selectedIndex == 0) hide,
+        if (_selectedIndex == 0 || _selectedIndex == 6) hide,
         if (_selectedIndex == 4)
           _HeaderActionButton(
               color: Colors.white,

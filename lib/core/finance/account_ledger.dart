@@ -21,15 +21,25 @@ List<AccountMove<T>> withRunningBalance<T>(
   return out;
 }
 
-/// Saldo di akhir tiap hari pada [month]; indeks 0 = tanggal 1.
-List<int> dailyBalances(int current, Iterable<(DateTime, int)> moves,
-    DateTime month) {
-  final days = DateTime(month.year, month.month + 1, 0).day;
+/// Saldo di akhir tiap hari dari [start] sampai [end] (keduanya tanggal).
+List<int> dailyBalancesBetween(int current, Iterable<(DateTime, int)> moves,
+    DateTime start, DateTime end) {
+  final days = DateTime(end.year, end.month, end.day)
+          .difference(DateTime(start.year, start.month, start.day))
+          .inDays +
+      1;
   return [
-    for (var d = 1; d <= days; d++)
+    for (var i = 0; i < days; i++)
       current -
           moves
-              .where((m) => !m.$1.isBefore(DateTime(month.year, month.month, d + 1)))
+              .where((m) => !m.$1.isBefore(
+                  DateTime(start.year, start.month, start.day + i + 1)))
               .fold<int>(0, (sum, m) => sum + m.$2),
   ];
 }
+
+/// Saldo di akhir tiap hari pada [month]; indeks 0 = tanggal 1.
+List<int> dailyBalances(int current, Iterable<(DateTime, int)> moves,
+        DateTime month) =>
+    dailyBalancesBetween(current, moves, DateTime(month.year, month.month),
+        DateTime(month.year, month.month + 1, 0));
