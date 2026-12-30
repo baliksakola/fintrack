@@ -405,29 +405,34 @@ class _TransactionHistorySectionState extends State<TransactionHistorySection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _summaryCard(items),
-                for (final day in dates) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-                    child: Row(children: [
-                      Expanded(
-                        child: Text(
-                          day == today
-                              ? 'Hari ini'
-                              : day == yesterday
-                                  ? 'Kemarin'
-                                  : DateFormat('EEEE, dd MMM yyyy', 'id_ID')
-                                      .format(day),
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
+                for (final day in dates)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      Container(
+                        width: double.infinity,
+                        color: AppTheme.background,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        child: Row(children: [
+                          Expanded(
+                            child: Text(
+                              day == today
+                                  ? 'Hari ini'
+                                  : day == yesterday
+                                      ? 'Kemarin'
+                                      : DateFormat('EEEE, dd MMM yyyy', 'id_ID')
+                                          .format(day),
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                          ),
+                          _dayTotal(days[day]!),
+                        ]),
                       ),
-                      _dayTotal(days[day]!),
+                      for (final tx in days[day]!) _transactionRow(tx),
                     ]),
                   ),
-                  for (final tx in days[day]!)
-                    Card(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        child: _transactionRow(tx)),
-                ],
               ],
             );
           },

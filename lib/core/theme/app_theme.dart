@@ -8,7 +8,7 @@ abstract final class AppTheme {
   static Color get ink =>
       isDark ? const Color(0xFFF4ECF0) : const Color(0xFF14213D);
   static Color get muted =>
-      isDark ? const Color(0xFFB9AAB2) : const Color(0xFF66708A);
+      isDark ? const Color(0xFFB9AAB2) : const Color(0xFF5A6480);
   static Color get line =>
       isDark ? const Color(0x29FFFFFF) : const Color(0x1F14213D);
   static Color get surface => isDark
@@ -39,7 +39,7 @@ abstract final class AppTheme {
   /// Latar kepala halaman; teksnya putih di kedua mode.
   static Color get header =>
       isDark ? Color.lerp(seed, Colors.black, 0.35)! : seed;
-  static const radius = 22.0;
+  static const radius = 20.0;
 
   /// Huruf tebal untuk judul dan nominal besar.
   static TextStyle display(double size, {Color? color}) => TextStyle(

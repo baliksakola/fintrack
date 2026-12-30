@@ -79,7 +79,9 @@ class _RupiahFormat {
   String format(num value) => NumberFormat.currency(
         locale: 'id_ID',
         symbol: 'Rp ',
-        decimalDigits: AppPreferences.showDecimals.value ? 2 : 0,
+        // ",00" tidak ditampilkan; desimal hanya muncul jika memang ada.
+        decimalDigits:
+            AppPreferences.showDecimals.value && value % 1 != 0 ? 2 : 0,
       ).format(value);
 }
 

@@ -1323,16 +1323,15 @@ class _WalletTrend extends StatelessWidget {
             final rows = balanceHistory(total.data ?? 0,
                 changes.data ?? const [], DateTime.now());
             final diff = rows.last.$2 - rows.first.$2;
-            return _HomeCard(children: [
-              Text('Perkembangan saldo', style: AppTheme.display(14)),
-              Text(
-                  diff == 0
-                      ? 'Tetap dalam 6 bulan'
-                      : '${diff > 0 ? 'Naik' : 'Turun'} '
-                          '${_money(diff.abs())} dalam 6 bulan',
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: diff < 0 ? AppTheme.expense : AppTheme.muted)),
+            return _FoldCard(
+              title: 'Perkembangan saldo',
+              subtitle: diff == 0
+                  ? 'Tetap dalam 6 bulan'
+                  : '${diff > 0 ? 'Naik' : 'Turun'} '
+                      '${_money(diff.abs())} dalam 6 bulan',
+              subtitleColor: diff < 0 ? AppTheme.expense : AppTheme.muted,
+              initiallyOpen: true,
+              children: [
               const SizedBox(height: 12),
               ExcludeSemantics(
                 child: SizedBox(
@@ -1429,8 +1428,7 @@ class _WalletShare extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
     final total = entries.fold<int>(0, (sum, e) => sum + e.value);
     if (total == 0) return const SizedBox.shrink();
-    return _HomeCard(children: [
-      Text('Porsi per jenis rekening', style: AppTheme.display(14)),
+    return _FoldCard(title: 'Porsi per jenis rekening', children: [
       const SizedBox(height: 12),
       Row(children: [
         ExcludeSemantics(
@@ -1565,4 +1563,59 @@ class _EmojiBubbleIcon extends StatelessWidget {
       child: Icon(icon, color: primary, size: 28),
     );
   }
+}
+
+/// Kartu yang bisa dilipat: judul tetap tampil, isi membuka dengan halus.
+class _FoldCard extends StatefulWidget {
+  const _FoldCard(
+      {required this.title,
+      required this.children,
+      this.subtitle,
+      this.subtitleColor,
+      this.initiallyOpen = false});
+  final String title;
+  final String? subtitle;
+  final Color? subtitleColor;
+  final bool initiallyOpen;
+  final List<Widget> children;
+
+  @override
+  State<_FoldCard> createState() => _FoldCardState();
+}
+
+class _FoldCardState extends State<_FoldCard> {
+  late bool _open = widget.initiallyOpen;
+
+  @override
+  Widget build(BuildContext context) => _HomeCard(children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => _open = !_open),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(widget.title, style: AppTheme.display(14)),
+                if (widget.subtitle != null)
+                  Text(widget.subtitle!,
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: widget.subtitleColor ?? AppTheme.muted)),
+              ]),
+            ),
+            AnimatedRotation(
+              turns: _open ? 0.5 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: Icon(Icons.expand_more_rounded, color: AppTheme.muted),
+            ),
+          ]),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _open
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children)
+              : const SizedBox(width: double.infinity),
+        ),
+      ]);
 }
