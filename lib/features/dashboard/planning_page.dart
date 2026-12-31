@@ -74,7 +74,7 @@ class RecurringTransactionsSection extends StatelessWidget {
         ? item!.accountId
         : accounts.first.id;
     var category = item?.category ??
-        (type == 'income' ? _incomeCategories.first : _expenseCategories.first);
+        (type == 'income' ? _defaultCategories('income').first : _defaultCategories('expense').first);
     final incomeList = await _categoriesFor(database, 'income',
         item?.type == 'income' ? item?.category : null);
     final expenseList = await _categoriesFor(database, 'expense',
@@ -101,8 +101,8 @@ class RecurringTransactionsSection extends StatelessWidget {
                 onSelectionChanged: (value) => setState(() {
                   type = value.first;
                   category = type == 'income'
-                      ? _incomeCategories.first
-                      : _expenseCategories.first;
+                      ? _defaultCategories('income').first
+                      : _defaultCategories('expense').first;
                 }),
               ),
               const SizedBox(height: 12),
@@ -123,7 +123,7 @@ class RecurringTransactionsSection extends StatelessWidget {
                 initialValue: (type == 'income' ? incomeList : expenseList)
                         .contains(category)
                     ? category
-                    : (type == 'income' ? _incomeCategories.first : _expenseCategories.first),
+                    : (type == 'income' ? _defaultCategories('income').first : _defaultCategories('expense').first),
                 items: (type == 'income' ? incomeList : expenseList)
                     .map((value) => DropdownMenuItem(value: value, child: Text(value)))
                     .toList(),
