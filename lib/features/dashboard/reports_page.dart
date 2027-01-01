@@ -160,31 +160,122 @@ class _FinanceReportsSectionState extends State<FinanceReportsSection> {
           _rupiah.format(entry.value),
         ]),
       ];
-      doc.addPage(pw.MultiPage(build: (context) => [
-        pw.Text('LAPORAN KEUANGAN FINTRACK',
-          style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
-        pw.SizedBox(height: 6),
-        pw.Text(_dateLabel(start, end)),
-        pw.SizedBox(height: 12),
-        pw.TableHelper.fromTextArray(data: [
-          ['Ringkasan', 'Nominal (Rp)'],
-          ['Cakupan saldo', 'Seluruh rekening, termasuk arsip'],
-          ['Saldo awal', _rupiah.format(opening)],
-          ['Pemasukan', _rupiah.format(income)],
-          ['Pengeluaran', _rupiah.format(expense)],
-          ['Saldo akhir', _rupiah.format(opening + income - expense)],
-        ]),
-        pw.SizedBox(height: 16),
-        pw.Text('Pengeluaran per kategori',
-          style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-        pw.SizedBox(height: 8),
-        pw.TableHelper.fromTextArray(data: categoryRows),
-        pw.SizedBox(height: 16),
-        pw.Text('Rincian transaksi',
-          style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-        pw.SizedBox(height: 8),
-        pw.TableHelper.fromTextArray(data: detail),
-      ]));
+      const accent = PdfColors.pink700;
+      const soft = PdfColors.grey100;
+      final net = income - expense;
+      pw.Widget box(String label, String value, PdfColor color) => pw.Expanded(
+            child: pw.Container(
+              padding: const pw.EdgeInsets.all(10),
+              decoration: pw.BoxDecoration(
+                color: soft,
+                borderRadius: pw.BorderRadius.circular(6),
+              ),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                pw.Text(label,
+                    style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+                pw.SizedBox(height: 4),
+                pw.Text(value,
+                    style: pw.TextStyle(
+                        fontSize: 13, fontWeight: pw.FontWeight.bold, color: color)),
+              ]),
+            ),
+          );
+      pw.Widget heading(String text) => pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 18, bottom: 8),
+            child: pw.Text(text,
+                style: pw.TextStyle(
+                    fontSize: 13, fontWeight: pw.FontWeight.bold, color: accent)),
+          );
+      final totalExpense = sortedCategories.fold<int>(0, (s, e) => s + e.value);
+      doc.addPage(pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.fromLTRB(36, 36, 36, 40),
+        header: (context) => pw.Container(
+          padding: const pw.EdgeInsets.only(bottom: 8),
+          margin: const pw.EdgeInsets.only(bottom: 10),
+          decoration: const pw.BoxDecoration(
+              border: pw.Border(bottom: pw.BorderSide(color: accent, width: 1.5))),
+          child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.end,
+              children: [
+                pw.Text('Laporan Keuangan',
+                    style: pw.TextStyle(
+                        fontSize: 20, fontWeight: pw.FontWeight.bold, color: accent)),
+                pw.Text(_dateLabel(start, end),
+                    style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+              ]),
+        ),
+        footer: (context) => pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                  'FinTrack Paday - dibuat ${DateFormat('d MMM yyyy', 'id_ID').format(DateTime.now())}',
+                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
+              pw.Text('Halaman ${context.pageNumber} dari ${context.pagesCount}',
+                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
+            ]),
+        build: (context) => [
+          pw.Row(children: [
+            box('Pemasukan', _rupiah.format(income), PdfColors.green800),
+            pw.SizedBox(width: 8),
+            box('Pengeluaran', _rupiah.format(expense), PdfColors.red800),
+            pw.SizedBox(width: 8),
+            box('Selisih', _rupiah.format(net),
+                net < 0 ? PdfColors.red800 : PdfColors.green800),
+          ]),
+          pw.SizedBox(height: 8),
+          pw.Row(children: [
+            box('Saldo awal', _rupiah.format(opening), PdfColors.grey900),
+            pw.SizedBox(width: 8),
+            box('Saldo akhir', _rupiah.format(opening + net), PdfColors.grey900),
+          ]),
+          pw.SizedBox(height: 4),
+          pw.Text('Saldo mencakup seluruh rekening, termasuk arsip.',
+              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
+          heading('Pengeluaran per kategori'),
+          if (totalExpense == 0)
+            pw.Text('Belum ada pengeluaran pada periode ini.',
+                style: const pw.TextStyle(fontSize: 10))
+          else
+            for (final entry in sortedCategories)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 5),
+                child: pw.Row(children: [
+                  pw.SizedBox(
+                      width: 110,
+                      child: pw.Text(entry.key, style: const pw.TextStyle(fontSize: 10))),
+                  pw.Expanded(
+                    child: pw.Stack(children: [
+                      pw.Container(height: 8, color: soft),
+                      pw.Container(
+                          height: 8,
+                          width: 260 * entry.value / totalExpense,
+                          color: accent),
+                    ]),
+                  ),
+                  pw.SizedBox(
+                    width: 120,
+                    child: pw.Text(
+                        '${_rupiah.format(entry.value)}  ${(entry.value * 100 / totalExpense).round()}%',
+                        textAlign: pw.TextAlign.right,
+                        style: const pw.TextStyle(fontSize: 10)),
+                  ),
+                ]),
+              ),
+          heading('Rincian transaksi'),
+          pw.TableHelper.fromTextArray(
+            data: detail,
+            headerStyle: pw.TextStyle(
+                fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+            headerDecoration: const pw.BoxDecoration(color: accent),
+            cellStyle: const pw.TextStyle(fontSize: 9),
+            oddRowDecoration: const pw.BoxDecoration(color: soft),
+            cellAlignments: {4: pw.Alignment.centerRight},
+            cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+          ),
+        ],
+      ));
       final bytes = await doc.save();
       final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
       await FilePicker.platform.saveFile(
