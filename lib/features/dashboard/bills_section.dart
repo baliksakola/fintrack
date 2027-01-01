@@ -67,7 +67,7 @@ class _BillsSectionState extends State<BillsSection> {
   Future<void> _addBill() async {
     final title = TextEditingController();
     final amount = TextEditingController();
-    String category = _expenseCategories.first;
+    String category = _defaultCategories('expense').first;
     final categories = await _categoriesFor(widget.database, 'expense');
     if (!mounted) return;
     bool monthly = true;
