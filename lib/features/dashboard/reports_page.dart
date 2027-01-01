@@ -153,13 +153,6 @@ class _FinanceReportsSectionState extends State<FinanceReportsSection> {
       ];
       final sortedCategories = categories.entries.toList()
         ..sort((a, b) => b.value.compareTo(a.value));
-      final categoryRows = <List<String>>[
-        ['Kategori', 'Total pengeluaran'],
-        ...sortedCategories.map((entry) => [
-          entry.key,
-          _rupiah.format(entry.value),
-        ]),
-      ];
       const accent = PdfColors.pink700;
       const soft = PdfColors.grey100;
       final net = income - expense;
