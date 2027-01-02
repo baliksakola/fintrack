@@ -60,16 +60,31 @@ const _accountEmojis = {
   'Lainnya': '👛',
 };
 
+/// Warna aksen yang konsisten untuk sebuah nama (kategori, jenis rekening).
+Color _tintFor(String key) {
+  final sum = key.codeUnits.fold<int>(0, (a, b) => (a * 31 + b) & 0x7fffffff);
+  return _ceriaChartColors[sum % _ceriaChartColors.length];
+}
+
+const _accountTints = {
+  'Bank': Color(0xFF7FB0F0),
+  'E-Wallet': Color(0xFFFFB866),
+  'Tunai': Color(0xFF7CC9A0),
+};
+
 const _ceriaChartColors = [
   Color(0xFFF28AAE), Color(0xFFFFB866), Color(0xFF7CC9A0), Color(0xFF7FB0F0),
   Color(0xFFB69CF0), Color(0xFF6FCFD0),
 ];
 
 class _EmojiBubble extends StatelessWidget {
-  const _EmojiBubble(this.emoji, {this.size = 42, this.color});
+  const _EmojiBubble(this.emoji, {this.size = 42, this.color, this.tint});
   final String emoji;
   final double size;
   final Color? color;
+
+  /// Warna aksen lembut untuk latar dan ikon (mis. per kategori).
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -78,12 +93,16 @@ class _EmojiBubble extends StatelessWidget {
           height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: color ?? AppTheme.ink.withValues(alpha: 0.06),
+            color: color ??
+                (tint?.withValues(alpha: 0.18) ??
+                    AppTheme.ink.withValues(alpha: 0.06)),
             shape: BoxShape.circle,
           ),
           child: Icon(_lineIcons[emoji] ?? Icons.sell_outlined,
               size: size * 0.5,
-              color: color == Theme.of(context).colorScheme.primary
+              color: tint != null && color == null
+                  ? Color.lerp(tint, Colors.black, 0.3)
+                  : color == Theme.of(context).colorScheme.primary
                   ? Theme.of(context).colorScheme.onPrimary
                   : Theme.of(context).colorScheme.primary.withValues(alpha: 0.9)),
         ),
@@ -625,7 +644,10 @@ class _CeriaRecent extends StatelessWidget {
       }
       out.add(ListTile(
         leading: _EmojiBubble(
-            tx.type == 'transfer' ? '🔁' : _emojiFor(tx.category)),
+            tx.type == 'transfer' ? '🔁' : _emojiFor(tx.category),
+            tint: tx.type == 'transfer'
+                ? null
+                : _tintFor(tx.category ?? tx.title)),
         title: Text(tx.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: tx.category == null ||
                 tx.category!.isEmpty ||
@@ -765,7 +787,8 @@ class _CeriaWallet extends StatelessWidget {
                         if (account.type == type)
                           ListTile(
                             leading: _EmojiBubble(
-                                _accountEmojis[type] ?? '👛'),
+                                _accountEmojis[type] ?? '👛',
+                                tint: _accountTints[type]),
                             title: Text(account.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis),
@@ -961,7 +984,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
   Widget _budgetTile(Budget b, int used) {
     final over = used > b.monthlyLimit;
     return ListTile(
-      leading: _EmojiBubble(_emojiFor(b.category)),
+      leading: _EmojiBubble(_emojiFor(b.category), tint: _tintFor(b.category)),
       title: Text(b.category, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         LinearProgressIndicator(
@@ -1059,7 +1082,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
           child: Column(children: [
             for (var i = 0; i < entries.length; i++)
               ListTile(
-                leading: _EmojiBubble(_icon(entries[i].key)),
+                leading: _EmojiBubble(_icon(entries[i].key), tint: _tintFor(entries[i].key)),
                 title: Text(entries[i].key,
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Column(
@@ -1208,7 +1231,7 @@ class _CeriaAnalysisState extends State<_CeriaAnalysis> {
             const ListTile(title: Text('Paling banyak keluar')),
             for (final entry in spent.take(3))
               ListTile(
-                leading: _EmojiBubble(_emojiFor(entry.key)),
+                leading: _EmojiBubble(_emojiFor(entry.key), tint: _tintFor(entry.key)),
                 title: Text(entry.key,
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                 trailing: Text(_money(entry.value),
@@ -1291,7 +1314,7 @@ class _CeriaTiles extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             child: Column(children: [
-                              _EmojiBubble(emoji, size: 40),
+                              _EmojiBubble(emoji, size: 40, tint: _tintFor(label)),
                               const SizedBox(height: 4),
                               FittedBox(
                                   fit: BoxFit.scaleDown,

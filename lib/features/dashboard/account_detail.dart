@@ -415,7 +415,8 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
           padding: const EdgeInsets.all(16),
           child: Column(children: [
             Row(children: [
-              _EmojiBubble(_accountEmojis[account.type] ?? '👛'),
+              _EmojiBubble(_accountEmojis[account.type] ?? '👛',
+                  tint: _accountTints[account.type]),
               const SizedBox(width: 12),
               Expanded(
                   child: Text(account.name,
@@ -636,11 +637,12 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
   Widget _moveTile(BuildContext context, AccountMove<FinanceTransaction> m) {
     final tx = m.tx;
     final emoji = tx.type == 'transfer' ? '🔁' : _emojiFor(tx.category);
+    final tint = tx.type == 'transfer' ? null : _tintFor(tx.category ?? tx.title);
     final sub = tx.type == 'transfer' ? 'Transfer' : (tx.category ?? '');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(children: [
-        _EmojiBubble(emoji),
+        _EmojiBubble(emoji, tint: tint),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
