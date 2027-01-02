@@ -11,10 +11,36 @@ Future<void> _openCatat(BuildContext context, AppDatabase db,
         const SnackBar(content: Text('Tambahkan rekening terlebih dahulu.')));
     return;
   }
+  // Favorit: kombinasi yang sering diulang dalam 120 hari terakhir.
+  final since = DateTime.now().subtract(const Duration(days: 120));
+  final all = await db.watchTransactions().first;
+  final counts = <String, ({FinanceTransaction tx, int n})>{};
+  for (final tx in all) {
+    if (tx.type == 'transfer' || tx.occurredAt.isBefore(since)) continue;
+    final key = '${tx.type}|${tx.title}|${tx.category}|${tx.amount}|${tx.accountId}';
+    final old = counts[key];
+    counts[key] = (tx: old?.tx ?? tx, n: (old?.n ?? 0) + 1);
+  }
+  final favorites = [
+    for (final e in (counts.values.where((e) => e.n >= 2).toList()
+          ..sort((a, b) => b.n.compareTo(a.n)))
+        .take(6))
+      e.tx
+  ];
+  // Rekening terakhir yang dipakai menjadi pilihan awal.
+  String? lastAccountId;
+  for (final tx in all) {
+    if (tx.type != 'transfer' && accounts.any((a) => a.id == tx.accountId)) {
+      lastAccountId = tx.accountId;
+      break;
+    }
+  }
+  if (!context.mounted) return;
   await Navigator.of(context).push(MaterialPageRoute<void>(
     builder: (_) => _CatatPage(
         database: db, accounts: accounts, expense: expense, income: income,
-        initialType: type, initialCategory: category),
+        initialType: type, initialCategory: category,
+        favorites: favorites, lastAccountId: lastAccountId),
   ));
 }
 
@@ -27,7 +53,11 @@ class _CatatPage extends StatefulWidget {
     required this.income,
     required this.initialType,
     this.initialCategory,
+    this.favorites = const [],
+    this.lastAccountId,
   });
+  final List<FinanceTransaction> favorites;
+  final String? lastAccountId;
   final String initialType;
   final String? initialCategory;
   final AppDatabase database;
@@ -49,9 +79,11 @@ class _CatatPageState extends State<_CatatPage> {
     final wanted = widget.initialCategory;
     return wanted != null && list.contains(wanted) ? wanted : list.first;
   }();
-  late String _fromId = widget.accounts
-      .firstWhere((a) => a.type == 'Tunai', orElse: () => widget.accounts.first)
-      .id;
+  late String _fromId = widget.lastAccountId ??
+      widget.accounts
+          .firstWhere((a) => a.type == 'Tunai',
+              orElse: () => widget.accounts.first)
+          .id;
   String? _toId;
   bool _saving = false;
   DateTime? _date;
@@ -66,6 +98,21 @@ class _CatatPageState extends State<_CatatPage> {
       });
 
   int get _amount => evaluateExpression(_digits);
+
+  /// Isi formulir dari transaksi favorit; tetap menunggu tombol simpan.
+  void _useFavorite(FinanceTransaction tx) => setState(() {
+        _type = tx.type;
+        _parts.clear();
+        final list = tx.type == 'income' ? widget.income : widget.expense;
+        _category = tx.category != null && list.contains(tx.category)
+            ? tx.category!
+            : list.first;
+        _note.text = tx.title == tx.category ? '' : tx.title;
+        _digits = '${tx.amount}';
+        if (widget.accounts.any((a) => a.id == tx.accountId)) {
+          _fromId = tx.accountId;
+        }
+      });
 
   /// Rekening tujuan transfer; selalu berbeda dari rekening asal.
   String? get _target {
@@ -221,6 +268,27 @@ class _CatatPageState extends State<_CatatPage> {
                     ),
                 ]),
                 const SizedBox(height: 8),
+                if (widget.favorites.isNotEmpty && _type != 'transfer') ...[
+                  SizedBox(
+                    height: 40,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        for (final tx in widget.favorites)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ActionChip(
+                              avatar: const Icon(Icons.star_rounded, size: 16),
+                              label: Text(
+                                  '${tx.title} · ${formatThousands(tx.amount)}'),
+                              onPressed: () => _useFavorite(tx),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 if (_parts.isNotEmpty)
                   Wrap(spacing: 6, children: [
                     for (final (i, part) in _parts.indexed)
