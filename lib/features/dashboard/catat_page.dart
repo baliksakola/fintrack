@@ -314,6 +314,7 @@ class _CatatPageState extends State<_CatatPage> {
                               child: Column(children: [
                                 _EmojiBubble(_emojiFor(name),
                                     size: 46,
+                                    tint: _tintFor(name),
                                     color:
                                         _category == name ? primary : null),
                                 const SizedBox(height: 4),
