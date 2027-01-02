@@ -318,22 +318,46 @@ class _CeriaMonthCard extends StatelessWidget {
             if (tx.type == 'income') income += tx.amount;
             if (tx.type == 'expense') expense += tx.amount;
           }
-          Widget total(String label, int value, Color color) => Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label,
-                        style: TextStyle(
-                            fontSize: 12, color: AppTheme.muted)),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(_money(value),
-                          style: AppTheme.display(18, color: color)),
+          Widget total(String label, int value, Color color, IconData icon) =>
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.14),
+                          shape: BoxShape.circle),
+                      child: Icon(icon, size: 16, color: color),
                     ),
-                  ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(label,
+                                style: TextStyle(
+                                    fontSize: 11, color: AppTheme.muted)),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(_money(value),
+                                style: AppTheme.display(15, color: color)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ]),
                 ),
               );
-          return _HomeCard(key: const Key('balance-card'), children: [
+          return _HomeCard(key: const Key('balance-card'), tint: true, children: [
             Row(children: [
               IconButton(
                   tooltip: 'Bulan sebelumnya',
@@ -376,9 +400,11 @@ class _CeriaMonthCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Row(children: [
-              total('Masuk bulan ini', income, AppTheme.income),
+              total('Masuk bulan ini', income, AppTheme.income,
+                  Icons.south_west_rounded),
               const SizedBox(width: 10),
-              total('Keluar bulan ini', expense, AppTheme.expense),
+              total('Keluar bulan ini', expense, AppTheme.expense,
+                  Icons.north_east_rounded),
             ]),
             const Divider(height: 18),
             _HomeLine('Sisa bulan ini',
@@ -601,7 +627,9 @@ class _CeriaRecent extends StatelessWidget {
         leading: _EmojiBubble(
             tx.type == 'transfer' ? '🔁' : _emojiFor(tx.category)),
         title: Text(tx.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: tx.category == null || tx.category!.isEmpty
+        subtitle: tx.category == null ||
+                tx.category!.isEmpty ||
+                tx.category == tx.title
             ? null
             : Text(tx.category!),
         trailing: Text(
@@ -682,7 +710,7 @@ class _CeriaWallet extends StatelessWidget {
                 builder: (context, payable) {
                   final assets = total.data ?? 0;
                   final owed = payable.data ?? 0;
-                  return _FadeIn(child: _HomeCard(children: [
+                  return _FadeIn(child: _HomeCard(tint: true, children: [
                     Text('Aset bersih',
                         style:
                             TextStyle(fontSize: 13, color: AppTheme.muted)),
