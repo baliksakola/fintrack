@@ -18,7 +18,7 @@ class _BudgetSectionState extends State<BudgetSection> {
     final amount = TextEditingController(
       text: existing == null ? '' : formatThousands(existing.monthlyLimit),
     );
-    String category = existing?.category ?? _expenseCategories.first;
+    String category = existing?.category ?? _defaultCategories('expense').first;
     // Anggaran dihitung per kategori induk, termasuk subkategorinya.
     final categories = [
       for (final name in await _categoriesFor(

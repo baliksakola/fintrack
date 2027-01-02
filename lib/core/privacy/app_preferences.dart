@@ -19,6 +19,11 @@ abstract final class AppPreferences {
   /// Indeks warna tema; lihat AppTheme.palette.
   static final themeColor = ValueNotifier<int>(0);
 
+  static const _hiddenKey = 'hidden_categories';
+
+  /// Kategori bawaan yang disembunyikan pengguna, berbentuk "jenis|nama".
+  static final hiddenCategories = ValueNotifier<Set<String>>(<String>{});
+
   static const _modeKey = 'theme_mode';
 
   /// 0 mengikuti HP, 1 terang, 2 gelap.
@@ -36,11 +41,37 @@ abstract final class AppPreferences {
       themeMode.value =
           (int.tryParse(await _storage.read(key: _modeKey) ?? '') ?? 0)
               .clamp(0, 2);
+      hiddenCategories.value = {
+        for (final line
+            in (await _storage.read(key: _hiddenKey) ?? '').split('\n'))
+          if (line.contains('|')) line
+      };
       final last = DateTime.tryParse(await _storage.read(key: _backupKey) ?? '');
       backupDue.value =
           last == null || DateTime.now().difference(last) >= backupInterval;
     } catch (e) {
       debugPrint('Preferensi tidak dapat dibaca: $e');
+    }
+  }
+
+  static Future<void> setCategoryHidden(
+      String type, String name, bool hidden) async {
+    final next = {...hiddenCategories.value};
+    hidden ? next.add('$type|$name') : next.remove('$type|$name');
+    hiddenCategories.value = next;
+    try {
+      await _storage.write(key: _hiddenKey, value: next.join('\n'));
+    } catch (e) {
+      debugPrint('Preferensi tidak dapat disimpan: $e');
+    }
+  }
+
+  static Future<void> restoreCategories() async {
+    hiddenCategories.value = <String>{};
+    try {
+      await _storage.write(key: _hiddenKey, value: '');
+    } catch (e) {
+      debugPrint('Preferensi tidak dapat disimpan: $e');
     }
   }
 

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:excel/excel.dart' as xls;
+import 'package:pdf/pdf.dart' show PdfColor, PdfColors, PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:fintrack/core/backup/auto_backup.dart';
 import 'package:fintrack/core/backup/backup_crypto.dart';
@@ -47,12 +48,21 @@ part 'planning_page.dart';
 part 'reports_page.dart';
 part 'transaction_dialogs.dart';
 
+/// Kategori bawaan yang belum disembunyikan; "Lainnya" selalu tersedia.
+List<String> _defaultCategories(String type) {
+  final hidden = AppPreferences.hiddenCategories.value;
+  return [
+    for (final c in (type == 'income' ? _incomeCategories : _expenseCategories))
+      if (c == 'Lainnya' || !hidden.contains('$type|$c')) c
+  ];
+}
+
 /// Kategori bawaan ditambah kategori buatan pengguna. [current] ikut
 /// disertakan agar data lama dengan kategori yang sudah dihapus tetap tampil.
 Future<List<String>> _categoriesFor(
   AppDatabase db, String type, [String? current]) async {
   final list = [
-    ...(type == 'income' ? _incomeCategories : _expenseCategories),
+    ..._defaultCategories(type),
     ...await db.customCategoryNames(type),
   ];
   // Kategori yang paling sering dipakai 90 hari terakhir tampil paling atas.

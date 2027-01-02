@@ -577,9 +577,7 @@ class _CategoriesPage extends StatelessWidget {
                 const DropdownMenuItem(
                     value: '', child: Text('Tidak ada (kategori utama)')),
                 for (final item in [
-                  ...(type == 'income'
-                      ? _incomeCategories
-                      : _expenseCategories),
+                  ..._defaultCategories(type),
                   ...custom[type]!,
                 ])
                   if (parentCategory(item) == item)
@@ -624,6 +622,34 @@ class _CategoriesPage extends StatelessWidget {
     );
   }
 
+  Future<void> _hideDefault(BuildContext context, String type, String name) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Hapus kategori "$name"?'),
+        content: const Text(
+            'Kategori bawaan ini disembunyikan dari pilihan. Transaksi lama '
+            'tidak berubah, dan Anda bisa memulihkannya kapan saja.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Batal')),
+          FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Hapus')),
+        ],
+      ),
+    );
+    if (ok == true) await AppPreferences.setCategoryHidden(type, name, true);
+  }
+
+  Widget _section(String title) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+        child: Text(title,
+            style: TextStyle(
+                fontWeight: FontWeight.w700, color: AppTheme.muted)),
+      );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Kategori saya')),
@@ -632,33 +658,72 @@ class _CategoriesPage extends StatelessWidget {
       icon: const Icon(Icons.add),
       label: const Text('Tambah'),
     ),
-    body: StreamBuilder<List<CustomCategory>>(
-      stream: database.watchCustomCategories(),
-      builder: (context, snapshot) {
-        final items = snapshot.data ?? const <CustomCategory>[];
-        if (items.isEmpty) {
-          return const Center(child: Text('Belum ada kategori buatan sendiri.'));
-        }
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-          children: [
-            for (final item in items)
-              Card(
-                child: ListTile(
-                  title: Text(item.name),
-                  subtitle: Text(
-                      item.type == 'income' ? 'Pemasukan' : 'Pengeluaran'),
-                  trailing: IconButton(
-                    tooltip: 'Hapus',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () =>
-                        database.deleteCustomCategory(item.type, item.name),
+    body: ValueListenableBuilder<Set<String>>(
+      valueListenable: AppPreferences.hiddenCategories,
+      builder: (context, hidden, _) => StreamBuilder<List<CustomCategory>>(
+        stream: database.watchCustomCategories(),
+        builder: (context, snapshot) {
+          final items = snapshot.data ?? const <CustomCategory>[];
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            children: [
+              for (final (type, label) in const [
+                ('expense', 'Bawaan - Pengeluaran'),
+                ('income', 'Bawaan - Pemasukan'),
+              ]) ...[
+                _section(label),
+                Card(
+                  child: Column(children: [
+                    for (final name in _defaultCategories(type))
+                      ListTile(
+                        dense: true,
+                        title: Text(name),
+                        trailing: name == 'Lainnya'
+                            ? null
+                            : IconButton(
+                                tooltip: 'Hapus $name',
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () =>
+                                    _hideDefault(context, type, name),
+                              ),
+                      ),
+                  ]),
+                ),
+              ],
+              if (hidden.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: AppPreferences.restoreCategories,
+                    icon: const Icon(Icons.restore_rounded),
+                    label: const Text('Pulihkan kategori bawaan'),
                   ),
                 ),
-              ),
-          ],
-        );
-      },
+              _section('Buatan saya'),
+              if (items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text('Belum ada kategori buatan sendiri.',
+                      style: TextStyle(color: AppTheme.muted)),
+                ),
+              for (final item in items)
+                Card(
+                  child: ListTile(
+                    title: Text(item.name),
+                    subtitle: Text(
+                        item.type == 'income' ? 'Pemasukan' : 'Pengeluaran'),
+                    trailing: IconButton(
+                      tooltip: 'Hapus',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () =>
+                          database.deleteCustomCategory(item.type, item.name),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     ),
   );
 }

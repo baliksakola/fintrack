@@ -218,6 +218,66 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
     });
   }
 
+  /// Samakan saldo aplikasi dengan saldo sebenarnya; selisih dicatat otomatis.
+  Future<void> _correctBalance(Account account, int balance) async {
+    final controller = TextEditingController(text: formatThousands(balance));
+    final target = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Koreksi saldo'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('Saldo di aplikasi ${_money(balance)}. Isi saldo sebenarnya di '
+              '${account.name}; selisihnya dicatat sebagai penyesuaian.'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: const [RupiahInputFormatter()],
+            decoration: const InputDecoration(labelText: 'Saldo sebenarnya (Rp)'),
+          ),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Batal')),
+          FilledButton(
+            onPressed: () => Navigator.pop(
+                dialogContext,
+                int.tryParse(
+                    controller.text.replaceAll(RegExp(r'[^0-9]'), ''))),
+            child: const Text('Koreksi'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (target == null || !mounted) return;
+    final diff = target - balance;
+    final messenger = ScaffoldMessenger.of(context);
+    if (diff == 0) {
+      messenger.showSnackBar(const SnackBar(content: Text('Saldo sudah sesuai.')));
+      return;
+    }
+    final db = widget.database;
+    if (diff > 0) {
+      await db.addIncome(
+          accountId: account.id,
+          amount: diff,
+          title: 'Koreksi saldo',
+          category: 'Lainnya');
+    } else {
+      await db.addExpense(
+          accountId: account.id,
+          amount: -diff,
+          title: 'Koreksi saldo',
+          category: 'Lainnya');
+    }
+    messenger.showSnackBar(SnackBar(
+        content: Text(
+            'Saldo dikoreksi ${diff > 0 ? '+' : '-'}${_money(diff.abs())}.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final db = widget.database;
@@ -411,6 +471,15 @@ class _AccountDetailPageState extends State<_AccountDetailPage> {
             ]),
             pill('Masuk', income, AppTheme.income),
             pill('Keluar', expense, AppTheme.expense),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _correctBalance(account, balance),
+                icon: const Icon(Icons.balance_rounded, size: 18),
+                label: const Text('Koreksi saldo'),
+              ),
+            ),
           ]),
         ),
       ]),
