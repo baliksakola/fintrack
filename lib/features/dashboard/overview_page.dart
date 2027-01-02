@@ -23,22 +23,40 @@ class _ActiveTransactions extends StatelessWidget {
 }
 
 class _HomeCard extends StatelessWidget {
-  const _HomeCard({super.key, required this.children});
+  const _HomeCard({super.key, required this.children, this.tint = false});
   final List<Widget> children;
+  final bool tint;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final body = Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ...children,
-        ],
+        children: [...children],
       ),
-    ),
-  );
+    );
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: tint
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    primary.withValues(alpha: 0.12),
+                    primary.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+              child: body,
+            )
+          : body,
+    );
+  }
 }
 
 class _HomeLine extends StatelessWidget {

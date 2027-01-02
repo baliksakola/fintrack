@@ -29,7 +29,9 @@ class _DonutPainter extends CustomPainter {
     for (var i = 0; i < values.length; i++) {
       final sweep = 6.283185307 * progress * values[i] / total;
       paint.color = colors[i % colors.length];
-      canvas.drawArc(arc, start, sweep, false, paint);
+      // Celah tipis antar potongan agar lebih rapi.
+      final gap = values.length > 1 && sweep > 0.08 ? 0.035 : 0.0;
+      canvas.drawArc(arc, start + gap / 2, sweep - gap, false, paint);
       start += sweep;
     }
   }
